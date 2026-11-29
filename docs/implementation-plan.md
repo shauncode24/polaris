@@ -6,7 +6,7 @@ Estimates assume one developer working part-time and are rough. Total: about **1
 
 ## Progress
 
-Updated after step 51. Unmarked steps (52 to 71, plus 13) are not started.
+Updated after step 52, which is partly done. Unmarked steps (53 to 71, plus 13) are not started.
 
 | Stage | Status | Steps |
 |---|---|---|
@@ -18,13 +18,13 @@ Updated after step 51. Unmarked steps (52 to 71, plus 13) are not started.
 | F. Tailored resume | ✅ done | 29 to 37 |
 | G. Interview kit and practice | ✅ done | 38 to 43 |
 | H. Hardening and account basics | ✅ done | 44 to 51 |
-| I. Frontend quality and UI redesign | not started | 52 to 57, plus 53a to 53c |
+| I. Frontend quality and UI redesign | ◐ in progress | 52 partial; 53 to 57, including 54a to 54c |
 | J. Deployment | not started | 58 to 67 |
 | K. Beta and launch | not started | 68 to 71 |
 
-**47 of 74 steps done, 1 partial, 2 skipped, 24 not started** (23 of them in Stages I to K).
+**47 of 74 steps done, 2 partial, 2 skipped, 23 not started** (22 of them in Stages I to K).
 
-Legend: ✅ done and verified as described, ◐ partly done, ⏭ skipped on purpose. Tests: 1350 pass against a throwaway database; the frontend builds.
+Legend: ✅ done and verified as described, ◐ partly done, ⏭ skipped on purpose. Tests: 1350 pass against a throwaway database; the frontend builds and passes lint and unused-code checks.
 
 ### Where the work differs from the plan
 
@@ -192,19 +192,20 @@ New tables: `InterviewKit` (user, JD), `InterviewQuestion` (category, text, evid
 
 ## Stage I: Frontend quality and UI redesign (about 3–5.5 weeks)
 
-Includes a redesign of navigation and page layouts, added after step 51 (steps 53a to 53c). Do them in this order: 53, 53a, 53b, 53c (building 52 and 54 as part of it), 57, 55, 56. The redesign changes no backend behaviour and adds no features, the app keeps working after each page, and mobile and both themes are designed for from the start.
+Includes a redesign of navigation and page layouts (steps 53 to 54c), added after step 51. The steps were renumbered on 2026-11-29 so that they run in the order listed. The redesign changes no backend behaviour and adds no features, the app keeps working after each page, and mobile and both themes are designed for from the start.
 
-52. Guided onboarding stepper: Connect sources → Review profile → Add a JD → Resume and Interview kit.
-53. Resolve every remaining orphaned component (mount or delete). Add `knip` or an ESLint unused-exports check, plus ESLint and Prettier, to CI.
+◐ 52. Resolve every remaining orphaned component (mount or delete). Add `knip` or an ESLint unused-exports check, plus ESLint and Prettier, to CI.
+    - **Status:** Partly done. 19 component files nothing imported are deleted (none was worth mounting; all were on the blueprint's delete list), with their 18 unshared stylesheets, an identity provider that fetched data on every visit although nothing read it, and a few dead imports, props, variables and icons. ESLint, Prettier and knip are set up at exact versions, and a new CI job runs `npm run lint`, `npm run unused` and the build. **Left:** the frontend is not formatted and CI has no Prettier check: the one-off formatting was undone by choice. To finish, run `npm run format` and add `npm run format:check` to the CI job. Verified: lint, the unused-code check and the build pass locally (and passed in a clean Node 22 Linux container before the formatting was undone); the cleanup moved one stylesheet's position without changing which rules win; the 26 backend dependency tests pass. **Not** tried in a browser, and **CI has still not run** (step 5). **Limits:** four React Compiler lint rules are off (they reject loading data in effects, which the pages do throughout); revisit during the redesign. Stylesheets aren't checked for unused rules.
+53. Design direction: mock up the navigation and 2–3 key screens, in both themes and at desktop and phone widths. No app code changes until they're approved.
+54. Design foundation: theme variables in `index.css` (moving hardcoded colours into them), shared components in `components/common`, and the new navigation and page shell.
 
-53a. Design direction: mock up the navigation and 2–3 key screens, in both themes and at desktop and phone widths. No app code changes until they're approved.
-53b. Design foundation: theme variables in `index.css` (moving hardcoded colours into them), shared components in `components/common`, and the new navigation and page shell.
-53c. Redesign the pages one area at a time, one commit per area, starting with the main journey.
+54a. Consistent loading, empty, error and job-progress states, and a global error boundary.
+54b. Guided onboarding stepper in the new design: Connect sources → Review profile → Add a JD → Resume and Interview kit.
+54c. Redesign the other pages one area at a time, one commit per area, starting with the main journey.
 
-54. Consistent loading, empty, error and job-progress states, and a global error boundary.
-55. Route-level code splitting. Target a main chunk under 300 kB.
-56. Vitest and Testing Library tests for auth, the evidence page, the tailoring editor and the kit page. One Playwright test of the whole journey against staging.
-57. Accessibility pass (labels, focus order, contrast in both themes) and mobile layout for the sidebar and dashboard.
+55. Accessibility pass (labels, focus order, contrast in both themes) and mobile layout for the sidebar and dashboard.
+56. Route-level code splitting. Target a main chunk under 300 kB.
+57. Vitest and Testing Library tests for auth, the evidence page, the tailoring editor and the kit page. One Playwright test of the whole journey against staging.
     - **Gate:** every page uses the approved design, a new user completes the journey without help, and lint, unused-code and Playwright checks are green in CI.
 
 ## Stage J: Deployment (about 1 week)

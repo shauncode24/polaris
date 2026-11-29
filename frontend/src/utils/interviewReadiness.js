@@ -13,7 +13,7 @@ const MASTERY_SCORE = {
   'Extensive Practice': 100,
 }
 
-export const READINESS_TRACKS = [
+const READINESS_TRACKS = [
   {
     key: 'backend',
     label: 'Backend / SDE-1 Interviews',

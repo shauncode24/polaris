@@ -8,8 +8,8 @@ function formatDate(iso) {
 
 function sanitizeText(text) {
   if (!text) return ''
-  let clean = text.replace(/\(\s*(?:exp|proj)_[a-f0-9\-]{32,36}_\d+(?:\s*,\s*(?:exp|proj)_[a-f0-9\-]{32,36}_\d+)*\s*\)/gi, '')
-  const rawIdRegex = /['"]?(?:exp|proj)_[a-f0-9\-]{32,36}_\d+['"]?/gi
+  let clean = text.replace(/\(\s*(?:exp|proj)_[a-f0-9-]{32,36}_\d+(?:\s*,\s*(?:exp|proj)_[a-f0-9-]{32,36}_\d+)*\s*\)/gi, '')
+  const rawIdRegex = /['"]?(?:exp|proj)_[a-f0-9-]{32,36}_\d+['"]?/gi
   clean = clean.replace(rawIdRegex, '')
   clean = clean.replace(/\s+/g, ' ')
   clean = clean.replace(/\s*\(\s*\)/g, '')

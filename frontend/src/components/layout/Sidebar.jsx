@@ -1,10 +1,10 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useProfileData } from '../../contexts/ProfileDataContext'
 import { IconCompass, IconDocument, IconGithub, IconCode, IconTarget, IconChat, IconMic, IconWorkflow } from '../icons/Icons'
 import { IconAward, IconRefresh } from '../icons/OnboardingIcons'
-import { IconHome, IconSettings, IconHelpCircle, IconPanelLeft, IconSparkle, IconChartBar, IconLock, IconBuilding, IconFolder, IconClipboardList, IconBell } from '../icons/DashboardIcons'
+import { IconHome, IconHelpCircle, IconPanelLeft, IconSparkle, IconChartBar, IconLock, IconBuilding, IconFolder, IconClipboardList, IconBell } from '../icons/DashboardIcons'
 import './Sidebar.css'
 
 const IconGear = (props) => (
@@ -179,7 +179,7 @@ function Sidebar() {
     document.body.style.userSelect = ''
   }, [handleMouseMove])
 
-  const startResizing = useCallback((e) => {
+  const startResizing = useCallback(() => {
     isResizing.current = true
     setResizing(true)
     document.addEventListener('mousemove', handleMouseMove)

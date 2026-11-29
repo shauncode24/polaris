@@ -4,7 +4,6 @@ import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import Sidebar from '../components/layout/Sidebar'
 import BreadcrumbBar from '../components/layout/BreadcrumbBar'
-import Button from '../components/common/Button'
 import { listParsedJobs } from '../api/skillGap'
 import { createGoal, listGoals, updateGoal, deleteGoal, generatePlan } from '../api/career'
 import GoalSetupPanel from '../components/career/GoalSetupPanel'
@@ -50,7 +49,7 @@ function CareerPlannerPage() {
         // Auto-load the most recent goal's plan on first load, unless the
         // person arrived here specifically to build a roadmap for a job.
         if (items.length > 0 && !preselectedJobId) {
-          await loadPlanForGoal(items[0], items)
+          await loadPlanForGoal(items[0])
         } else {
           setView('setup')
         }
@@ -61,7 +60,7 @@ function CareerPlannerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
 
-  const loadPlanForGoal = useCallback(async (goal, goalList = goals) => {
+  const loadPlanForGoal = useCallback(async (goal) => {
     setGenerating(true)
     setError('')
     try {
@@ -74,7 +73,6 @@ function CareerPlannerPage() {
     } finally {
       setGenerating(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
 
   async function handleCreateAndGenerate({ title, deadline, priority, jobIntelligenceId }) {
@@ -84,7 +82,7 @@ function CareerPlannerPage() {
       const goal = await createGoal(token, { title, deadline, priority, jobIntelligenceId })
       const nextGoals = [goal, ...goals]
       setGoals(nextGoals)
-      await loadPlanForGoal(goal, nextGoals)
+      await loadPlanForGoal(goal)
     } catch (err) {
       setError(err.message || 'Could not generate a roadmap for this goal.')
       setGenerating(false)

@@ -1,7 +1,7 @@
 // What a line, entry or skill is based on. `original` is the line's wording,
 // given only for lines, to show whether the source still says it.
 
-export function sourceKey(ref) {
+function sourceKey(ref) {
   return `${ref.kind}:${ref.id ?? ''}:${ref.bullet ?? ''}`
 }
 

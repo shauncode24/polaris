@@ -39,7 +39,6 @@ function JobAnalyzerPage() {
 
     loadJobs()
     return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
 
   useEffect(() => {
@@ -69,7 +68,6 @@ function JobAnalyzerPage() {
 
     loadResults()
     return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, token])
 
   async function handleRegenerate() {

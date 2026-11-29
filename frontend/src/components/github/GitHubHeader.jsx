@@ -1,5 +1,4 @@
 import { IconGithub } from '../icons/Icons'
-import Button from '../common/Button'
 import { formatRelativeTime } from '../../utils/formatRelativeTime'
 import './GitHubHeader.css'
 

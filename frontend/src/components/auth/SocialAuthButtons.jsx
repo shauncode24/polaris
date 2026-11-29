@@ -31,7 +31,7 @@ function SocialAuthButtons({ onError }) {
       width: 320,
       shape: 'pill',
     })
-  }, [loginWithGoogle, onError])
+  }, [loginWithGoogle, navigate, onError])
 
   if (!GOOGLE_CLIENT_ID) {
     return (

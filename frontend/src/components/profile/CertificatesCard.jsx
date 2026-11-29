@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Card from '../common/Card'
-import { IconAward, IconTrash } from '../icons/OnboardingIcons'
+import { IconAward } from '../icons/OnboardingIcons'
 import './ProfileSectionCard.css'
 
 function CertificatesCard({ certificates, onChange }) {

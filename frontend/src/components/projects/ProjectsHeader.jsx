@@ -1,6 +1,5 @@
 // frontend/src/components/projects/ProjectsHeader.jsx
 import { useNavigate } from 'react-router-dom'
-import Button from '../common/Button'
 import { IconGithub } from '../icons/Icons'
 import { IconSparkle } from '../icons/DashboardIcons'
 import './ProjectsHeader.css'

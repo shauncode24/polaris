@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { syncLeetcode, submitLeetcodeManual } from '../../api/profile'
+import { syncLeetcode } from '../../api/profile'
 import { IconCode } from '../icons/Icons'
 import { IconRefresh } from '../icons/OnboardingIcons'
 import Card from '../common/Card'

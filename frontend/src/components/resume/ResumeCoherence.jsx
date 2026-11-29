@@ -2,7 +2,7 @@ import { useState } from 'react'
 import CollapsibleSection from '../common/CollapsibleSection'
 import './ResumeCoherence.css'
 
-export default function ResumeCoherence({ token, onFetch, data, loading, error }) {
+export default function ResumeCoherence({ onFetch, data, loading, error }) {
   const [targetRole, setTargetRole] = useState('')
   const hasData = !!data
 

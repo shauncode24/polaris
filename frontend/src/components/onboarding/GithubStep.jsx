@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { syncGithub } from '../../api/profile'
-import { IconGithub } from '../icons/Icons'
 import SimulatedProgressList from './SimulatedProgressList'
 import StepFooterNav from './StepFooterNav'
 import './onboarding-shared.css'

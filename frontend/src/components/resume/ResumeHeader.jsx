@@ -31,10 +31,6 @@ export default function ResumeHeader({
   const grade = latest_analysis?.grade
   const label = latest_analysis?.label
 
-  function scrollToPriorityFixes() {
-    document.getElementById('priority-fixes')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   return (
     <div className="rh">
       <div className="rh__left">

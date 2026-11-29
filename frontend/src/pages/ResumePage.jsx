@@ -52,7 +52,7 @@ export default function ResumePage() {
     try {
       const data = await getResumeEvolution(token)
       setEvolution(data)
-    } catch (_) {
+    } catch {
       // Evolution is non-critical — silently ignore
     }
   }
@@ -258,7 +258,6 @@ export default function ResumePage() {
                 />
 
                 <ResumeCoherence
-                  token={token}
                   onFetch={handleFetchCoherence}
                   data={coherence}
                   loading={coherenceLoading}

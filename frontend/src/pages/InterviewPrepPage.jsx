@@ -1,5 +1,5 @@
 // frontend/src/pages/InterviewPrepPage.jsx
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import Sidebar from '../components/layout/Sidebar'
@@ -18,12 +18,6 @@ import LivePracticeCard from '../components/interview/LivePracticeCard'
 import PastSessionsPanel from '../components/interview/PastSessionsPanel'
 import CompanyNotesPanel from '../components/interview/CompanyNotesPanel'
 import './InterviewPrepPage.css'
-
-const OPENER_QUESTIONS = [
-  'Tell me about a service or project you owned end-to-end. What changed because you were responsible for it?',
-  'Walk me through a recent piece of work you are proud of, and why it mattered.',
-  'Tell me about yourself.',
-]
 
 let idCounter = 0
 function nextId(prefix) {
@@ -134,13 +128,6 @@ function InterviewPrepPage() {
       .finally(() => { if (!cancelled) setNotesLoading(false) })
     return () => { cancelled = true }
   }, [token, targetCompany])
-
-  const opener = useMemo(() => {
-    if (targetRole) {
-      return `Tell me about a service or project you owned end-to-end at a ${targetRole} level. What changed because you were responsible for it?`
-    }
-    return OPENER_QUESTIONS[0]
-  }, [targetRole])
 
   function startSession(intro) {
     setActiveSessionId(null)
@@ -296,7 +283,7 @@ function InterviewPrepPage() {
         setTargetJobId(thread[thread.length - 1]?.job_intelligence_id || null)
       }
       if (session.target_company !== undefined) setTargetCompany(session.target_company || '')
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         { id: nextId('error'), role: 'error', message: 'Could not load that session.' },

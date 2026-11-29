@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { fetchResumePdf } from '../../api/resume'
-import CollapsibleSection from '../common/CollapsibleSection'
 import './ResumePdfViewer.css'
 
 export default function ResumePdfViewer({ hasPdf }) {

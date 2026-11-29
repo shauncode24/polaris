@@ -1175,12 +1175,12 @@ Show the server's message when it sends one; otherwise the fallback.
 ### Developer leftovers
 - Raw JSON view, environment variable names, "heuristic" formulas, identity snapshot log.
 
-### Component files nothing imports (delete in step 53)
+### Component files nothing imports (deleted in step 52)
 - `components/github/`: AIRecommendations, CodingInsights, GitHubResumeCoverage, GitHubStatsStrip, LanguageAnalytics, PortfolioDepthMaturity, PortfolioSignals, SyncHistory.
 - `components/leetcode/`: ContestPerformance, DifficultyDistribution, EngineeringQuadrant, EvidenceGenerated, PracticeHeatmap, QuadrantHistory, RecruiterPerspective, StatsGrid.
 - `components/resume/`: ResumeConsistency, ResumeSnapshot, ResumeVersions.
 
-Check each again before deleting.
+Each was checked again before deleting.
 
 ---
 

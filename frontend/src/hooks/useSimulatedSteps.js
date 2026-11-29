@@ -19,7 +19,6 @@ export function useSimulatedSteps(steps, isRunning, intervalMs = 750) {
       }, intervalMs)
     }
     return () => clearInterval(timerRef.current)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRunning, steps.length, intervalMs])
 
   return activeIndex

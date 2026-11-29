@@ -2,7 +2,7 @@
 // A small hand-written table of the interview or career signal each DSA topic
 // supports, like the backend's TECH_CATEGORIES. A lookup only, nothing derived.
 
-export const TOPIC_SUPPORTS = {
+const TOPIC_SUPPORTS = {
   'Arrays & Hashing': ['Problem Solving', 'Backend'],
   'Strings': ['Problem Solving'],
   'Sliding Window': ['Problem Solving'],

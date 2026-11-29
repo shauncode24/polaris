@@ -78,3 +78,13 @@ Backend
 ```powershell
 uv run pytest
 ```
+
+Frontend checks (the same ones CI runs)
+
+```powershell
+cd frontend
+
+npm run lint
+npm run unused
+npm run build
+```

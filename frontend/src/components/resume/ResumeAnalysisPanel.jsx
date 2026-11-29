@@ -33,7 +33,7 @@ export default function ResumeAnalysisPanel({ analysis, onRunAnalysis, analysisL
     )
   }
 
-  const { module_scores, modules = {}, warnings = [], created_at } = analysis
+  const { module_scores, modules = {}, warnings = [] } = analysis
   const { keywords = {} } = modules
 
   const highIssues = warnings.filter(w => w.severity === 'high').length

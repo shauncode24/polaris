@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { uploadResume } from '../../api/profile'
 import { IconDocument } from '../icons/Icons'
-import { IconTrash } from '../icons/OnboardingIcons'
 import Card from '../common/Card'
 import './ProfileSectionCard.css'
 

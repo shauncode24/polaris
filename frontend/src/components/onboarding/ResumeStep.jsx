@@ -4,7 +4,6 @@ import { uploadResume } from '../../api/profile'
 import { IconCloudUpload } from '../icons/OnboardingIcons'
 import { IconDocument } from '../icons/Icons'
 import SimulatedProgressList from './SimulatedProgressList'
-import StepFooterNav from './StepFooterNav'
 import Button from '../common/Button'
 import './onboarding-shared.css'
 
@@ -15,7 +14,7 @@ const PIPELINE_STEPS = [
   'Scoring confidence',
 ]
 
-function ResumeStep({ result, onSuccess, onContinue, onSkip }) {
+function ResumeStep({ result, onSuccess, onContinue }) {
   const { token } = useAuth()
   const inputRef = useRef(null)
   const [fileName, setFileName] = useState(result?.filename || '')

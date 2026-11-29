@@ -1,0 +1,3 @@
+# Build output and the file npm writes.
+dist
+package-lock.json

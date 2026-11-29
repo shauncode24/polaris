@@ -37,13 +37,11 @@ function LeetCodePage() {
   const [error, setError] = useState('')
   const [showManual, setShowManual] = useState(false)
   const [reviewLoading, setReviewLoading] = useState(false)
-  const [loadingWorkspace, setLoadingWorkspace] = useState(false)
 
   const username = leetcode?.username || user?.leetcode_username || ''
 
   useEffect(() => {
     let cancelled = false
-    setLoadingWorkspace(true)
     getLeetcodeWorkspace(token)
       .then((data) => {
         if (!cancelled && data && data.has_data) {
@@ -51,12 +49,11 @@ function LeetCodePage() {
         }
       })
       .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoadingWorkspace(false)
-      })
     return () => {
       cancelled = true
     }
+    // setResult is a new function on every render, so listing it would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
 
   async function handleSync() {

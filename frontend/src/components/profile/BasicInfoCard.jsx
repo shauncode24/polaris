@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import Card from '../common/Card'
 import { IconUser } from '../icons/Icons'
 import './ProfileSectionCard.css'
