@@ -2,7 +2,7 @@
 
 This is the complete, ordered plan to take Polaris from its current state to a deployed, usable product, as defined in [problem-statement.md](problem-statement.md). Steps are numbered in the order they should be done. Nothing outside this list is required for launch. Anything not listed (new features, secondary pages) is explicitly deferred.
 
-Estimates assume one developer working part-time and are rough. Total: about **10–12 weeks**.
+Estimates assume one developer working part-time and are rough. Total: about **12–16 weeks**, including the UI redesign in Stage I.
 
 ## Progress
 
@@ -18,11 +18,11 @@ Updated after step 51. Unmarked steps (52 to 71, plus 13) are not started.
 | F. Tailored resume | ✅ done | 29 to 37 |
 | G. Interview kit and practice | ✅ done | 38 to 43 |
 | H. Hardening and account basics | ✅ done | 44 to 51 |
-| I. Frontend quality | not started | 52 to 57 |
+| I. Frontend quality and UI redesign | not started | 52 to 57, plus 53a to 53c |
 | J. Deployment | not started | 58 to 67 |
 | K. Beta and launch | not started | 68 to 71 |
 
-**47 of 71 steps done, 1 partial, 2 skipped, 21 not started** (20 of them in Stages I to K).
+**47 of 74 steps done, 1 partial, 2 skipped, 24 not started** (23 of them in Stages I to K).
 
 Legend: ✅ done and verified as described, ◐ partly done, ⏭ skipped on purpose. Tests: 1350 pass against a throwaway database; the frontend builds.
 
@@ -190,15 +190,22 @@ New tables: `InterviewKit` (user, JD), `InterviewQuestion` (category, text, evid
     - **Status:** Done. Ten prompts that carry resume, job or profile text now send it between markers named after a hash of the text, so it can't close them, with a rule that it is data (`core/prompt_fence.py`): resume, LinkedIn and job extraction, seniority, skill classification, the AI review's summary and rewrites, bullet rewriting, coherence and kit question wording. `tests/api/test_prompt_injection.py` has one test per prompt, with a stand-in model that obeys the planted instructions, and fails when a new model call hasn't been decided on. **Fixed on the way:** a skill-classification reply could add or change entries in the cache every user reads (only strings asked about are kept now, and only well-formed names); and an over-long value, or a null byte or broken character, in a reply crashed resume upload, LinkedIn import or job analysis with a 500 (names are now cut to the column's length and such characters removed). **Tried on the real model** with made-up text: with markers, none of 8 prompts followed a planted instruction; without them, job extraction added the planted skill and replaced the company, and bullet rewriting kept the planted text. One attempt each, so this shows the markers help, not that they can't be beaten. **Limits:** the other 17 model calls are not marked off. Some send only names and scores, but the interview, project and practice ones send passages of the user's own record, notes and answers, and the GitHub ones send repository names and file paths; coherence and kit wording weren't tried on the real model; extraction accuracy with markers hasn't been re-measured on the saved postings.
     - **Gate:** an LLM outage never produces a 500, the rate-limit, deletion and password-reset tests pass. ✅ `tests/api/test_llm_outage.py` calls every route that can reach the model with the model unavailable, breaking, answering nonsense and with no key, and checks that no request or background job ends in a 500; the rate-limit, deletion and password-reset tests pass. Locally, not in CI (step 5).
 
-## Stage I: Frontend quality (about 1–1.5 weeks)
+## Stage I: Frontend quality and UI redesign (about 3–5.5 weeks)
+
+Includes a redesign of navigation and page layouts, added after step 51 (steps 53a to 53c). Do them in this order: 53, 53a, 53b, 53c (building 52 and 54 as part of it), 57, 55, 56. The redesign changes no backend behaviour and adds no features, the app keeps working after each page, and mobile and both themes are designed for from the start.
 
 52. Guided onboarding stepper: Connect sources → Review profile → Add a JD → Resume and Interview kit.
 53. Resolve every remaining orphaned component (mount or delete). Add `knip` or an ESLint unused-exports check, plus ESLint and Prettier, to CI.
+
+53a. Design direction: mock up the navigation and 2–3 key screens, in both themes and at desktop and phone widths. No app code changes until they're approved.
+53b. Design foundation: theme variables in `index.css` (moving hardcoded colours into them), shared components in `components/common`, and the new navigation and page shell.
+53c. Redesign the pages one area at a time, one commit per area, starting with the main journey.
+
 54. Consistent loading, empty, error and job-progress states, and a global error boundary.
 55. Route-level code splitting. Target a main chunk under 300 kB.
 56. Vitest and Testing Library tests for auth, the evidence page, the tailoring editor and the kit page. One Playwright test of the whole journey against staging.
 57. Accessibility pass (labels, focus order, contrast in both themes) and mobile layout for the sidebar and dashboard.
-    - **Gate:** a new user completes the journey without help, and lint, unused-code and Playwright checks are green in CI.
+    - **Gate:** every page uses the approved design, a new user completes the journey without help, and lint, unused-code and Playwright checks are green in CI.
 
 ## Stage J: Deployment (about 1 week)
 
