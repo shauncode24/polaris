@@ -1,6 +1,7 @@
 import re
 from datetime import date
 from app.models.facts import Experience, Project, Education
+from app.services.resume.bullet_analysis import bullet_texts
 from app.services.resume.analysis.shared_signals import (
     has_metric,
     opens_with_strong_verb,
@@ -25,13 +26,7 @@ def analyze_ats_v2(
     lowered_text = raw_text.lower()
     word_count = len(raw_text.split())
 
-    bullets: list[str] = []
-    for exp in experiences:
-        if exp.bullets:
-            bullets.extend(b.strip() for b in exp.bullets if b.strip())
-    for proj in projects:
-        if proj.description:
-            bullets.extend(line.strip("•-*▪ \t") for line in proj.description.split("\n") if len(line.strip()) > 5)
+    bullets = bullet_texts(experiences, projects)
 
     # 1. Parsing & ATS Compatibility (25%)
     contact_pts = 0

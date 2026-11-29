@@ -148,25 +148,3 @@ def test_leetcode_syncs_count_because_new_topics_go_to_the_model(
 
     assert_refused(client.post(path, headers=auth(user.id), json=body))
     assert model.requests == []
-
-
-def test_the_resume_page_still_loads_and_says_why_role_fit_is_missing(
-    client, seeded, model, monkeypatch, reviews,
-):
-    async def evidence(*args, **kwargs):
-        return [{"skill": "Python", "confidence": 0.5, "sources": ["experience"]}]
-    monkeypatch.setattr("app.api.resume.build_scoped_skill_evidence", evidence)
-    user = new_user()
-
-    async def upload(db):
-        from app.models.facts import Resume
-        db.add(Resume(user_id=user.id, raw_text="resume"))
-        await db.commit()
-    run(upload)
-    use_up(client, user)
-
-    page = client.get("/resume/workspace", headers=auth(user.id))
-    assert page.status_code == 200, page.text
-    assert page.json()["has_resume"] is True
-    assert all(role["rationale"].startswith(REFUSED) for role in page.json()["role_fit"])
-    assert model.requests == []

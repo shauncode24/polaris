@@ -269,7 +269,6 @@ def worker(seeded):
     ("GET", "/jobs/by-intelligence/{job}?regenerate=true", None),
     ("POST", "/interview/ask", {"question": "Tell me about yourself"}),
     ("POST", "/resume/review", None),
-    ("POST", "/resume/analyze?job_intelligence_id={job}", None),
     ("GET", "/resume/coherence?regenerate=true", None),
     ("POST", "/github/review", None),
     ("POST", "/sync/leetcode/review", None),

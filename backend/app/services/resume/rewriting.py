@@ -24,6 +24,7 @@ from app.services.evidence.confidence import get_hidden_skill_names
 from app.services.evidence.matching import find_skill, skill_aliases
 from app.services.job_intelligence.builder import get_job_intelligence
 from app.services.resume.grounding import ground_line
+from app.services.resume.sources import BULLET_MARK
 
 # A reply longer than this is not a reworded bullet.
 _MAX_GROWTH = 1.5
@@ -33,7 +34,6 @@ _ANSWER_TOKENS = 400
 # the user's calls.
 _MAX_UNUSABLE_IN_A_ROW = 3
 
-_BULLET_MARK = re.compile(r"^(?:[-*•·‣▪]|\d+[.)])\s+")
 
 
 class BulletRewrite(BaseModel):
@@ -84,7 +84,7 @@ async def _rewrite(bullet: str, terms: list[dict]) -> str:
         text = payload.get("rewrite")
         if not isinstance(text, str):
             raise ValueError("'rewrite' must be text")
-        text = _BULLET_MARK.sub("", " ".join(text.split()))
+        text = BULLET_MARK.sub("", " ".join(text.split()))
         if not text:
             raise ValueError("'rewrite' is empty")
         if len(text) > limit:

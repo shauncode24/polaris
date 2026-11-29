@@ -10,7 +10,7 @@ from app.services.resume.analysis.shared_signals import has_metric
 
 
 def analyze_metrics(bullets: list[str]) -> dict:
-    clean = [b.strip() for b in bullets if b.strip() and len(b.strip()) > 10]
+    clean = [b.strip() for b in bullets if b.strip()]
     total = len(clean)
 
     if not total:

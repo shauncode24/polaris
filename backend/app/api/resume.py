@@ -10,8 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.background_jobs import run_in_background
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.core.llm import LLMNotAllowedError
-from app.core.rate_limit import TooMuchWork, require_ai_slot
 from app.core.settings import settings
 from app.models.facts import (
     User, Resume, Experience, Project, Education, Certificate,
@@ -23,9 +21,8 @@ from app.models.structure import Skill, SkillAlias
 from app.services.resume.pdf_parser import PdfParseError, extract_text_from_pdf_bytes
 from app.services.resume.docx_parser import extract_text_from_docx
 from app.services.resume.ingestion import ingest_resume
-from app.services.resume.reviewer import generate_resume_review
-from app.services.identity.role_fit import fallback_role_fit, get_role_fit
-from app.services.identity.role_fit_scoping import build_scoped_skill_evidence, RESUME_SOURCE_TYPES
+from app.services.resume.analysis.engine import current_analysis, run_analysis
+from app.services.resume.reviewer import checked_bullet_review, generate_resume_review
 
 
 from uuid import UUID
@@ -140,11 +137,15 @@ async def upload_resume(
 
 @router.post("/review")
 async def review_resume(current_user: User = Depends(get_current_user)):
+    """Written feedback from the model on the resume and its analysis."""
     user_id = current_user.id
 
     async def work(job_db: AsyncSession):
         try:
-            return await generate_resume_review(job_db, user_id)
+            analysis, ran = await current_analysis(job_db, user_id)
+            if ran:
+                await trigger_identity_refresh(user_id, "resume analysis")
+            return await generate_resume_review(job_db, user_id, analysis)
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
 
@@ -157,7 +158,9 @@ async def analyze_resume(
     current_user: User = Depends(get_current_user),
     db=Depends(get_db),
 ):
-    """Run the full deterministic Resume Analysis Engine and persist the result."""
+    """Scores the resume by fixed rules and saves the result. No model is used,
+    so it answers at once.
+    """
     user_id = current_user.id
     if job_intelligence_id is not None:
         try:
@@ -167,19 +170,13 @@ async def analyze_resume(
         if await get_job_intelligence(db, user_id, parsed_job_id) is None:
             raise HTTPException(status_code=404, detail="Job not found.")
 
-    async def work(job_db: AsyncSession):
-        from app.services.resume.analysis.engine import run_analysis
-        try:
-            report = await run_analysis(job_db, user_id, job_intelligence_id=job_intelligence_id)
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e))
-        # This is the endpoint that actually produces resume_score/grade —
-        # the field IdentityFacts reads — so it gets its own refresh trigger
-        # distinct from the raw upload above.
-        await trigger_identity_refresh(user_id, "resume analysis")
-        return report
-
-    return await run_in_background(user_id, "resume_analysis", work, inputs=(job_intelligence_id,))
+    try:
+        report = await run_analysis(db, user_id, job_intelligence_id=job_intelligence_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    # The score is one of the facts the engineering identity reads.
+    await trigger_identity_refresh(user_id, "resume analysis")
+    return report
 
 
 @router.get("/download")
@@ -278,11 +275,7 @@ async def get_resume_workspace(
     analysis_row = analysis_result.scalar_one_or_none()
 
     latest_analysis = analysis_row.analysis_json if analysis_row else None
-    needs_analysis = (
-        latest_analysis is None
-        or "warnings" not in latest_analysis
-        or "role_fit" not in latest_analysis
-    )
+    needs_analysis = latest_analysis is None or "warnings" not in latest_analysis
 
     ats_flags = latest_analysis.get("warnings", []) if latest_analysis else []
 
@@ -297,12 +290,11 @@ async def get_resume_workspace(
     if review_row:
         rj = review_row.review_json
         latest_review = {
-            "overall_score": rj.get("overall_score"),
             "stats": rj.get("stats"),
             "summary": rj.get("summary"),
             "strengths": rj.get("strengths", []),
             "top_priority_fixes": rj.get("top_priority_fixes", []),
-            "bullet_reviews": rj.get("bullet_reviews", []),
+            "bullet_reviews": [checked_bullet_review(b) for b in rj.get("bullet_reviews", [])],
             "created_at": review_row.created_at.isoformat(),
             "analysis_degraded": rj.get("analysis_degraded", False),
         }
@@ -347,26 +339,6 @@ async def get_resume_workspace(
 
     evidence_res = await analyze_evidence(db, uid, latest.id)
 
-    # Role Compatibility — deliberately, entirely LLM-generated (fix #2).
-    # Previously computed via a deterministic category-coverage formula
-    # (compute_role_fit) fed the source-count-bucketed evidence from
-    # analyze_evidence(); now it goes through the single shared LLM-based
-    # get_role_fit(), scoped to this resume's own project/experience evidence.
-    role_fit = None
-    if latest_analysis and isinstance(latest_analysis, dict):
-        role_fit = latest_analysis.get("role_fit")
-    if not role_fit:
-        # FIX (cross-user evidence leak): user_id now required.
-        resume_scoped_evidence = await build_scoped_skill_evidence(db, uid, RESUME_SOURCE_TYPES)
-        try:
-            require_ai_slot(uid)
-            role_fit_results = await get_role_fit(resume_scoped_evidence, scope="resume_only")
-        except LLMNotAllowedError as e:  # the page still loads, saying why
-            role_fit_results = fallback_role_fit(str(e))
-        except TooMuchWork as e:
-            role_fit_results = fallback_role_fit(e.detail)
-        role_fit = [r.model_dump() for r in role_fit_results]
-
     coverage_gaps = await analyze_cross_source_coverage(db, uid, latest.id)
 
     missing_from_resume_keys = (
@@ -405,7 +377,6 @@ async def get_resume_workspace(
             "missing_from_resume": missing_from_resume[:10],
         },
         "resume_vs_jobs": resume_vs_jobs,
-        "role_fit": role_fit,
         "coverage_gaps": coverage_gaps,
         "needs_skill_sync": needs_skill_sync,
         "needs_analysis": needs_analysis,

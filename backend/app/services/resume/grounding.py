@@ -110,20 +110,29 @@ def check_rewrite(original: str, rewrite: str) -> RewriteCheck:
     return RewriteCheck(new_figures, flags)
 
 
+def checked_rewrite(original: str, rewrite: str | None) -> tuple[str | None, list[str]]:
+    """A suggested rewording as it may be shown, with what the user has to
+    confirm about it. A rewrite stating a figure the original doesn't is
+    removed; with no original to fall back to, it is only flagged.
+    """
+    if not (rewrite or "").strip():
+        return rewrite, []
+    original = (original or "").strip()
+    check = check_rewrite(original, rewrite)
+    if original and check.new_figures:
+        return None, []
+    return rewrite, check.flags
+
+
 def ground_line(line: ResumeLine) -> None:
     """Sets the line's flags from its rewrite, replacing any it came with. A
     rewrite with a figure the original doesn't state is removed; on a line with
     no original there is nothing to fall back to, so it is only flagged.
     """
-    if not (line.rewrite or "").strip():
-        line.flags = []
-        return
-    original = (line.original or "").strip()
-    check = check_rewrite(original, line.rewrite)
-    if original and check.new_figures:
-        line.rewrite, line.decision, line.flags = None, "pending", []
-    else:
-        line.flags = check.flags
+    suggested = (line.rewrite or "").strip()
+    line.rewrite, line.flags = checked_rewrite(line.original or "", line.rewrite)
+    if suggested and line.rewrite is None:
+        line.decision = "pending"
 
 
 async def unsupported_sources(db: AsyncSession, user_id, document: TailoredResumeDocument) -> list[str]:

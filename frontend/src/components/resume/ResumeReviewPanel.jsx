@@ -6,18 +6,6 @@ function formatDate(iso) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-function scoreClass(score) {
-  if (score >= 75) return 'high'
-  if (score >= 50) return 'mid'
-  return 'low'
-}
-
-function barColor(score) {
-  if (score >= 75) return 'var(--success)'
-  if (score >= 50) return 'var(--warning)'
-  return 'var(--danger)'
-}
-
 function sanitizeText(text) {
   if (!text) return ''
   let clean = text.replace(/\(\s*(?:exp|proj)_[a-f0-9\-]{32,36}_\d+(?:\s*,\s*(?:exp|proj)_[a-f0-9\-]{32,36}_\d+)*\s*\)/gi, '')
@@ -50,7 +38,7 @@ export default function ResumeReviewPanel({ review, onRunReview, reviewLoading }
     )
   }
 
-  const { overall_score: score, stats, summary, strengths = [], top_priority_fixes = [], bullet_reviews = [], created_at, analysis_degraded } = review
+  const { stats, summary, strengths = [], top_priority_fixes = [], bullet_reviews = [], created_at, analysis_degraded } = review
 
   return (
     <div className="rrp-container">
@@ -62,20 +50,6 @@ export default function ResumeReviewPanel({ review, onRunReview, reviewLoading }
       <div className="rrp__collapsible-stack">
         <CollapsibleSection title="AI Review Summary" defaultOpen={true}>
           <div className="rrp__score-section">
-            {/* Score */}
-            <div className="rrp__score-row">
-              <div className={`rrp__score-circle ${scoreClass(score)}`}>{score}</div>
-              <div className="rrp__score-meta">
-                <div className="rrp__score-label">Overall Resume Score</div>
-                <div className="rrp__bar-track">
-                  <div
-                    className="rrppm__bar-fill"
-                    style={{ width: `${score}%`, background: barColor(score), height: '100%', borderRadius: 'var(--radius-pill)', transition: 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)' }}
-                  />
-                </div>
-              </div>
-            </div>
-
             {/* Bullet stats */}
             {stats && (
               <div className="rrp__stats">
@@ -169,6 +143,12 @@ export default function ResumeReviewPanel({ review, onRunReview, reviewLoading }
                       <span className="rw-compact__tag rw-compact__tag--after">After</span>
                       <span className="rw-compact__text rw-compact__text--after">{br.rewrite}</span>
                     </div>
+                    {br.flags?.length > 0 && (
+                      <div className="rw-compact__flags">
+                        <strong>Check before using:</strong>
+                        <ul>{br.flags.map((flag) => <li key={flag}>{flag}</li>)}</ul>
+                      </div>
+                    )}
                     {br.rewrite_rationale && (
                       <details className="rw-compact__why">
                         <summary>Why</summary>

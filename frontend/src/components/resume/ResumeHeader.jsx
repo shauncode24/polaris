@@ -25,10 +25,9 @@ export default function ResumeHeader({
   showPreview,
   onTogglePreview,
 }) {
-  const { current_resume, latest_analysis, latest_review, versions = [] } = workspace
+  const { current_resume, latest_analysis, versions = [] } = workspace
 
   const atsScore = latest_analysis?.overall_score ?? null
-  const resumeScore = latest_review?.overall_score ?? null
   const grade = latest_analysis?.grade
   const label = latest_analysis?.label
 
@@ -57,11 +56,6 @@ export default function ResumeHeader({
           <div className={`rh__stat-item rh__stat-item--primary tone-${getScoreTone(atsScore)}`}>
             <span className="rh__stat-val">{atsScore != null ? atsScore : '—'}</span>
             <span className="rh__stat-lbl">ATS SCORE</span>
-          </div>
-
-          <div className={`rh__stat-item tone-${getScoreTone(resumeScore)}`}>
-            <span className="rh__stat-val">{resumeScore != null ? resumeScore : '—'}</span>
-            <span className="rh__stat-lbl">AI REVIEW</span>
           </div>
 
           {grade && (

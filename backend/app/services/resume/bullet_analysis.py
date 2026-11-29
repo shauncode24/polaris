@@ -1,6 +1,7 @@
 import re
 
-from app.services.resume.analysis.shared_signals import METRIC_PATTERN, has_metric
+from app.services.resume.analysis.shared_signals import has_metric
+from app.services.resume.sources import description_lines
 
 WEAK_OPENERS = {
     "helped", "worked on", "responsible for", "assisted", "involved in",
@@ -8,9 +9,6 @@ WEAK_OPENERS = {
     "worked with", "familiar with",
 }
 
-# Kept as module-level export name for backward compatibility with callers
-# (bullet_strength.py) that import _METRIC_PATTERN directly.
-_METRIC_PATTERN = METRIC_PATTERN
 _PASSIVE_PATTERN = re.compile(r"\b(was|were|been|being|is|are)\s+\w+ed\b", re.IGNORECASE)
 
 MIN_BULLET_LEN = 30
@@ -61,30 +59,43 @@ def analyze_bullet(text: str) -> list[dict]:
     return issues
 
 
+def _stated(lines) -> list[tuple[int, str]]:
+    """(number, text) of the lines that say something, numbered as listed."""
+    return [(number, line.strip()) for number, line in enumerate(lines) if (line or "").strip()]
+
+
+def _experience_bullets(experience) -> list[tuple[int, str]]:
+    return _stated(experience.bullets or [])
+
+
+def _project_bullets(project) -> list[tuple[int, str]]:
+    return _stated(description_lines(project.description))
+
+
+def bullet_texts(experiences: list, projects: list) -> list[str]:
+    """Every bullet of a resume. All the resume checks read this list, so they
+    agree on what there is to check.
+    """
+    rows = [*map(_experience_bullets, experiences), *map(_project_bullets, projects)]
+    return [text for bullets in rows for _, text in bullets]
+
+
 def build_bullet_units(experiences: list, projects: list) -> list[dict]:
-    units: list[dict] = []
-    for exp in experiences:
-        label = f"{exp.role} at {exp.company}"
-        for i, bullet in enumerate(exp.bullets or []):
-            if not bullet.strip():
-                continue
-            units.append({
-                "bullet_id": f"exp_{exp.id}_{i}",
-                "source_type": "experience",
-                "source_id": str(exp.id),
-                "source_label": label,
-                "text": bullet,
-                "context_stack": exp.stack or [],
-            })
-    for proj in projects:
-        lines = [l.strip("-•* \t") for l in (proj.description or "").split("\n") if l.strip()]
-        for i, line in enumerate(lines):
-            units.append({
-                "bullet_id": f"proj_{proj.id}_{i}",
-                "source_type": "project",
-                "source_id": str(proj.id),
-                "source_label": proj.name,
-                "text": line,
-                "context_stack": proj.stack or [],
-            })
-    return units
+    """The same bullets, each with where it is from."""
+    sources = [
+        ("exp", "experience", e, f"{e.role} at {e.company}", _experience_bullets(e)) for e in experiences
+    ] + [
+        ("proj", "project", p, p.name, _project_bullets(p)) for p in projects
+    ]
+    return [
+        {
+            "bullet_id": f"{prefix}_{row.id}_{number}",
+            "source_type": source_type,
+            "source_id": str(row.id),
+            "source_label": label,
+            "text": text,
+            "context_stack": row.stack or [],
+        }
+        for prefix, source_type, row, label, bullets in sources
+        for number, text in bullets
+    ]

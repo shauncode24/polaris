@@ -12,7 +12,9 @@ from app.models.linkedin import LinkedInProfile
 from app.schemas.resume.tailored import SourceRef
 from app.services.evidence.matching import find_skill
 
-_BULLET_MARK = re.compile(r"^\s*(?:[-*•·‣▪]|\d+[.)])\s+")
+# A glyph is a mark with or without a space after it. A hyphen, asterisk or number
+# is one only with a space: "-5% error rate" starts with a minus.
+BULLET_MARK = re.compile(r"^\s*(?:[•·‣▪▫◦●►]\s*|(?:[-*]|\d+[.)])\s+)")
 # Spellings of skills that are also ordinary words, so that finding one in a
 # sentence shows nothing.
 ORDINARY_WORDS = {"c", "express", "go", "node", "rails", "react", "rest", "rust", "spark", "spring"}
@@ -20,7 +22,7 @@ ORDINARY_WORDS = {"c", "express", "go", "node", "rails", "react", "rest", "rust"
 
 def description_lines(description: str | None) -> list[str]:
     """A project description holds one bullet per line."""
-    return [_BULLET_MARK.sub("", line) for line in (description or "").splitlines()]
+    return [BULLET_MARK.sub("", line) for line in (description or "").splitlines()]
 
 
 # kind of source -> its table, and the row's bullets as the resume numbers them

@@ -199,7 +199,9 @@ async def _get_latest_resume_id(db: AsyncSession, user_id):
     return result.scalar_one_or_none()
 
 
-async def get_reconciled_skill_confidences(db: AsyncSession, user_id) -> dict[str, dict]:
+async def get_reconciled_skill_confidences(
+    db: AsyncSession, user_id, source_types: set[str] | None = None,
+) -> dict[str, dict]:
     """canonical -> {"skill": str, "confidence": float, "raw_confidence": float,
     "confidence_flags": list[str], "sources": list[str],
     "corroboration_count": int}. UNBOUNDED — every skill with real
@@ -209,8 +211,15 @@ async def get_reconciled_skill_confidences(db: AsyncSession, user_id) -> dict[st
     and skill_gap/comparison.py (needs the full set, since a missing
     skill by definition won't be in a top-N-by-confidence list) both
     call this rather than each recomputing reconciliation independently.
+
+    With `source_types`, only evidence of those types counts.
     """
     evidence_by_skill = await get_active_skill_evidence(db, user_id)
+    if source_types is not None:
+        evidence_by_skill = {
+            skill: kept for skill, rows in evidence_by_skill.items()
+            if (kept := [row for row in rows if row.source_type in source_types])
+        }
     if not evidence_by_skill:
         return {}
 

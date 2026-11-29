@@ -16,7 +16,7 @@ class SkillEvidence(Base):
     # FIX (cross-user evidence leak): every row now belongs to exactly
     # one user. Previously SkillEvidence had no owner column at all, so
     # any reader that queried by skill_id alone (get_all_skill_confidences,
-    # gap_analysis.py, role_fit_scoping.py, interview/context_builder.py)
+    # gap_analysis.py, role_fit.py, interview/context_builder.py)
     # was silently pooling every user's evidence for that skill together.
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), index=True)
     skill_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("skills.id"), index=True)

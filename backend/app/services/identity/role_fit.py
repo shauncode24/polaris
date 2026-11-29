@@ -1,40 +1,37 @@
-"""Single, canonical role-fit computation — Engineering Identity fix #2.
+"""Role fit: how well the user's evidence suits five kinds of engineering role.
 
-HARD REQUIREMENT: role-fit is INTENTIONALLY, ENTIRELY LLM-generated —
-there is no deterministic scoring formula anywhere in this module, and
-there must never be one added back. A "sum evidence into 5 hardcoded
-category buckets, divide, get a %" approach was explicitly rejected: it
-can't reason about evidence depth, project quality, recency, or how
-skills actually combine into real-world role readiness — all of which
-genuinely change whether someone is a good "Backend Engineer" fit versus
-someone who just has 3 backend keywords sitting in their evidence pool.
+The rating is the model's judgment, not arithmetic: no formula can weigh how deep
+the evidence is or how skills combine, and none should be added. The model is
+given only evidenced skills, with the confidence the rest of the app uses, and
+never decides those numbers.
 
-The LLM is given ONLY real, code-verified skill evidence (canonical
-name, decayed confidence score, and real sources) — it never invents a
-skill or a confidence number, only the rating and rationale.
-
-Every caller in the codebase goes through get_role_fit() with an
-explicit `scope`, instead of each reimplementing its own skill-set
-construction. Previously there were THREE separate call shapes for
-supposedly the same question:
-  - Resume page: source-count-bucketed evidence via analyze_evidence()
-  - identity_builder: decayed-confidence-bucketed evidence
-  - github_reviewer: a hand-built GitHub-only pseudo-skill set, plus a
-    deterministic "anchor" percentage the LLM's own rating was clamped
-    against (i.e. role-fit was HALF deterministic even when an LLM was
-    involved) — that clamp is removed entirely by this fix.
+ROLE_ARCHETYPES also names the skill categories behind each role, which the
+resume coherence report uses to match a target role. It rates nothing.
 """
-import logging
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.llm import Prompt, llm_json
 from app.schemas.identity.role_fit import RoleFitLLMOutput, RoleFitResult
+from app.services.evidence.confidence import get_reconciled_skill_confidences
+from app.services.taxonomy.skill_taxonomy import CATEGORY_MAP
 
-logger = logging.getLogger(__name__)
+ROLE_ARCHETYPES = {
+    "Backend Engineer": {"Backend Development", "Database & Data"},
+    "Frontend Engineer": {"Frontend Development"},
+    "Full Stack Engineer": {"Backend Development", "Frontend Development"},
+    "AI/ML Engineer": {"AI/ML Engineering"},
+    "DevOps / Platform": {"Infrastructure & DevOps"},
+}
+VALID_ROLES = list(ROLE_ARCHETYPES)
 
-VALID_ROLES = [
-    "Backend Engineer", "Frontend Engineer", "Full Stack Engineer",
-    "AI/ML Engineer", "DevOps / Platform",
-]
+# A role naming a category the skill taxonomy doesn't have would match nothing.
+assert set().union(*ROLE_ARCHETYPES.values()) <= set(CATEGORY_MAP.values()), (
+    "ROLE_ARCHETYPES references a category not present in skill_taxonomy.CATEGORY_MAP"
+)
+
+# The kinds of evidence that come from the user's repositories.
+GITHUB_SOURCE_TYPES = {"github_repo"}
+
 
 ROLE_FIT_SYSTEM_PROMPT = """You are assessing a candidate's evidenced fit for five engineering role
 archetypes: "Backend Engineer", "Frontend Engineer", "Full Stack Engineer", "AI/ML Engineer",
@@ -50,7 +47,7 @@ your own engineering judgment about which skills actually matter for each role, 
 how much weight depth vs. breadth deserves here — do NOT apply any fixed formula or percentage-overlap
 rule; this is a judgment call, not arithmetic.
 
-The input also includes a "scope" string (e.g. "all_sources", "github_only", "resume_only") — use it
+The input also includes a "scope" string ("all_sources" or "github_only") — use it
 only to phrase rationale honestly (e.g. "no GitHub evidence yet" vs. "no evidence anywhere"), never to
 change how you weigh the roles themselves.
 
@@ -64,15 +61,27 @@ Use ONLY these five exact role name strings, one entry each: "Backend Engineer",
 "Full Stack Engineer", "AI/ML Engineer", "DevOps / Platform"."""
 
 
+async def build_scoped_skill_evidence(
+    db: AsyncSession, user_id, source_types: set[str] | None = None
+) -> list[dict]:
+    """The user's skills as `get_role_fit` takes them, from evidence of the given
+    types (all types if None). Read like every other confidence: hidden skills and
+    items and replaced uploads don't count, and unsupported claims lower it.
+    """
+    confidences = await get_reconciled_skill_confidences(db, user_id, source_types)
+    return [
+        {"skill": skill, "confidence": round(entry["confidence"], 2), "sources": entry["sources"]}
+        for skill, entry in sorted(confidences.items())
+    ]
+
+
 def fallback_role_fit(reason: str) -> list[RoleFitResult]:
     return [RoleFitResult(role=r, rating=1, rationale=reason) for r in VALID_ROLES]
 
 
 async def get_role_fit(skill_evidence: list[dict], scope: str) -> list[RoleFitResult]:
-    """skill_evidence: [{"skill": canonical_name, "confidence": float, "sources": [str]}],
-    already filtered to whatever scope the caller wants (see
-    role_fit_scoping.py). This function NEVER filters or re-derives that
-    evidence itself — it only reasons over what it's handed.
+    """The model's rating of each role, given `build_scoped_skill_evidence`'s
+    list for the scope. Nothing is filtered or recomputed here.
     """
     if not skill_evidence:
         return fallback_role_fit(f"No verified skill evidence available yet for scope '{scope}'.")
@@ -87,12 +96,8 @@ async def get_role_fit(skill_evidence: list[dict], scope: str) -> list[RoleFitRe
         return fallback_role_fit("Role-fit narrative is temporarily unavailable.")
     parsed = reply.value
 
-    # Never trust the LLM's role names blindly — same defensive pattern
-    # used everywhere else in this codebase (gap_analysis's priority_order,
-    # github_reviewer's flagship_projects filter, etc.). Note: this only
-    # guards against invalid role NAMES — it never touches or clamps the
-    # rating itself, since there is no deterministic ground truth to
-    # clamp against anymore (that clamp is the thing this fix removes).
+    # Only the five roles, once each, with a rating in range: the reply's names
+    # and numbers aren't taken on trust.
     by_role = {r.role: r for r in parsed.role_fit if r.role in VALID_ROLES}
     results: list[RoleFitResult] = []
     for role in VALID_ROLES:

@@ -28,8 +28,7 @@ from app.models.inference import GithubPortfolioReview
 from app.prompts.github.github_review import GITHUB_REVIEW_SYSTEM_PROMPT
 from app.schemas.github.github_review import GithubPortfolioReviewLLMOutput, GithubPortfolioReviewReport
 from app.services.github.github_knowledge import build_github_knowledge_object
-from app.services.identity.role_fit import get_role_fit
-from app.services.identity.role_fit_scoping import build_scoped_skill_evidence, GITHUB_SOURCE_TYPES
+from app.services.identity.role_fit import GITHUB_SOURCE_TYPES, build_scoped_skill_evidence, get_role_fit
 
 logger = logging.getLogger(__name__)
 

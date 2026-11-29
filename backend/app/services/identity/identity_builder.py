@@ -59,13 +59,11 @@ from app.services.evidence.scoring import compute_corroboration_count
 from app.services.projects.linking import normalize_name
 from app.services.github.github_knowledge import build_github_knowledge_object
 from app.services.identity.freshness import compute_evidence_coverage, compute_source_freshness
-from app.services.identity.role_fit import get_role_fit
-from app.services.identity.role_fit_scoping import build_scoped_skill_evidence
+from app.services.identity.role_fit import build_scoped_skill_evidence, get_role_fit
 from app.services.leetcode.engineering_snapshot import compute_engineering_snapshot
 from app.services.leetcode.leetcode_knowledge import build_leetcode_knowledge_object
 from app.services.projects.portfolio_narrative import get_latest_portfolio_narrative
 from app.services.resume.analysis.coverage import analyze_cross_source_coverage
-from app.services.resume.analysis.role_fit import ROLE_ARCHETYPES  # kept only as a valid-role reference
 
 MAX_TOP_SKILLS = 10
 MAX_TECH_DEPTH_HIGHLIGHTS = 6

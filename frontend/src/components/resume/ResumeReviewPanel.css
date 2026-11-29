@@ -234,3 +234,11 @@
   margin-top: 12px;
 }
 
+.rw-compact__flags {
+  font-size: 12px;
+  color: var(--ink);
+  border-left: 3px solid var(--warning);
+  padding: 4px 0 4px 10px;
+  text-align: left;
+}
+.rw-compact__flags ul { margin: 2px 0 0; padding-left: 16px; }

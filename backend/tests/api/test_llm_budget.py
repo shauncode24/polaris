@@ -303,5 +303,3 @@ def test_pages_still_load_at_the_limit(client, seeded, model, path):
 
     assert response.status_code == 200, response.text[:300]
     assert model.requests == []
-    if path == "/resume/workspace":
-        assert MESSAGE in response.text

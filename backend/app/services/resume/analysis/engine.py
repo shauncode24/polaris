@@ -3,6 +3,9 @@
 Runs all 7 analysis modules against the user's latest resume,
 aggregates the scores, generates suggestions, and persists the result
 as a ResumeAnalysis row.
+
+Fixed rules only, no model, so the same resume always scores the same. The AI
+review (services/resume/reviewer.py) builds on this result.
 """
 import uuid
 from datetime import datetime, timezone
@@ -24,8 +27,7 @@ from app.services.resume.analysis.keywords    import analyze_keywords, job_keywo
 from app.services.resume.analysis.evidence    import analyze_evidence
 from app.services.resume.analysis.scoring     import get_grade, get_label, get_grade_color
 from app.services.resume.analysis.suggestions import generate_suggestions
-from app.services.identity.role_fit import get_role_fit
-from app.services.identity.role_fit_scoping import build_scoped_skill_evidence, RESUME_SOURCE_TYPES
+from app.services.resume.bullet_analysis import bullet_texts
 
 
 EXCLUDED_SKILLS = {
@@ -41,20 +43,26 @@ EXCLUDED_SKILLS = {
 }
 
 
-def _collect_bullets(experiences: list, projects: list) -> list[str]:
-    bullets: list[str] = []
-    for exp in experiences:
-        for b in (exp.bullets or []):
-            stripped = b.strip()
-            if stripped:
-                bullets.append(stripped)
-    for proj in projects:
-        if proj.description:
-            for line in proj.description.split("\n"):
-                stripped = line.strip("-•*▪ \t")
-                if len(stripped) > 10:
-                    bullets.append(stripped)
-    return bullets
+async def current_analysis(db: AsyncSession, user_id: uuid.UUID) -> tuple[dict, bool]:
+    """The newest analysis of the latest resume, running one if there is none.
+    The second value says whether it had to.
+    """
+    stored = await db.scalar(
+        select(ResumeAnalysis.analysis_json)
+        .join(Resume, Resume.id == ResumeAnalysis.resume_id)
+        .where(
+            ResumeAnalysis.user_id == user_id,
+            ResumeAnalysis.resume_id == select(Resume.id)
+            .where(Resume.user_id == user_id).order_by(Resume.created_at.desc()).limit(1)
+            .scalar_subquery(),
+        )
+        .order_by(ResumeAnalysis.created_at.desc())
+        .limit(1)
+    )
+    # Rows from before the current engine lack what is read from them.
+    if stored and "warnings" in stored and "overall_score" in stored:
+        return stored, False
+    return await run_analysis(db, user_id), True
 
 
 async def run_analysis(
@@ -100,7 +108,7 @@ async def run_analysis(
     )
     education = list(edu_result.scalars().all())
 
-    all_bullets = _collect_bullets(experiences, projects)
+    all_bullets = bullet_texts(experiences, projects)
 
     jd_keywords: set[str] | None = None
     if job_intelligence_id:
@@ -169,14 +177,6 @@ async def run_analysis(
     label = get_label(overall)
     grade_color = get_grade_color(overall)
 
-    # ── Role Compatibility — deliberately, entirely LLM-generated
-    # (Engineering Identity fix #2). See services/identity/role_fit.py's
-    # module docstring for why this is not a deterministic category-
-    # coverage formula and never should be again.
-    resume_scoped_evidence = await build_scoped_skill_evidence(db, user_id, RESUME_SOURCE_TYPES)
-    role_fit_results = await get_role_fit(resume_scoped_evidence, scope="resume_only")
-    role_fit = [r.model_dump() for r in role_fit_results]
-
     suggestions = generate_suggestions(
         structure, parsing, formatting, content, metrics, keywords, evidence,
         ats_warnings=ats_res.get("warnings", []),
@@ -189,7 +189,6 @@ async def run_analysis(
         "grade_color":    grade_color,
         "module_scores":  module_scores,
         "warnings":       ats_res.get("warnings", []),
-        "role_fit":       role_fit,
         "modules": {
             "structure":  structure,
             "parsing":    parsing,

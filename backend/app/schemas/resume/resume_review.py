@@ -15,6 +15,8 @@ class BulletReview(BaseModel):
     issues: list[BulletIssue] = []
     rewrite: str | None = None
     rewrite_rationale: str = ""
+    # What the user has to confirm before using the rewrite.
+    flags: list[str] = []
 
 
 class ATSFlag(BaseModel):
@@ -32,7 +34,7 @@ class ResumeReviewStats(BaseModel):
 
 
 class ResumeReviewReport(BaseModel):
-    overall_score: float
+    """Written feedback. The resume's score is the analysis's."""
     summary: str
     strengths: list[str] = []
     top_priority_fixes: list[str] = []

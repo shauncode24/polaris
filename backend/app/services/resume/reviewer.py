@@ -22,11 +22,11 @@ from app.schemas.resume.resume_review import (
     ResumeReviewStats,
     BulletRewriteSuggestion,
 )
-from app.services.resume.analysis.ats_scorer_v2 import analyze_ats_v2
 from app.services.resume.bullet_analysis import analyze_bullet, build_bullet_units as _build_review_units
+from app.services.resume.grounding import checked_rewrite
 from app.services.resume.text_sanitize import sanitize_ai_text as sanitize_ai_review_text
 
-from app.models.inference import ResumeAnalysis, ProjectClaimAuditReview
+from app.models.inference import ProjectClaimAuditReview
 
 logger = logging.getLogger(__name__)
 
@@ -38,9 +38,6 @@ class ReviewGenerationError(Exception):
     """
 
 
-SEVERITY_PENALTY = {"high": 8, "medium": 4, "low": 2}
-
-
 async def _get_latest_resume(db: AsyncSession, user_id) -> Resume | None:
     result = await db.execute(
         select(Resume).where(Resume.user_id == user_id).order_by(Resume.created_at.desc()).limit(1)
@@ -49,15 +46,6 @@ async def _get_latest_resume(db: AsyncSession, user_id) -> Resume | None:
 
 
 
-
-
-def _compute_score(flagged_count: int, unit_count: int, ats_flags: list[dict]) -> float:
-    if unit_count == 0:
-        return 0.0
-    ats_penalty = sum(SEVERITY_PENALTY.get(f["severity"], 2) for f in ats_flags)
-    bullet_penalty = (flagged_count / unit_count) * 40
-    score = 100 - ats_penalty - bullet_penalty
-    return round(max(0.0, min(100.0, score)), 1)
 
 
 async def _call_narrative_llm(context: dict) -> LLMNarrativeOutput:
@@ -92,24 +80,18 @@ async def _call_rewrites_llm_batch(bullets_batch: list[dict]) -> list[BulletRewr
     return reply.value.rewrites
 
 
-async def _get_canonical_analysis(db: AsyncSession, resume_id) -> dict | None:
-    """Single source of truth for both score AND ATS warnings — replaces
-    the separate run_ats_checks() call below, which duplicated
-    analyze_ats_v2()'s warnings with different logic and could disagree.
+def checked_bullet_review(bullet: dict) -> dict:
+    """A bullet's review as it may be shown. Applied to saved reviews too: older
+    ones hold rewrites that were never checked against their bullet.
     """
-    result = await db.execute(
-        select(ResumeAnalysis)
-        .where(ResumeAnalysis.resume_id == resume_id)
-        .order_by(ResumeAnalysis.created_at.desc())
-        .limit(1)
-    )
-    row = result.scalar_one_or_none()
-    if row is None or not isinstance(row.analysis_json, dict):
-        return None
-    return row.analysis_json
+    rewrite, flags = checked_rewrite(bullet.get("original", ""), bullet.get("rewrite"))
+    return {**bullet, "rewrite": rewrite, "flags": flags}
 
 
-async def generate_resume_review(db: AsyncSession, user_id) -> ResumeReviewReport:
+async def generate_resume_review(db: AsyncSession, user_id, analysis: dict) -> ResumeReviewReport:
+    """Written feedback and rewrites for the latest resume, built on its
+    `analysis` (see analysis/engine.py's `current_analysis`).
+    """
     resume = await _get_latest_resume(db, user_id)
     if resume is None:
         raise ValueError(
@@ -125,14 +107,6 @@ async def generate_resume_review(db: AsyncSession, user_id) -> ResumeReviewRepor
         select(Project).where(Project.user_id == user_id, Project.resume_id == resume.id)
     )
     projects = list(proj_result.scalars().all())
-
-    # NEW — education wasn't fetched before; analyze_ats_v2 needs it for
-    # the same-vocabulary fallback below.
-    from app.models.facts import Education
-    edu_result = await db.execute(
-        select(Education).where(Education.user_id == user_id, Education.resume_id == resume.id)
-    )
-    education = list(edu_result.scalars().all())
 
     # Surface any existing claim-audit risk findings for this resume's
     # projects — previously the Projects module and Resume Reviewer never
@@ -150,24 +124,7 @@ async def generate_resume_review(db: AsyncSession, user_id) -> ResumeReviewRepor
                 claim_flags.append(f"{narrative_dict.get('headline', 'Claim risk detected')} (project claim audit)")
 
     units = _build_review_units(experiences, projects)
-    canonical_analysis = await _get_canonical_analysis(db, resume.id)
-
-    # FIX (Important #3): previously fell back to the legacy, weaker
-    # ats_checks.run_ats_checks() whenever no ResumeAnalysis row existed
-    # yet — meaning the warnings/severities a user saw from /resume/review
-    # literally depended on whether they'd already called /resume/analyze.
-    # Now both paths always speak ats_scorer_v2's vocabulary.
-    if canonical_analysis:
-        ats_flags = canonical_analysis.get("warnings", [])
-    else:
-        ats_res = analyze_ats_v2(
-            raw_text=resume.raw_text,
-            experiences=experiences,
-            projects=projects,
-            education=education,
-            profile_skills=None,
-        )
-        ats_flags = ats_res.get("warnings", [])
+    ats_flags = analysis.get("warnings", [])
 
     bullet_reviews: list[BulletReview] = []
     flagged_for_llm: list[dict] = []
@@ -248,16 +205,14 @@ async def generate_resume_review(db: AsyncSession, user_id) -> ResumeReviewRepor
             top_priority_fixes=[],
         )
 
-    # Merge LLM rewrites back onto the deterministic bullet list — never
-    # trust the LLM's bullet_id list blindly (same rule as gap_analysis.py).
+    # Merged onto the bullets found by the rules, by id: an id the model made up
+    # matches nothing. Each rewrite is checked against its bullet.
     rewrite_by_id = {r.bullet_id: r for r in rewrites}
     for br in bullet_reviews:
         match = rewrite_by_id.get(br.bullet_id)
         if match:
-            br.rewrite = match.rewrite
+            br.rewrite, br.flags = checked_rewrite(br.original, match.rewrite)
             br.rewrite_rationale = match.rationale
-
-    score = _compute_score(len(flagged_for_llm), len(units), ats_flags)
 
     stats = ResumeReviewStats(
         total_bullets=len(units),
@@ -268,7 +223,6 @@ async def generate_resume_review(db: AsyncSession, user_id) -> ResumeReviewRepor
     )
 
     report = ResumeReviewReport(
-        overall_score=score,
         summary=sanitize_ai_review_text(narrative.summary),
         strengths=[sanitize_ai_review_text(s) for s in narrative.strengths] if narrative.strengths else [],
         top_priority_fixes=(
