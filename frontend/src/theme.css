@@ -1,0 +1,98 @@
+/*
+ * Every colour in the app, light and dark. Change them here and nowhere else:
+ * other stylesheets and components only use these variables.
+ *
+ * The starting values come from docs/ui-design-prompt.md, section 4.1. Text
+ * needs a contrast of 4.5:1 on its background; input borders, focus rings and
+ * icons need 3:1.
+ */
+
+/* ── Light ─────────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #f5efe6;            /* page background */
+  --surface: #fffdf9;       /* cards, inputs, popovers */
+  --surface-soft: #e8dfca;  /* sidebar, table headers, subtle panels */
+  --selected: #cbdceb;      /* selected items, active navigation */
+  --border: #ddd2b8;        /* dividers and card borders */
+  --input-border: #7a705c;  /* borders of form controls */
+  --overlay: rgba(31, 42, 55, 0.4); /* behind dialogs and drawers */
+
+  /* Text */
+  --ink: #1f2a37;           /* main text and headings */
+  --ink-soft: #4a5361;      /* muted text */
+  --text-on-ink: #fffdf9;   /* text on an --ink fill */
+
+  /* Actions, links, focus and selection. Never status. */
+  --accent: #2f5a8f;
+  --accent-strong: #244874; /* hover */
+  --text-on-accent: #ffffff; /* text on an accent or status fill */
+  --decor: #6d94c5;         /* decoration only: too light for text */
+
+  /* Status */
+  --success: #17613a;
+  --success-soft: #dff0e3;
+  --warning: #7d4700;
+  --warning-soft: #fbe3b8;
+  --danger: #a8231c;
+  --danger-soft: #f9e0dc;
+
+  /* AI-written content only */
+  --ai: #5f35a0;
+  --ai-soft: #eae2f6;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(31, 42, 55, 0.08);
+  --shadow-md: 0 8px 24px rgba(31, 42, 55, 0.14);
+  --shadow-lg: 0 20px 45px -12px rgba(31, 42, 55, 0.28);
+}
+
+/* ── Dark ──────────────────────────────────────────────────────────────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #141920;
+  --surface: #1c232c;
+  --surface-soft: #27303b;
+  --selected: #243b57;
+  --border: #333d4a;
+  --input-border: #738091;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --ink: #f5efe6;
+  --ink-soft: #bdb6a8;
+  --text-on-ink: #141920;
+
+  --accent: #9bbce3;
+  --accent-strong: #b8d0ec;
+  --text-on-accent: #141920;
+  --decor: #6d94c5;
+
+  --success: #6bcf93;
+  --success-soft: #14301f;
+  --warning: #e8b04b;
+  --warning-soft: #38290e;
+  --danger: #ff8f85;
+  --danger-soft: #3f1a18;
+
+  --ai: #bfa6f0;
+  --ai-soft: #2b2146;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 12px 30px -12px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 24px 55px -16px rgba(0, 0, 0, 0.75);
+}
+
+/* ── Other names for the colours above, used by stylesheets. They follow
+   whichever appearance is on, so they are set once. ─────────────────────── */
+:root {
+  --text: var(--ink-soft);
+  --text-soft: var(--ink-soft);
+  --accent-soft: var(--selected);
+  --info: var(--accent);
+  --info-soft: var(--selected);
+  --dot-live: var(--success);
+  --input-bg: var(--surface);
+}

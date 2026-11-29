@@ -1,0 +1,54 @@
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px 24px;
+}
+.page-header__text { flex: 1 1 320px; min-width: 0; }
+.page-header__crumbs ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--text); }
+.page-header__crumbs li + li::before { content: '/'; margin: 0 6px; }
+.page-header__crumbs a:hover { color: var(--accent); text-decoration: underline; }
+.page-header__title { margin: 4px 0; font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
+.page-header__description { color: var(--text); overflow-wrap: anywhere; }
+.page-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.page-header__more { display: none; position: relative; }
+
+/* The top bar carries the appearance switch on narrow screens. */
+@media (max-width: 900px) {
+  .page-header__theme { display: none; }
+}
+
+@media (max-width: 600px) {
+  .page-header__title { font-size: 24px; }
+  .page-header__actions { width: 100%; }
+  .page-header__actions:not(:has(> :not(.page-header__theme))) { display: none; }
+  .page-header__actions > .btn:not(.page-header__secondary) { flex: 1; }
+  .page-header__secondary.btn { display: none; }
+  .page-header__more { display: block; margin-left: auto; }
+  .page-header__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+  }
+  .page-header__menu button {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+  }
+  .page-header__menu button:hover { background: var(--selected); }
+  .page-header__menu button:disabled { opacity: 0.5; cursor: default; }
+}

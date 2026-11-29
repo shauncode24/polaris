@@ -2,8 +2,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import Sidebar from '../components/layout/Sidebar'
-import BreadcrumbBar from '../components/layout/BreadcrumbBar'
 import { listParsedJobs } from '../api/skillGap'
 import {
   askInterviewQuestion,
@@ -17,6 +15,8 @@ import TargetInterviewBar from '../components/interview/TargetInterviewBar'
 import LivePracticeCard from '../components/interview/LivePracticeCard'
 import PastSessionsPanel from '../components/interview/PastSessionsPanel'
 import CompanyNotesPanel from '../components/interview/CompanyNotesPanel'
+import PageHeader from '../components/common/PageHeader'
+import Button from '../components/common/Button'
 import './InterviewPrepPage.css'
 
 let idCounter = 0
@@ -294,59 +294,46 @@ function InterviewPrepPage() {
   }
 
   return (
-    <div className="interview-page">
-      <Sidebar />
-      <div className="interview-page__main">
-        <BreadcrumbBar
-          section="Interview Prep"
-          page="Interview Response Agent"
-          actions={
-            <button type="button" className="interview-page__new-session" onClick={handleNewSession}>
-              ↻ New session
-            </button>
-          }
+    <div className="page">
+      <PageHeader
+        title="Practice coach"
+        crumbs={[{ label: 'Apply' }]}
+        description="Practice your answer, then get grounded coaching on the parts that matter."
+        primary={<Button variant="outline" onClick={handleNewSession}>New session</Button>}
+      />
+
+      <TargetInterviewBar
+        targetRole={targetRole}
+        targetCompany={targetCompany}
+        jobs={jobs}
+        onSelectJob={handleSelectJob}
+        onManualChange={handleManualTarget}
+        identityBadges={identityBadges}
+      />
+
+      <div className="interview-page__columns">
+        <LivePracticeCard
+          targetRole={targetRole}
+          targetCompany={targetCompany}
+          messages={messages}
+          pending={pending}
+          onSubmitAnswer={handleSubmitAnswer}
+          bottomRef={bottomRef}
         />
 
-        <div className="interview-page__content">
-          <div className="interview-page__intro">
-            <h1>Interview Response Agent</h1>
-            <p>Practice your answer, then get grounded coaching on the parts that matter.</p>
-          </div>
-
-          <TargetInterviewBar
-            targetRole={targetRole}
-            targetCompany={targetCompany}
-            jobs={jobs}
-            onSelectJob={handleSelectJob}
-            onManualChange={handleManualTarget}
-            identityBadges={identityBadges}
+        <div className="interview-page__side">
+          <PastSessionsPanel
+            sessions={sessions}
+            loading={sessionsLoading}
+            activeSessionId={activeSessionId}
+            onSelect={handleSelectSession}
           />
-
-          <div className="interview-page__columns">
-            <LivePracticeCard
-              targetRole={targetRole}
-              targetCompany={targetCompany}
-              messages={messages}
-              pending={pending}
-              onSubmitAnswer={handleSubmitAnswer}
-              bottomRef={bottomRef}
-            />
-
-            <div className="interview-page__side">
-              <PastSessionsPanel
-                sessions={sessions}
-                loading={sessionsLoading}
-                activeSessionId={activeSessionId}
-                onSelect={handleSelectSession}
-              />
-              <CompanyNotesPanel
-                company={targetCompany}
-                notes={companyNotes}
-                loading={notesLoading}
-                onAdd={handleAddCompanyNote}
-              />
-            </div>
-          </div>
+          <CompanyNotesPanel
+            company={targetCompany}
+            notes={companyNotes}
+            loading={notesLoading}
+            onAdd={handleAddCompanyNote}
+          />
         </div>
       </div>
     </div>

@@ -21,7 +21,7 @@
 }
 .tech-depth-grid__badge--deep { background: var(--success-soft); color: var(--success); }
 .tech-depth-grid__badge--working { background: var(--info-soft); color: var(--info); }
-.tech-depth-grid__badge--applied { background: var(--warning-soft); color: #a2760f; }
+.tech-depth-grid__badge--applied { background: var(--warning-soft); color: var(--warning); }
 .tech-depth-grid__badge--surface { background: var(--danger-soft); color: var(--danger); }
 
 .tech-depth-grid__track { height: 5px; border-radius: var(--radius-pill); background: var(--border); overflow: hidden; }

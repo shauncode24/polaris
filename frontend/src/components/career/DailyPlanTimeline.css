@@ -62,7 +62,7 @@
   font-size: 12px; font-weight: 700;
   flex-shrink: 0;
 }
-.day-card__index--today { background: var(--accent); color: #fff; }
+.day-card__index--today { background: var(--accent); color: var(--text-on-accent); }
 
 .day-card__meta-top { display: flex; flex-direction: column; gap: 2px; }
 .day-card__type {

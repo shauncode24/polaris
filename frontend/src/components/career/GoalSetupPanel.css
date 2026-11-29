@@ -53,7 +53,7 @@
 .goal-panel__tab--active {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 .goal-panel__form {
@@ -88,7 +88,7 @@
 .goal-panel__mode-btn--active {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 .goal-panel__field {
@@ -104,8 +104,8 @@
 .goal-panel__field select {
   padding: 11px 14px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   color: var(--ink);
   font-size: 13.5px;
   font-weight: 400;
@@ -148,7 +148,7 @@
   font-size: 13px;
   color: var(--danger);
   background: var(--danger-soft);
-  border: 1px solid rgba(220, 38, 38, 0.15);
+  border: 1px solid color-mix(in srgb, var(--danger) 15%, transparent);
   padding: 10px 14px;
   border-radius: var(--radius-sm);
 }

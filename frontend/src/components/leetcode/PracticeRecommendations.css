@@ -22,7 +22,7 @@
   margin-top: 1px;
 }
 .pr-item__badge--high { background: var(--danger-soft); color: var(--danger); }
-.pr-item__badge--medium { background: var(--warning-soft); color: #a2760f; }
+.pr-item__badge--medium { background: var(--warning-soft); color: var(--warning); }
 .pr-item__badge--low { background: var(--info-soft); color: var(--info); }
 
 .pr-item__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }

@@ -18,8 +18,8 @@
   width: 100%;
   padding: 11px 13px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   color: var(--ink);
   font: inherit;
   font-size: 13px;
@@ -30,6 +30,6 @@
 .lc-modal__cancel { background: none; border: none; color: var(--text-soft); font-size: 13px; cursor: pointer; }
 .lc-modal__save {
   padding: 8px 16px; border-radius: var(--radius-sm); border: none;
-  background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+  background: var(--accent); color: var(--text-on-accent); font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .lc-modal__save:disabled { opacity: 0.5; cursor: not-allowed; }

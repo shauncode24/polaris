@@ -57,7 +57,7 @@
   padding: 7px 12px;
   cursor: pointer;
 }
-.scov__detail-toggle:hover { background: var(--accent); color: #fff; }
+.scov__detail-toggle:hover { background: var(--accent); color: var(--text-on-accent); }
 
 .scov__detail {
   display: flex;

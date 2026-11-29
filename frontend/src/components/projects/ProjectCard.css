@@ -94,11 +94,11 @@
 .project-row__tag--career { background: var(--success-soft); color: var(--success); }
 .project-row__tag--learning { background: var(--info-soft); color: var(--info); }
 .project-row__tag--prototype { background: var(--surface-soft); color: var(--text-soft); }
-.project-row__tag--archived { background: var(--warning-soft); color: #a2760f; }
+.project-row__tag--archived { background: var(--warning-soft); color: var(--warning); }
 .project-row__tag--high { background: var(--danger-soft); color: var(--danger); }
-.project-row__tag--medium { background: var(--warning-soft); color: #a2760f; }
+.project-row__tag--medium { background: var(--warning-soft); color: var(--warning); }
 .project-row__tag--undersold { background: var(--info-soft); color: var(--info); }
-.project-row__tag--resume_it { background: var(--warning-soft); color: #a2760f; }
+.project-row__tag--resume_it { background: var(--warning-soft); color: var(--warning); }
 .project-row__tag--retire_it { background: var(--surface-soft); color: var(--text-soft); }
 .project-row__tag--ready { background: var(--success-soft); color: var(--success); }
 
@@ -130,6 +130,6 @@
 .project-row__action--ghost:hover { border-color: var(--accent); color: var(--accent-strong); }
 .project-row__action--primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 .project-row__action--primary:hover { background: var(--accent-strong); }

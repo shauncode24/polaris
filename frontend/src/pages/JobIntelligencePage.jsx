@@ -1,8 +1,6 @@
 // frontend/src/pages/JobIntelligencePage.jsx
 import { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import Sidebar from '../components/layout/Sidebar'
-import TopBar from '../components/layout/TopBar'
 import {
   analyzeJobIntelligenceText,
   analyzeJobIntelligencePdf,
@@ -17,6 +15,9 @@ import JobIntelligenceResults from '../components/job-intelligence/JobIntelligen
 import JobLibrary from '../components/job-intelligence/JobLibrary'
 import JobComparison from '../components/job-intelligence/JobComparison'
 import AnalyzingJobIntelligence from '../components/job-intelligence/AnalyzingJobIntelligence'
+import PageHeader from '../components/common/PageHeader'
+import JobTabs from '../components/layout/JobTabs'
+import Button from '../components/common/Button'
 import './JobIntelligencePage.css'
 
 const STAGES = [
@@ -145,67 +146,50 @@ function JobIntelligencePage() {
   const showingDetail = results || comparison || resultsLoading
 
   return (
-    <div className="ji-page-layout">
-      <Sidebar />
-      <div className="ji-page-main">
-        <TopBar
-          section="Understand"
-          page="Job & Company Intelligence"
-          hideSearch
-          hideNotifications
-          actions={
-            showingDetail ? (
-              <button type="button" className="ji-page-new-btn" onClick={showLibrary}>
-                ← Your jobs
-              </button>
-            ) : null
-          }
-        />
+    <div className="page">
+      <PageHeader
+        title="Jobs"
+        description="Add the jobs you're interested in, compare how well you match them, and pick the one to prepare for."
+        primary={showingDetail && <Button variant="outline" onClick={showLibrary}>Back to your jobs</Button>}
+      />
+      <JobTabs />
 
-        <div className="ji-page-content">
-          {!showingDetail && (
-            <>
-              <div className="ji-page-intro">
-                <h1>Job & Company Intelligence</h1>
-                <p>Add the jobs you&apos;re interested in, compare how well you match them, and pick the one to prepare for.</p>
-              </div>
+      {!showingDetail && (
+        <>
+          <div className="ji-page-columns">
+            <JobLibrary
+              items={jobs}
+              loading={jobsLoading}
+              busy={jobsBusy}
+              onOpen={openJob}
+              onSetPrimary={handleSetPrimary}
+              onDelete={handleDelete}
+              onCompare={handleCompare}
+            />
 
-              <div className="ji-page-columns">
-                <JobLibrary
-                  items={jobs}
-                  loading={jobsLoading}
-                  busy={jobsBusy}
-                  onOpen={openJob}
-                  onSetPrimary={handleSetPrimary}
-                  onDelete={handleDelete}
-                  onCompare={handleCompare}
-                />
+            {loading ? (
+              <AnalyzingJobIntelligence stages={STAGES} activeIndex={stageIndex} />
+            ) : (
+              <JobIntelligenceForm onSubmit={handleSubmit} loading={loading} />
+            )}
+          </div>
 
-                {loading ? (
-                  <AnalyzingJobIntelligence stages={STAGES} activeIndex={stageIndex} />
-                ) : (
-                  <JobIntelligenceForm onSubmit={handleSubmit} loading={loading} />
-                )}
-              </div>
+          {error && <p className="ji-page-error">{error}</p>}
+        </>
+      )}
 
-              {error && <p className="ji-page-error">{error}</p>}
-            </>
+      {showingDetail && (
+        <>
+          {resultsLoading ? (
+            <p className="ji-page-loading-results">Loading role…</p>
+          ) : comparison ? (
+            <JobComparison data={comparison} />
+          ) : (
+            <JobIntelligenceResults data={results} />
           )}
-
-          {showingDetail && (
-            <>
-              {resultsLoading ? (
-                <p className="ji-page-loading-results">Loading role…</p>
-              ) : comparison ? (
-                <JobComparison data={comparison} />
-              ) : (
-                <JobIntelligenceResults data={results} />
-              )}
-              {error && <p className="ji-page-error">{error}</p>}
-            </>
-          )}
-        </div>
-      </div>
+          {error && <p className="ji-page-error">{error}</p>}
+        </>
+      )}
     </div>
   )
 }

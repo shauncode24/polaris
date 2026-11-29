@@ -74,19 +74,19 @@
 .signals-gaps__badge--strong {
   background: var(--success-soft);
   color: var(--success);
-  border: 1px solid rgba(22, 163, 74, 0.2);
+  border: 1px solid color-mix(in srgb, var(--success) 20%, transparent);
 }
 
 .signals-gaps__badge--gap {
   background: var(--warning-soft);
   color: var(--warning);
-  border: 1px solid rgba(217, 119, 6, 0.2);
+  border: 1px solid color-mix(in srgb, var(--warning) 20%, transparent);
 }
 
 .signals-gaps__badge--warn {
   background: var(--danger-soft);
   color: var(--danger);
-  border: 1px solid rgba(220, 38, 38, 0.2);
+  border: 1px solid color-mix(in srgb, var(--danger) 20%, transparent);
 }
 
 .signals-gaps__grounded {
@@ -94,7 +94,7 @@
   font-size: 11px;
   color: var(--text-soft);
   margin-top: 3px;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 @media (max-width: 760px) {

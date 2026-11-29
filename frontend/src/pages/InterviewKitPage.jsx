@@ -3,12 +3,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { listJobIntelligenceProfiles } from '../api/jobIntelligence'
 import { generateInterviewKit, getInterviewKit, matchKitEvidence } from '../api/interviewKit'
-import Sidebar from '../components/layout/Sidebar'
-import TopBar from '../components/layout/TopBar'
 import ProgressSummary from '../components/interview/kit/ProgressSummary'
 import QuestionCard from '../components/interview/kit/QuestionCard'
 import StudyPlanPanel from '../components/interview/kit/StudyPlanPanel'
 import { CATEGORY_LABELS } from '../components/interview/kit/labels'
+import PageHeader from '../components/common/PageHeader'
+import JobTabs from '../components/layout/JobTabs'
 import './InterviewKitPage.css'
 
 const STUDY = 'study'
@@ -125,150 +125,144 @@ export default function InterviewKitPage() {
   }
 
   return (
-    <div className="ik-layout">
-      <Sidebar />
-      <div className="ik-main">
-        <TopBar section="Interview" page="Interview Kit" hideSearch hideNotifications />
-        <div className="ik-content">
-          <div>
-            <h1 className="ik-title">Interview Kit</h1>
-            <p className="ik-hint">
-              Questions for one job, each matched to your own work. Practise them and see what to study.
-            </p>
-          </div>
+    <div className="page page--narrow">
+      <PageHeader
+        title="Interview kit"
+        crumbs={[{ label: 'Jobs', to: '/job-intelligence' }]}
+        description="Questions for one job, each matched to your own work. Practise them and see what to study."
+      />
+      <JobTabs />
 
-          {error && <div className="ik-banner ik-banner--error" role="alert">{error}</div>}
+      {error && <div className="ik-banner ik-banner--error" role="alert">{error}</div>}
 
-          {jobs === null && <p className="ik-hint">Loading your jobs…</p>}
+      {jobs === null && <p className="ik-hint">Loading your jobs…</p>}
 
-          {jobs?.length === 0 && !error && (
-            <div className="ik-card">
-              <p>Add a job description first: the questions come from it.</p>
-              <Link to="/job-intelligence" className="ik-btn ik-btn--primary">Add a job</Link>
-            </div>
+      {jobs?.length === 0 && !error && (
+        <div className="ik-card">
+          <p>Add a job description first: the questions come from it.</p>
+          <Link to="/job-intelligence" className="ik-btn ik-btn--primary">Add a job</Link>
+        </div>
+      )}
+
+      {jobId && (
+        <div className="ik-card ik-toolbar">
+          <label>
+            <span className="ik-label">Job</span>
+            <select value={jobId} onChange={(event) => setSearchParams({ jobId: event.target.value })}>
+              {jobs.map((job) => <option key={job.id} value={job.id}>{jobLabel(job)}</option>)}
+            </select>
+          </label>
+
+          {kit && current.versions.length > 1 && (
+            <label>
+              <span className="ik-label">Version</span>
+              <select
+                value={kit.version}
+                disabled={busy}
+                onChange={(event) => load(jobId, Number(event.target.value))}
+              >
+                {current.versions.map((number) => <option key={number} value={number}>Version {number}</option>)}
+              </select>
+            </label>
           )}
 
-          {jobId && (
-            <div className="ik-card ik-toolbar">
-              <label>
-                <span className="ik-label">Job</span>
-                <select value={jobId} onChange={(event) => setSearchParams({ jobId: event.target.value })}>
-                  {jobs.map((job) => <option key={job.id} value={job.id}>{jobLabel(job)}</option>)}
-                </select>
-              </label>
+          <button
+            type="button"
+            className="ik-btn ik-btn--primary"
+            disabled={!current || loading || busy}
+            onClick={() => change(
+              'Choosing questions and matching them to your work. This can take a minute.',
+              (id) => generateInterviewKit(token, id),
+            )}
+          >
+            {kit ? 'Generate new version' : 'Generate kit'}
+          </button>
+        </div>
+      )}
 
-              {kit && current.versions.length > 1 && (
-                <label>
-                  <span className="ik-label">Version</span>
-                  <select
-                    value={kit.version}
-                    disabled={busy}
-                    onChange={(event) => load(jobId, Number(event.target.value))}
-                  >
-                    {current.versions.map((number) => <option key={number} value={number}>Version {number}</option>)}
-                  </select>
-                </label>
-              )}
+      {working && working.jobId === jobId && <p className="ik-hint" role="status">{working.message}</p>}
+      {loading && <p className="ik-hint">Loading…</p>}
 
+      {current && !kit && !loading && !busy && (
+        <div className="ik-card">
+          <p>No kit for this job yet. Generate one to get questions matched to your projects and experience.</p>
+        </div>
+      )}
+
+      {kit && !loading && (
+        <>
+          {kit.stale && (
+            <div className="ik-banner">
+              <span>Your profile has changed since these questions were matched to your work.</span>
               <button
                 type="button"
-                className="ik-btn ik-btn--primary"
-                disabled={!current || loading || busy}
+                className="ik-btn"
+                disabled={busy}
                 onClick={() => change(
-                  'Choosing questions and matching them to your work. This can take a minute.',
-                  (id) => generateInterviewKit(token, id),
+                  'Matching your work to the questions…',
+                  (id) => matchKitEvidence(token, id, kit.version),
                 )}
               >
-                {kit ? 'Generate new version' : 'Generate kit'}
+                Match again
               </button>
             </div>
           )}
+          {kit.notice && <div className="ik-banner">{kit.notice}</div>}
+          {kit.evidence_notice && <div className="ik-banner">{kit.evidence_notice}</div>}
+          <ProgressSummary kit={kit} />
+        </>
+      )}
 
-          {working && working.jobId === jobId && <p className="ik-hint" role="status">{working.message}</p>}
-          {loading && <p className="ik-hint">Loading…</p>}
+      {current && !loading && (
+        <>
+          <div className="ik-tabs" role="tablist" aria-label="Question categories" onKeyDown={moveTab}>
+            {tabs.map((name) => {
+              const counts = kit?.categories.find((c) => c.category === name)
+              return (
+                <button
+                  key={name}
+                  id={`ik-tab-${name}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={openTab === name}
+                  aria-controls={`ik-panel-${name}`}
+                  tabIndex={openTab === name ? 0 : -1}
+                  className="ik-tab"
+                  onClick={() => setTab(name)}
+                >
+                  {name === STUDY ? 'Study plan' : CATEGORY_LABELS[name]}
+                  {counts && <span>{counts.practised}/{counts.total}</span>}
+                </button>
+              )
+            })}
+          </div>
 
-          {current && !kit && !loading && !busy && (
-            <div className="ik-card">
-              <p>No kit for this job yet. Generate one to get questions matched to your projects and experience.</p>
+          {/* All categories stay mounted, so an answer being written or
+              reviewed isn't lost by looking at another. Remounted per
+              version, so nothing carries over between kits. */}
+          {categories.map((category) => (
+            <div
+              key={`${jobId}-${kit.version}-${category}`}
+              id={`ik-panel-${category}`}
+              role="tabpanel"
+              aria-labelledby={`ik-tab-${category}`}
+              hidden={openTab !== category}
+            >
+              <ul className="ik-questions">
+                {kit.questions.filter((q) => q.category === category).map((question) => (
+                  <QuestionCard key={question.id} token={token} question={question} onPractised={refresh} />
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          {openTab === STUDY && (
+            <div id={`ik-panel-${STUDY}`} role="tabpanel" aria-labelledby={`ik-tab-${STUDY}`}>
+              <StudyPlanPanel token={token} jobId={jobId} revision={revision} />
             </div>
           )}
-
-          {kit && !loading && (
-            <>
-              {kit.stale && (
-                <div className="ik-banner">
-                  <span>Your profile has changed since these questions were matched to your work.</span>
-                  <button
-                    type="button"
-                    className="ik-btn"
-                    disabled={busy}
-                    onClick={() => change(
-                      'Matching your work to the questions…',
-                      (id) => matchKitEvidence(token, id, kit.version),
-                    )}
-                  >
-                    Match again
-                  </button>
-                </div>
-              )}
-              {kit.notice && <div className="ik-banner">{kit.notice}</div>}
-              {kit.evidence_notice && <div className="ik-banner">{kit.evidence_notice}</div>}
-              <ProgressSummary kit={kit} />
-            </>
-          )}
-
-          {current && !loading && (
-            <>
-              <div className="ik-tabs" role="tablist" aria-label="Question categories" onKeyDown={moveTab}>
-                {tabs.map((name) => {
-                  const counts = kit?.categories.find((c) => c.category === name)
-                  return (
-                    <button
-                      key={name}
-                      id={`ik-tab-${name}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={openTab === name}
-                      aria-controls={`ik-panel-${name}`}
-                      tabIndex={openTab === name ? 0 : -1}
-                      className="ik-tab"
-                      onClick={() => setTab(name)}
-                    >
-                      {name === STUDY ? 'Study plan' : CATEGORY_LABELS[name]}
-                      {counts && <span>{counts.practised}/{counts.total}</span>}
-                    </button>
-                  )
-                })}
-              </div>
-
-              {/* All categories stay mounted, so an answer being written or
-                  reviewed isn't lost by looking at another. Remounted per
-                  version, so nothing carries over between kits. */}
-              {categories.map((category) => (
-                <div
-                  key={`${jobId}-${kit.version}-${category}`}
-                  id={`ik-panel-${category}`}
-                  role="tabpanel"
-                  aria-labelledby={`ik-tab-${category}`}
-                  hidden={openTab !== category}
-                >
-                  <ul className="ik-questions">
-                    {kit.questions.filter((q) => q.category === category).map((question) => (
-                      <QuestionCard key={question.id} token={token} question={question} onPractised={refresh} />
-                    ))}
-                  </ul>
-                </div>
-              ))}
-
-              {openTab === STUDY && (
-                <div id={`ik-panel-${STUDY}`} role="tabpanel" aria-labelledby={`ik-tab-${STUDY}`}>
-                  <StudyPlanPanel token={token} jobId={jobId} revision={revision} />
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+        </>
+      )}
     </div>
   )
 }

@@ -7,39 +7,11 @@ export function IconHome({ size = 18, className }) {
   )
 }
 
-export function IconSearch({ size = 16, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="M20 20l-4.3-4.3" />
-    </svg>
-  )
-}
-
 export function IconBell({ size = 18, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 14 6 10z" />
       <path d="M10 19a2 2 0 0 0 4 0" />
-    </svg>
-  )
-}
-
-export function IconHelpCircle({ size = 17, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <circle cx="12" cy="12" r="9.2" />
-      <path d="M9.2 9.3a2.8 2.8 0 1 1 4 2.6c-.9.5-1.4 1-1.4 2.1" />
-      <path d="M12 17.2h.01" />
-    </svg>
-  )
-}
-
-export function IconPanelLeft({ size = 16, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
-      <path d="M9.5 4.5v15" />
     </svg>
   )
 }
@@ -61,24 +33,6 @@ export function IconChartBar({ size = 18, className }) {
   )
 }
 
-export function IconLock({ size = 12, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
-      <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
-    </svg>
-  )
-}
-
-export function IconBuilding({ size = 18, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <rect x="4" y="3.5" width="11" height="17" rx="1" />
-      <path d="M15 9h5v11.5h-5M8 7.5h.01M11.5 7.5h.01M8 11h.01M11.5 11h.01M8 14.5h.01M11.5 14.5h.01" />
-    </svg>
-  )
-}
-
 export function IconFolder({ size = 18, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -87,11 +41,10 @@ export function IconFolder({ size = 18, className }) {
   )
 }
 
-export function IconClipboardList({ size = 18, className }) {
+export function IconMenu({ size = 20, className }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <rect x="5.5" y="4.5" width="13" height="16" rx="1.5" />
-      <path d="M9 4.5V3.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 14.5h6M9 8h3" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className={className} aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" />
     </svg>
   )
 }

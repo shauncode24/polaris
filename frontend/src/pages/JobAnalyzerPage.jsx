@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import Sidebar from '../components/layout/Sidebar'
-import TopBar from '../components/layout/TopBar'
 import { listParsedJobs, getSkillGapForJob } from '../api/skillGap'
 import SkillGapJobSelector from '../components/jobs/SkillGapJobSelector'
 import SkillGapResults from '../components/jobs/SkillGapResults'
+import PageHeader from '../components/common/PageHeader'
+import JobTabs from '../components/layout/JobTabs'
 import './JobAnalyzerPage.css'
 
 function JobAnalyzerPage() {
@@ -90,37 +90,32 @@ function JobAnalyzerPage() {
   }
 
   return (
-    <div className="job-analyzer-layout">
-      <Sidebar />
-      <div className="job-analyzer-main">
-        <TopBar section="Analyze" page="Skill Gap" hideSearch hideNotifications />
+    <div className="page">
+      <PageHeader
+        title="My match"
+        crumbs={[{ label: 'Jobs', to: '/job-intelligence' }]}
+        description="How well does your profile match this job, and where are the gaps?"
+      />
+      <JobTabs />
 
-        <div className="job-analyzer-content">
-          <div className="job-analyzer-intro">
-            <h1>Skill Gap</h1>
-            <p>How well does your current engineering profile match this specific job — and where are the gaps?</p>
-          </div>
+      <SkillGapJobSelector jobs={jobs} selectedId={selectedId} onSelect={handleSelect} loading={jobsLoading} />
 
-          <SkillGapJobSelector jobs={jobs} selectedId={selectedId} onSelect={handleSelect} loading={jobsLoading} />
+      {error && <p className="job-analyzer-error">{error}</p>}
 
-          {error && <p className="job-analyzer-error">{error}</p>}
+      {!jobsLoading && jobs.length > 0 && !selectedId && (
+        <p className="job-analyzer-loading-results">Select a role above to see your match.</p>
+      )}
 
-          {!jobsLoading && jobs.length > 0 && !selectedId && (
-            <p className="job-analyzer-loading-results">Select a role above to see your match.</p>
-          )}
-
-          {selectedId && resultsLoading && (
-            <div className="sg-loading-card">
-              <span className="sg-loading-spinner" />
-              <p>Comparing your Engineering Identity against this role…</p>
-            </div>
-          )}
-
-          {selectedId && !resultsLoading && results && (
-            <SkillGapResults data={results} onRegenerate={handleRegenerate} />
-          )}
+      {selectedId && resultsLoading && (
+        <div className="sg-loading-card">
+          <span className="sg-loading-spinner" />
+          <p>Comparing your Engineering Identity against this role…</p>
         </div>
-      </div>
+      )}
+
+      {selectedId && !resultsLoading && results && (
+        <SkillGapResults data={results} onRegenerate={handleRegenerate} />
+      )}
     </div>
   )
 }

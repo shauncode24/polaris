@@ -72,7 +72,7 @@
 .onb-input, .onb-textarea {
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid var(--input-border);
   background: var(--input-bg);
   color: var(--ink);
   font-size: 14.5px;
@@ -115,9 +115,9 @@
 
 .onb-error {
   font-size: 13px;
-  color: #c0392b;
+  color: var(--danger);
   background: var(--danger-soft);
-  border: 1px solid rgba(224, 85, 79, 0.25);
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
   padding: 9px 13px;
   border-radius: var(--radius-sm);
   margin-bottom: 16px;
@@ -129,7 +129,7 @@
   padding: 3px 10px;
   border-radius: var(--radius-pill);
 }
-.onb-badge--success { background: var(--success-soft); color: #1a8f5e; }
+.onb-badge--success { background: var(--success-soft); color: var(--success); }
 .onb-badge--info { background: var(--accent-soft); color: var(--accent-strong); }
 
 .onb-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
@@ -212,7 +212,7 @@
   justify-content: center;
   flex-shrink: 0;
 }
-.onb-file-icon--done { background: var(--success-soft); color: #1a8f5e; }
+.onb-file-icon--done { background: var(--success-soft); color: var(--success); }
 .onb-file-name { font-weight: 600; color: var(--ink); font-size: 14.5px; }
 .onb-file-sub { font-size: 12.5px; color: var(--text-soft); }
 
@@ -222,6 +222,6 @@
   border-radius: var(--radius-pill);
   min-width: 28px;
 }
-.onb-mini-bar--a { background: #22c07d; flex: 1; }
-.onb-mini-bar--b { background: #47bfff; flex: 1; }
+.onb-mini-bar--a { background: var(--success); flex: 1; }
+.onb-mini-bar--b { background: var(--decor); flex: 1; }
 .onb-mini-bar--c { background: var(--accent); flex: 3; }

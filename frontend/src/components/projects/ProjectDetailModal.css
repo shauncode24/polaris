@@ -109,7 +109,7 @@
   white-space: nowrap;
 }
 .pdm__risk-badge--high { background: var(--danger-soft); color: var(--danger); }
-.pdm__risk-badge--medium { background: var(--warning-soft); color: #a2760f; }
+.pdm__risk-badge--medium { background: var(--warning-soft); color: var(--warning); }
 .pdm__risk-badge--low { background: var(--success-soft); color: var(--success); }
 
 .pdm__subsection { display: flex; flex-direction: column; gap: 4px; }
@@ -156,7 +156,7 @@
   font-size: 13px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--input-border);
   background: var(--input-bg);
   color: var(--ink);
   resize: vertical;
@@ -198,7 +198,7 @@
   margin-top: 2px;
 }
 .pdm__difficulty--easy { background: var(--success-soft); color: var(--success); }
-.pdm__difficulty--medium { background: var(--warning-soft); color: #a2760f; }
+.pdm__difficulty--medium { background: var(--warning-soft); color: var(--warning); }
 .pdm__difficulty--hard { background: var(--danger-soft); color: var(--danger); }
 
 .pdm__loading, .pdm__error { font-size: 13px; color: var(--text-soft); }
@@ -209,7 +209,7 @@
   flex-direction: column;
   gap: 12px;
   background: var(--warning-soft);
-  border: 1px dashed #e2b85a;
+  border: 1px dashed var(--warning);
   border-radius: var(--radius-sm);
   padding: 14px;
 }
@@ -221,7 +221,7 @@
   flex: 1;
   padding: 8px 10px;
   font-size: 13px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--input-border);
   border-radius: var(--radius-sm);
   background: var(--input-bg);
   color: var(--ink);
@@ -230,7 +230,7 @@
 .pdm__link-row select:focus { border-color: var(--accent); }
 .pdm__link-button {
   background: var(--accent);
-  color: #fff;
+  color: var(--text-on-accent);
   border: none;
   font-size: 13px;
   font-weight: 600;

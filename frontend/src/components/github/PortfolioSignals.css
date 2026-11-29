@@ -69,7 +69,7 @@
 .gh-signals__chip--domain {
   background: var(--accent-soft);
   color: var(--accent-strong);
-  border-color: rgba(37, 99, 235, 0.15);
+  border-color: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 .gh-signals__chip--type {
@@ -80,7 +80,7 @@
 .gh-signals__chip--new-tech {
   background: var(--success-soft);
   color: var(--success);
-  border-color: rgba(22, 163, 74, 0.15);
+  border-color: color-mix(in srgb, var(--success) 15%, transparent);
 }
 
 .gh-signals__fallback {

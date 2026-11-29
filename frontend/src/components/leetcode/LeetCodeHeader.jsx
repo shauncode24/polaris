@@ -104,7 +104,7 @@ export default function LeetCodeHeader({
           >
             {reviewLoading ? (
               <>
-                <span style={{ width: 12, height: 12, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite', marginRight: 4 }} />
+                <span style={{ width: 12, height: 12, border: '2px solid color-mix(in srgb, var(--text-on-accent) 40%, transparent)', borderTopColor: 'var(--text-on-accent)', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite', marginRight: 4 }} />
                 Reviewing…
               </>
             ) : (

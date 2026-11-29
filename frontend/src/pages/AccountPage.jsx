@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { deleteAccount, downloadMyData } from '../api/account'
 import FormField from '../components/auth/FormField'
 import PasswordField from '../components/auth/PasswordField'
-import Sidebar from '../components/layout/Sidebar'
-import TopBar from '../components/layout/TopBar'
 import { useAuth } from '../contexts/AuthContext'
 import { forgetProfileData } from '../contexts/ProfileDataContext'
+import PageHeader from '../components/common/PageHeader'
 import './AccountPage.css'
 
 function DownloadCard() {
@@ -123,19 +122,14 @@ function AccountPage() {
   const { user } = useAuth()
 
   return (
-    <div className="account-layout">
-      <Sidebar />
-      <div className="account-main">
-        <TopBar section="Account" page="Settings" hideSearch hideNotifications />
-        <div className="account-content">
-          <div>
-            <h1 className="account-title">Your account</h1>
-            <p className="account-hint">Signed in as {user?.email}</p>
-          </div>
-          <DownloadCard />
-          <DeleteCard />
-        </div>
-      </div>
+    <div className="page page--narrow">
+      <PageHeader
+        title="Account settings"
+        description={`Signed in as ${user?.email}`}
+      />
+
+      <DownloadCard />
+      <DeleteCard />
     </div>
   )
 }

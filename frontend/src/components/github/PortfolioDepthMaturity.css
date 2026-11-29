@@ -197,13 +197,13 @@
   border-color: var(--accent);
   background: var(--surface-soft);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-sm);
 }
 
 .gh-depth__row--expanded {
   border-color: var(--accent);
   background: var(--surface-soft);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 .gh-depth__row-header {
@@ -234,21 +234,21 @@
 }
 
 .gh-depth__badge--deep {
-  background: #f5f3ff;
-  color: #6d28d9;
-  border: 1px solid #ddd6fe;
+  background: var(--surface-soft);
+  color: var(--ink);
+  border: 1px solid var(--border);
 }
 
 .gh-depth__badge--working {
-  background: #f0fdfa;
-  color: #0f766e;
-  border: 1px solid #ccfbf1;
+  background: var(--accent-soft);
+  color: var(--ink);
+  border: 1px solid var(--border);
 }
 
 .gh-depth__badge--applied {
-  background: #fff7ed;
-  color: #c2410c;
-  border: 1px solid #ffedd5;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--input-border);
 }
 
 .gh-depth__badge--surface {

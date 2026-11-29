@@ -1,0 +1,52 @@
+.app { display: flex; flex: 1; min-height: 100svh; text-align: left; }
+.app__column { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.app__main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.app__main:focus { outline: none; }
+.app__bar { display: none; }
+
+.app__skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1200;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.app__skip:focus { transform: none; }
+
+/* One column of content, used by every signed-in page. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 24px 40px 64px;
+}
+.page > * { min-width: 0; }
+.page--narrow { max-width: 980px; }
+
+@media (max-width: 900px) {
+  .app__bar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: var(--surface-soft);
+  }
+  .app__name { display: flex; flex: 1; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+  .app__veil { position: fixed; inset: 0; z-index: 1090; background: var(--overlay); }
+  .page { padding: 20px 24px 48px; }
+}
+
+@media (max-width: 600px) {
+  .page { gap: 16px; padding: 16px 16px 40px; }
+}

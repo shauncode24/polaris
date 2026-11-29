@@ -134,7 +134,7 @@
 }
 .psc__badge--warning {
   background: var(--warning-soft);
-  color: #a2760f;
+  color: var(--warning);
 }
 
 .psc__link-action {
@@ -345,13 +345,13 @@
   padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--warning-soft);
-  border: 1px solid rgba(230, 179, 47, 0.3);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
 }
 
 .psc__skills-warning-title {
   font-size: 13px;
   font-weight: 700;
-  color: #a2760f;
+  color: var(--warning);
   margin-bottom: 4px;
   display: flex;
   align-items: center;
@@ -360,7 +360,7 @@
 
 .psc__skills-warning-body {
   font-size: 12.5px;
-  color: #a2760f;
+  color: var(--warning);
   line-height: 1.45;
 }
 
@@ -416,7 +416,7 @@
 }
 .psc__confidence--low {
   background: var(--warning-soft);
-  color: #a2760f;
+  color: var(--warning);
 }
 
 .psc__source-count {

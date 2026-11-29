@@ -39,7 +39,7 @@
 
 .lc-topic__badge { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: var(--radius-pill); text-align: center; }
 .lc-topic__badge--high { background: var(--success-soft); color: var(--success); }
-.lc-topic__badge--medium { background: var(--warning-soft); color: #a2760f; }
+.lc-topic__badge--medium { background: var(--warning-soft); color: var(--warning); }
 .lc-topic__badge--low { background: var(--danger-soft); color: var(--danger); }
 
 .lc-topic__chevron { color: var(--text-soft); font-size: 15px; text-align: center; }

@@ -21,7 +21,7 @@
 }
 
 .hero__title-script {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-style: italic;
   font-weight: 500;
 }

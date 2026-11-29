@@ -205,8 +205,8 @@
   font-size: 13px;
   padding: 7px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   color: var(--ink);
   outline: none;
 }
@@ -221,7 +221,7 @@
   padding: 7px 13px;
   border-radius: var(--radius-sm);
   background: var(--accent);
-  color: #fff;
+  color: var(--text-on-accent);
   border: none;
   cursor: pointer;
   flex-shrink: 0;

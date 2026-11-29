@@ -1,34 +1,4 @@
 /* frontend/src/pages/InterviewPrepPage.css */
-.interview-page { display: flex; min-height: 100svh; background: var(--bg); }
-.interview-page__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-
-.interview-page__new-session {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.interview-page__new-session:hover { border-color: var(--accent); color: var(--accent); }
-
-.interview-page__content {
-  padding: 28px 32px 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  max-width: 1320px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.interview-page__intro h1 { font-size: 26px; }
-.interview-page__intro p { color: var(--text); font-size: 14.5px; margin-top: 4px; }
 
 .interview-page__columns {
   display: grid;
@@ -42,7 +12,7 @@
   flex-direction: column;
   gap: 20px;
   position: sticky;
-  top: 88px;
+  top: 16px;
 }
 
 @media (max-width: 980px) {

@@ -73,7 +73,7 @@
   padding: 9px 16px;
   border-radius: var(--radius-sm);
   background: var(--accent);
-  color: #fff;
+  color: var(--text-on-accent);
   border: none;
   cursor: pointer;
   transition: background 0.15s;

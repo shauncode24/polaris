@@ -11,4 +11,4 @@
 .rcc-text--good { background: var(--success-soft); color: var(--success); }
 .rcc-verdict { font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: var(--radius-sm); }
 .rcc-verdict--good { background: var(--success-soft); color: var(--success); }
-.rcc-verdict--warn { background: var(--warning-soft); color: #a2760f; }
+.rcc-verdict--warn { background: var(--warning-soft); color: var(--warning); }

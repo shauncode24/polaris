@@ -310,7 +310,7 @@ function AnalysisTab({ project, token, claimAudit, onLinked, onUnlink }) {
           <button
             type="button"
             className="pdm__regenerate"
-            style={{ margin: 0, color: 'var(--danger)', borderColor: 'rgba(220, 38, 38, 0.2)' }}
+            style={{ margin: 0, color: 'var(--danger)', borderColor: 'color-mix(in srgb, var(--danger) 20%, transparent)' }}
             onClick={onUnlink}
           >
             Disconnect

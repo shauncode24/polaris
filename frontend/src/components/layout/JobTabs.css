@@ -1,0 +1,21 @@
+.job-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+.job-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.job-tabs__tab:hover { color: var(--ink); }
+.job-tabs__tab.active { color: var(--ink); font-weight: 600; background: var(--selected); border-bottom-color: var(--accent); }
+.job-tabs__tab:focus-visible { outline-offset: -3px; }

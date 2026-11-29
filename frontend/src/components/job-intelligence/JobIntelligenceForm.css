@@ -39,8 +39,8 @@
 .ji-form-card__field input {
   padding: 11px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   color: var(--ink);
   font-size: 14px;
   font-weight: 400;
@@ -50,8 +50,8 @@
   width: 100%;
   padding: 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   color: var(--ink);
   font-size: 14px;
   font-weight: 400;
@@ -88,7 +88,7 @@
   font-size: 13px;
   color: var(--danger);
   background: var(--danger-soft);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
   padding: 8px 12px;
   border-radius: var(--radius-sm);
 }

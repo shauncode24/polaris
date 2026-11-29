@@ -43,13 +43,13 @@
   cursor: help;
 }
 .ji-quality-badge--high { background: var(--success-soft); color: var(--success); }
-.ji-quality-badge--medium { background: var(--warning-soft); color: #a2760f; }
+.ji-quality-badge--medium { background: var(--warning-soft); color: var(--warning); }
 .ji-quality-badge--low { background: var(--danger-soft); color: var(--danger); }
 
 /* ── Sticky section nav ─────────────────────────────────────── */
 .ji-section-nav {
   position: sticky;
-  top: 64px;
+  top: 8px;
   z-index: 8;
   display: flex;
   gap: 4px;
@@ -139,7 +139,7 @@
 .ji-skill-chip__name { font-size: 13.5px; font-weight: 700; color: var(--ink); text-transform: capitalize; }
 .ji-skill-chip__meta { font-size: 11px; color: var(--text-soft); }
 .ji-skill-chip__inferred--high { color: var(--success); }
-.ji-skill-chip__inferred--medium { color: #a2760f; }
+.ji-skill-chip__inferred--medium { color: var(--warning); }
 .ji-skill-chip__inferred--low { color: var(--danger); }
 
 /* ── Generic tag list ────────────────────────────────────────── */
@@ -189,6 +189,10 @@
   color: var(--text); white-space: pre-wrap; word-break: break-word;
 }
 
+/* below the top bar */
+@media (max-width: 900px) {
+  .ji-section-nav { top: 64px; }
+}
 @media (max-width: 640px) {
   .ji-header { flex-direction: column; align-items: flex-start; }
   .ji-section-nav { position: static; width: 100%; overflow-x: auto; flex-wrap: nowrap; }

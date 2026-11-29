@@ -54,7 +54,7 @@
   padding: 1px 6px;
   border-radius: var(--radius-sm);
   background: var(--success-soft);
-  border: 1px solid rgba(22, 163, 74, 0.2);
+  border: 1px solid color-mix(in srgb, var(--success) 20%, transparent);
   color: var(--success);
   text-transform: uppercase;
   letter-spacing: 0.02em;

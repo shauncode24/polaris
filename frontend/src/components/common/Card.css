@@ -2,6 +2,8 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
   padding: 20px;
+}
+@media (max-width: 600px) {
+  .ui-card { padding: 16px; }
 }

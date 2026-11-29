@@ -30,4 +30,4 @@
 }
 
 .footer__status--online .footer__status-dot { background: var(--dot-live); }
-.footer__status--offline .footer__status-dot { background: #e0554f; }
+.footer__status--offline .footer__status-dot { background: var(--danger); }

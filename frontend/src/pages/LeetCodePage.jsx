@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useProfileData } from '../contexts/ProfileDataContext'
 import { syncLeetcode, submitLeetcodeManual, getLeetcodeWorkspace, runLeetcodePortfolioReview } from '../api/profile'
-import Sidebar from '../components/layout/Sidebar'
-import BreadcrumbBar from '../components/layout/BreadcrumbBar'
 import EmptyState from '../components/common/EmptyState'
 import CollapsibleSection from '../components/common/CollapsibleSection'
 
@@ -26,6 +24,7 @@ import CombinedSignal from '../components/leetcode/CombinedSignal'
 import ManualEntryModal from '../components/leetcode/ManualEntryModal'
 import DataCeilingNote from '../components/leetcode/DataCeilingNote'
 
+import PageHeader from '../components/common/PageHeader'
 import './LeetCodePage.css'
 
 function LeetCodePage() {
@@ -111,154 +110,147 @@ function LeetCodePage() {
   const practiceHabits = insights?.practice_habits
 
   return (
-    <div className="leetcode-layout">
-      <Sidebar />
-      <div className="leetcode-main">
-        <BreadcrumbBar section="Profile" page="LeetCode" />
+    <>
+      <div className="page">
+        <PageHeader
+          title="LeetCode"
+          crumbs={[{ label: 'Profile' }]}
+          description="How robust is your data structures and algorithms practice?"
+        />
 
-        <div className="leetcode-content">
-          {/* Page hero */}
-          <div className="leetcode-hero">
-            <div>
-              <h1 className="leetcode-hero__title">LeetCode</h1>
-              <p className="leetcode-hero__eyebrow">How robust is your data structures & algorithms practice?</p>
-            </div>
-          </div>
+        <LeetCodeHeader
+          username={username}
+          syncedAt={leetcode?.synced_at}
+          connected={Boolean(leetcode)}
+          onSync={handleSync}
+          onManualEntry={() => setShowManual(true)}
+          onDisconnect={handleDisconnect}
+          onRunReview={handleRunReview}
+          syncing={syncing}
+          reviewLoading={reviewLoading}
+          totalSolved={summary?.total_solved}
+          contestRating={summary?.contest_rating}
+        />
 
-          <LeetCodeHeader
-            username={username}
-            syncedAt={leetcode?.synced_at}
-            connected={Boolean(leetcode)}
-            onSync={handleSync}
-            onManualEntry={() => setShowManual(true)}
-            onDisconnect={handleDisconnect}
-            onRunReview={handleRunReview}
-            syncing={syncing}
-            reviewLoading={reviewLoading}
-            totalSolved={summary?.total_solved}
-            contestRating={summary?.contest_rating}
+        {error && <p className="leetcode-error">{error}</p>}
+
+        {!leetcode ? (
+          <EmptyState
+            message="No LeetCode data yet — sync your account or add counts manually to generate interview-readiness evidence."
+            ctaLabel="Sync now"
+            onCta={handleSync}
           />
-
-          {error && <p className="leetcode-error">{error}</p>}
-
-          {!leetcode ? (
-            <EmptyState
-              message="No LeetCode data yet — sync your account or add counts manually to generate interview-readiness evidence."
-              ctaLabel="Sync now"
-              onCta={handleSync}
+        ) : (
+          <>
+            {/* 2. Overview metrics */}
+            <GroupedStatsBar
+              totalSolved={summary?.total_solved}
+              activeDays={summary?.active_days_last_30}
+              easy={summary?.easy}
+              medium={summary?.medium}
+              hard={summary?.hard}
+              contestRating={summary?.contest_rating}
             />
-          ) : (
-            <>
-              {/* 2. Overview metrics */}
-              <GroupedStatsBar
-                totalSolved={summary?.total_solved}
-                activeDays={summary?.active_days_last_30}
-                easy={summary?.easy}
-                medium={summary?.medium}
-                hard={summary?.hard}
-                contestRating={summary?.contest_rating}
-              />
 
-              <DataCeilingNote note={insights?.data_ceiling_note} />
+            <DataCeilingNote note={insights?.data_ceiling_note} />
 
-              <div className="leetcode-columns">
-                <div className="leetcode-col leetcode-col--main">
-                  {/* 3. AI Coach — merged with Recruiter Perspective */}
-                  <CollapsibleSection title="AI LeetCode Coach" defaultOpen={true}>
-                    <LeetcodeReviewPanel
-                      review={leetcode?.portfolio_review}
-                      onRun={handleRunReview}
-                      loading={reviewLoading}
-                      totalSolved={summary?.total_solved}
-                      topicMastery={topicMastery}
-                      blindSpots={insights?.blind_spots}
-                    />
-                  </CollapsibleSection>
+            <div className="leetcode-columns">
+              <div className="leetcode-col leetcode-col--main">
+                {/* 3. AI Coach — merged with Recruiter Perspective */}
+                <CollapsibleSection title="AI LeetCode Coach" defaultOpen={true}>
+                  <LeetcodeReviewPanel
+                    review={leetcode?.portfolio_review}
+                    onRun={handleRunReview}
+                    loading={reviewLoading}
+                    totalSolved={summary?.total_solved}
+                    topicMastery={topicMastery}
+                    blindSpots={insights?.blind_spots}
+                  />
+                </CollapsibleSection>
 
-                  {/* 4. Practice Recommendations — moved up, highest-value action */}
-                  <CollapsibleSection title="Practice recommendations" dense defaultOpen={true}>
-                    <PracticeRecommendations recommendations={insights?.recommendations} />
-                  </CollapsibleSection>
+                {/* 4. Practice Recommendations — moved up, highest-value action */}
+                <CollapsibleSection title="Practice recommendations" dense defaultOpen={true}>
+                  <PracticeRecommendations recommendations={insights?.recommendations} />
+                </CollapsibleSection>
 
-                  {/* 5. Engineering Progress — quadrant + history, merged & shrunk */}
-                  <CollapsibleSection title="Engineering progress" subtitle="LeetCode vs. GitHub, fused into one signal" defaultOpen={true}>
-                    <EngineeringProgress
-                      quadrant={leetcode?.engineering_quadrant}
-                      history={leetcode?.engineering_history}
-                    />
-                  </CollapsibleSection>
+                {/* 5. Engineering Progress — quadrant + history, merged & shrunk */}
+                <CollapsibleSection title="Engineering progress" subtitle="LeetCode vs. GitHub, fused into one signal" defaultOpen={true}>
+                  <EngineeringProgress
+                    quadrant={leetcode?.engineering_quadrant}
+                    history={leetcode?.engineering_history}
+                  />
+                </CollapsibleSection>
 
-                  {/* 6. Topic Breakdown — merged with Evidence Generated */}
-                  <CollapsibleSection title="Topic breakdown" subtitle="What your problem-solving history can genuinely support" defaultOpen={true}>
-                    <TopicBreakdown topicMastery={topicMastery} />
-                  </CollapsibleSection>
+                {/* 6. Topic Breakdown — merged with Evidence Generated */}
+                <CollapsibleSection title="Topic breakdown" subtitle="What your problem-solving history can genuinely support" defaultOpen={true}>
+                  <TopicBreakdown topicMastery={topicMastery} />
+                </CollapsibleSection>
 
-                  {/* 7. Company Readiness — collapsed, top/bottom 5 */}
-                  <CollapsibleSection title="Company readiness" defaultOpen={false}>
-                    <CompanyReadiness companyReadiness={leetcode?.company_readiness} />
-                  </CollapsibleSection>
+                {/* 7. Company Readiness — collapsed, top/bottom 5 */}
+                <CollapsibleSection title="Company readiness" defaultOpen={false}>
+                  <CompanyReadiness companyReadiness={leetcode?.company_readiness} />
+                </CollapsibleSection>
 
-                  {/* 8. Recent Activity — collapsed */}
-                  <CollapsibleSection title="Recent activity" dense defaultOpen={false}>
-                    <RecentActivity
-                      skillEvidenceDetail={insights?.skill_evidence_detail}
-                      progress={insights?.progress}
-                      planAdherence={insights?.plan_adherence}
-                    />
-                  </CollapsibleSection>
+                {/* 8. Recent Activity — collapsed */}
+                <CollapsibleSection title="Recent activity" dense defaultOpen={false}>
+                  <RecentActivity
+                    skillEvidenceDetail={insights?.skill_evidence_detail}
+                    progress={insights?.progress}
+                    planAdherence={insights?.plan_adherence}
+                  />
+                </CollapsibleSection>
 
-                  {/* 9. Resume Impact — collapsed, compressed verdict card */}
-                  <CollapsibleSection title="Resume impact" dense defaultOpen={false}>
-                    <ResumeClaimsCheck resumeClaims={leetcode?.resume_claims} />
-                  </CollapsibleSection>
-                </div>
-
-                <div className="leetcode-col leetcode-col--side">
-                  <CollapsibleSection title="Interview readiness" defaultOpen={true} dense>
-                    <CareerInsights
-                      topicMastery={topicMastery}
-                      attendedContestsCount={summary?.attended_contests_count}
-                    />
-                  </CollapsibleSection>
-
-                  <CollapsibleSection title="Practice overview" dense defaultOpen={true}>
-                    <PracticeOverview
-                      currentStreak={summary?.current_streak}
-                      longestStreak={summary?.longest_streak}
-                      activeDaysLast30={summary?.active_days_last_30}
-                      preferredDifficulty={practiceHabits?.preferred_difficulty}
-                      averageSessionLength={practiceHabits?.average_session_length}
-                      easy={summary?.easy}
-                      medium={summary?.medium}
-                      hard={summary?.hard}
-                      rating={summary?.contest_rating}
-                      attendedContestsCount={summary?.attended_contests_count}
-                      trajectory={insights?.contest_trajectory}
-                    />
-                  </CollapsibleSection>
-
-                  <CollapsibleSection title="Practice diversity" dense defaultOpen={true}>
-                    <PracticeDiversity diversity={insights?.practice_diversity} />
-                  </CollapsibleSection>
-
-                  <CollapsibleSection title="Weak areas" dense defaultOpen={false}>
-                    <WeakAreas topicMastery={topicMastery} />
-                  </CollapsibleSection>
-
-                  <CollapsibleSection title="Combined signal" dense defaultOpen={false}>
-                    <CombinedSignal topicMastery={topicMastery} />
-                  </CollapsibleSection>
-                </div>
+                {/* 9. Resume Impact — collapsed, compressed verdict card */}
+                <CollapsibleSection title="Resume impact" dense defaultOpen={false}>
+                  <ResumeClaimsCheck resumeClaims={leetcode?.resume_claims} />
+                </CollapsibleSection>
               </div>
-            </>
-          )}
-        </div>
+
+              <div className="leetcode-col leetcode-col--side">
+                <CollapsibleSection title="Interview readiness" defaultOpen={true} dense>
+                  <CareerInsights
+                    topicMastery={topicMastery}
+                    attendedContestsCount={summary?.attended_contests_count}
+                  />
+                </CollapsibleSection>
+
+                <CollapsibleSection title="Practice overview" dense defaultOpen={true}>
+                  <PracticeOverview
+                    currentStreak={summary?.current_streak}
+                    longestStreak={summary?.longest_streak}
+                    activeDaysLast30={summary?.active_days_last_30}
+                    preferredDifficulty={practiceHabits?.preferred_difficulty}
+                    averageSessionLength={practiceHabits?.average_session_length}
+                    easy={summary?.easy}
+                    medium={summary?.medium}
+                    hard={summary?.hard}
+                    rating={summary?.contest_rating}
+                    attendedContestsCount={summary?.attended_contests_count}
+                    trajectory={insights?.contest_trajectory}
+                  />
+                </CollapsibleSection>
+
+                <CollapsibleSection title="Practice diversity" dense defaultOpen={true}>
+                  <PracticeDiversity diversity={insights?.practice_diversity} />
+                </CollapsibleSection>
+
+                <CollapsibleSection title="Weak areas" dense defaultOpen={false}>
+                  <WeakAreas topicMastery={topicMastery} />
+                </CollapsibleSection>
+
+                <CollapsibleSection title="Combined signal" dense defaultOpen={false}>
+                  <CombinedSignal topicMastery={topicMastery} />
+                </CollapsibleSection>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {showManual && (
         <ManualEntryModal onClose={() => setShowManual(false)} onSubmit={handleManualSubmit} />
       )}
-    </div>
+    </>
   )
 }
 

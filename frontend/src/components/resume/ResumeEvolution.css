@@ -59,8 +59,8 @@
 }
 
 .revo__chip--gained {
-  background: var(--success-soft, #d1fae5);
-  color: var(--success, #059669);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .revo__chip--lost {
@@ -97,7 +97,7 @@
   flex-shrink: 0;
 }
 
-.revo__delta-val--up { color: var(--success, #059669); }
+.revo__delta-val--up { color: var(--success); }
 .revo__delta-val--down { color: var(--danger); }
 
 .revo__meta {
@@ -119,7 +119,7 @@
   padding: 4px 10px;
   border-radius: var(--radius-pill);
 }
-.revo__compact-chip--up { background: var(--success-soft, #d1fae5); color: var(--success, #059669); }
+.revo__compact-chip--up { background: var(--success-soft); color: var(--success); }
 .revo__compact-chip--down { background: var(--danger-soft); color: var(--danger); }
 
 .revo__timeline-btn {

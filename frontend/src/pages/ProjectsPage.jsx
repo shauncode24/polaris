@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { listProjects, getProjectsInsights, getGoalAwareRanking } from '../api/projects'
-import Sidebar from '../components/layout/Sidebar'
-import BreadcrumbBar from '../components/layout/BreadcrumbBar'
 import CollapsibleSection from '../components/common/CollapsibleSection'
 import ProjectsHeader from '../components/projects/ProjectsHeader'
 import ProjectsStatsGrid from '../components/projects/ProjectsStatsGrid'
@@ -13,6 +11,7 @@ import RecentMilestonesPanel from '../components/projects/RecentMilestonesPanel'
 import EvidenceCoveragePanel from '../components/projects/EvidenceCoveragePanel'
 import PortfolioNarrativePanel from '../components/projects/PortfolioNarrativePanel'
 import ProjectDetailModal from '../components/projects/ProjectDetailModal'
+import PageHeader from '../components/common/PageHeader'
 import './ProjectsPage.css'
 
 function ProjectsPage() {
@@ -71,64 +70,57 @@ function ProjectsPage() {
   ).length
 
   return (
-    <div className="projects-page">
-      <Sidebar />
-      <div className="projects-page__main">
-        <BreadcrumbBar section="Projects" page="Overview" />
+    <>
+      <div className="page">
+        <PageHeader
+          title="Projects"
+          crumbs={[{ label: 'Profile' }]}
+          description="What proves your hands-on engineering capability?"
+        />
 
-        {/* Single continuous vertical flow — no side columns. */}
-        <div className="projects-page__content">
-          <div className="projects-hero">
-            <div>
-              <h1 className="projects-hero__title">Projects</h1>
-              <p className="projects-hero__eyebrow">What proves your hands-on engineering capability?</p>
-            </div>
-          </div>
+        <ProjectsHeader
+          onAnalyzeAll={handleAnalyzeAll}
+          analyzing={analyzing}
+          projectCount={projects.length}
+          interviewReadyCount={interviewReadyCount}
+        />
 
-          <ProjectsHeader
-            onAnalyzeAll={handleAnalyzeAll}
-            analyzing={analyzing}
-            projectCount={projects.length}
-            interviewReadyCount={interviewReadyCount}
+        {error && <p className="projects-page__error">{error}</p>}
+
+        <ProjectsStatsGrid stats={overview?.stats} />
+
+        {/* Executive summary of the whole portfolio comes first —
+            collapsed after the first visit is a later enhancement;
+            for now it opens expanded since it's the most useful read. */}
+        <PortfolioNarrativePanel />
+
+        <section className="projects-page__section">
+          <h2 className="projects-page__section-title">Engineering Portfolio</h2>
+          <p className="projects-page__section-lead">
+            One row per project — the recommended lead project is flagged inline.
+          </p>
+          <ProjectGallery
+            projects={projects}
+            loading={loading}
+            leadProjectId={leadProjectId}
+            onOpenProject={handleOpenProject}
+            onAddProject={() => navigate('/profile')}
+            onViewDetails={setDetailProject}
           />
+        </section>
 
-          {error && <p className="projects-page__error">{error}</p>}
+        {insights?.recommendations?.length > 0 && (
+          <AIRecommendationsPanel recommendations={insights.recommendations} />
+        )}
 
-          <ProjectsStatsGrid stats={overview?.stats} />
+        <EvidenceCoveragePanel
+          coverage={insights?.source_coverage}
+          interviewReadyCount={interviewReadyCount}
+        />
 
-          {/* Executive summary of the whole portfolio comes first —
-              collapsed after the first visit is a later enhancement;
-              for now it opens expanded since it's the most useful read. */}
-          <PortfolioNarrativePanel />
-
-          <section className="projects-page__section">
-            <h2 className="projects-page__section-title">Engineering Portfolio</h2>
-            <p className="projects-page__section-lead">
-              One row per project — the recommended lead project is flagged inline.
-            </p>
-            <ProjectGallery
-              projects={projects}
-              loading={loading}
-              leadProjectId={leadProjectId}
-              onOpenProject={handleOpenProject}
-              onAddProject={() => navigate('/profile')}
-              onViewDetails={setDetailProject}
-            />
-          </section>
-
-          {insights?.recommendations?.length > 0 && (
-            <AIRecommendationsPanel recommendations={insights.recommendations} />
-          )}
-
-          <EvidenceCoveragePanel
-            coverage={insights?.source_coverage}
-            interviewReadyCount={interviewReadyCount}
-          />
-
-          <CollapsibleSection title="Recent Activity" dense defaultOpen={false}>
-            <RecentMilestonesPanel milestones={insights?.milestones} />
-          </CollapsibleSection>
-        </div>
+        <CollapsibleSection title="Recent Activity" dense defaultOpen={false}>
+          <RecentMilestonesPanel milestones={insights?.milestones} />
+        </CollapsibleSection>
       </div>
 
       {detailProject && (
@@ -139,7 +131,7 @@ function ProjectsPage() {
           onLinkConfirmed={loadAll}
         />
 )}
-    </div>
+    </>
   )
 }
 

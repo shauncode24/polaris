@@ -43,7 +43,7 @@
   border: 1.5px solid var(--border);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
-  color: #fff;
+  color: var(--text-on-accent);
 }
 .completion-card__step-mark.is-done { background: var(--success); border-color: var(--success); }
 .completion-card__step-label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }

@@ -1,25 +1,8 @@
-.job-analyzer-layout { display: flex; min-height: 100svh; background: var(--bg); }
-
-.job-analyzer-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-
-.job-analyzer-content {
-  padding: 28px 32px 40px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  max-width: var(--page-max-width);
-  width: 100%;
-  margin: 0 auto;
-}
-
-.job-analyzer-intro h1 { font-size: 26px; }
-.job-analyzer-intro p { color: var(--text); font-size: 14.5px; margin-top: 4px; }
-
 .job-analyzer-error {
   font-size: 13px;
   color: var(--danger);
   background: var(--danger-soft);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
   padding: 10px 14px;
   border-radius: var(--radius-sm);
 }

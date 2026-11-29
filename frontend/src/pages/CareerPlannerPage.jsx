@@ -2,8 +2,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import Sidebar from '../components/layout/Sidebar'
-import BreadcrumbBar from '../components/layout/BreadcrumbBar'
 import { listParsedJobs } from '../api/skillGap'
 import { createGoal, listGoals, updateGoal, deleteGoal, generatePlan } from '../api/career'
 import GoalSetupPanel from '../components/career/GoalSetupPanel'
@@ -12,6 +10,8 @@ import DailyPlanTimeline from '../components/career/DailyPlanTimeline'
 import MilestoneCheckins from '../components/career/MilestoneCheckins'
 import TopicSignalsPanel from '../components/career/TopicSignalsPanel'
 import GoalManagementPanel from '../components/career/GoalManagementPanel'
+import PageHeader from '../components/common/PageHeader'
+import Button from '../components/common/Button'
 import './CareerPlannerPage.css'
 
 function CareerPlannerPage() {
@@ -116,71 +116,56 @@ function CareerPlannerPage() {
   }
 
   return (
-    <div className="career-planner-page">
-      <Sidebar />
-      <div className="career-planner-page__main">
-        <BreadcrumbBar
-          section="Plan"
-          page="Career Planner"
-          actions={
-            view === 'plan' && (
-              <button type="button" className="career-planner-page__new-goal" onClick={() => setView('setup')}>
-                + New goal
-              </button>
-            )
-          }
+    <div className="page page--narrow">
+      <PageHeader
+        title="Goals and plan"
+        crumbs={[{ label: 'Grow' }]}
+        description="Turn your skill gaps into a structured, day-by-day roadmap."
+        primary={view === 'plan' && <Button onClick={() => setView('setup')}>New goal</Button>}
+      />
+
+      {view === 'setup' || !currentGoal ? (
+        <>
+          <GoalSetupPanel
+            jobs={jobs}
+            jobsLoading={jobsLoading}
+            goals={goals}
+            goalsLoading={goalsLoading}
+            preselectedJobId={preselectedJobId}
+            prefilledTopic={prefilledTopic}
+            onCreateAndGenerate={handleCreateAndGenerate}
+            onGenerateExisting={handleGenerateExisting}
+            busy={generating}
+          />
+
+          {error && <p className="career-planner-page__error">{error}</p>}
+        </>
+      ) : (
+        <>
+          {generating && !plan ? (
+            <p className="career-planner-page__loading">Building your roadmap…</p>
+          ) : plan && (
+            <>
+              <PlanSummaryCard goal={currentGoal} plan={plan} onRegenerate={handleRegenerate} busy={generating} />
+              <DailyPlanTimeline dailyPlan={plan.daily_plan} />
+              <MilestoneCheckins checkIns={plan.check_ins} daysAvailable={plan.days_available} />
+              <TopicSignalsPanel topicSignals={plan.topic_signals} />
+            </>
+          )}
+          {error && <p className="career-planner-page__error">{error}</p>}
+        </>
+      )}
+
+      {!goalsLoading && (
+        <GoalManagementPanel
+          goals={goals}
+          activeGoalId={currentGoal?.id}
+          onViewPlan={(goalId) => handleGenerateExisting(goalId)}
+          onUpdateGoal={handleUpdateGoal}
+          onDeleteGoal={handleDeleteGoal}
+          onNewGoal={() => setView('setup')}
         />
-
-        <div className="career-planner-page__content">
-          {view === 'setup' || !currentGoal ? (
-            <>
-              <div className="career-planner-page__intro">
-                <h1>Career Planner</h1>
-                <p>Turn your skill gaps into a structured, day-by-day roadmap.</p>
-              </div>
-
-              <GoalSetupPanel
-                jobs={jobs}
-                jobsLoading={jobsLoading}
-                goals={goals}
-                goalsLoading={goalsLoading}
-                preselectedJobId={preselectedJobId}
-                prefilledTopic={prefilledTopic}
-                onCreateAndGenerate={handleCreateAndGenerate}
-                onGenerateExisting={handleGenerateExisting}
-                busy={generating}
-              />
-
-              {error && <p className="career-planner-page__error">{error}</p>}
-            </>
-          ) : (
-            <>
-              {generating && !plan ? (
-                <p className="career-planner-page__loading">Building your roadmap…</p>
-              ) : plan && (
-                <>
-                  <PlanSummaryCard goal={currentGoal} plan={plan} onRegenerate={handleRegenerate} busy={generating} />
-                  <DailyPlanTimeline dailyPlan={plan.daily_plan} />
-                  <MilestoneCheckins checkIns={plan.check_ins} daysAvailable={plan.days_available} />
-                  <TopicSignalsPanel topicSignals={plan.topic_signals} />
-                </>
-              )}
-              {error && <p className="career-planner-page__error">{error}</p>}
-            </>
-          )}
-
-          {!goalsLoading && (
-            <GoalManagementPanel
-              goals={goals}
-              activeGoalId={currentGoal?.id}
-              onViewPlan={(goalId) => handleGenerateExisting(goalId)}
-              onUpdateGoal={handleUpdateGoal}
-              onDeleteGoal={handleDeleteGoal}
-              onNewGoal={() => setView('setup')}
-            />
-          )}
-        </div>
-      </div>
+      )}
     </div>
   )
 }

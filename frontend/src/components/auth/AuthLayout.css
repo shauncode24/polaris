@@ -35,5 +35,12 @@
 }
 
 @media (max-width: 860px) {
-  .auth-layout__card { grid-template-columns: 1fr; }
+  .auth-layout__card { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Room for the 320px Google button on a phone. */
+@media (max-width: 480px) {
+  .auth-layout { padding: 12px; }
+  .auth-layout__card { padding: 8px; }
+  .auth-layout__panel { padding: 8px; }
 }

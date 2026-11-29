@@ -7,7 +7,7 @@
 .sim-progress__label em { font-style: normal; color: var(--text-soft); font-weight: 400; margin-left: 4px; font-size: 12px; }
 
 .sim-progress__icon { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.sim-progress__item--done .sim-progress__icon { color: #1a8f5e; }
+.sim-progress__item--done .sim-progress__icon { color: var(--success); }
 .sim-progress__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
 .sim-progress__spinner {
   width: 14px;
