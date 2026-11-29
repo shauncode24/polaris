@@ -108,9 +108,7 @@ async def generate_resume_review(db: AsyncSession, user_id, analysis: dict) -> R
     )
     projects = list(proj_result.scalars().all())
 
-    # Surface any existing claim-audit risk findings for this resume's
-    # projects — previously the Projects module and Resume Reviewer never
-    # talked to each other despite reasoning about the same claims.
+    # Claim audit findings for this resume's projects belong in the review too.
     claim_flags: list[str] = []
     if projects:
         audit_result = await db.execute(
@@ -234,8 +232,8 @@ async def generate_resume_review(db: AsyncSession, user_id, analysis: dict) -> R
         analysis_degraded=degraded,
     )
 
-    # Persist as an inference row only — Experience/Project rows are
-    # never written to here (Phase 5's "no silent mutation" constraint).
+    # Saved as a derived record only: the review never writes to experience or
+    # project rows.
     review_row = ResumeReview(
         user_id=user_id,
         resume_id=resume.id,

@@ -55,11 +55,7 @@ class Experience(Base):
     stack: Mapped[list[str] | None] = mapped_column(ARRAY(String))
     bullets: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     competency_tags: Mapped[list[str] | None] = mapped_column(ARRAY(String))
-    # Phase 4 (provenance) — which ingestion source produced this row.
-    # "resume" | "linkedin". Defaults to "resume" so every pre-Phase-4
-    # row (all of which came from resume ingestion) reads correctly
-    # without a data backfill. REQUIRES a new Alembic migration to add
-    # this column to the real database — not generated in this pass.
+    # Which kind of import produced this row: "resume" or "linkedin".
     source: Mapped[str] = mapped_column(String(20), default="resume")
     # User review of this row. "auto" = produced by extraction/sync and still
     # overwritable; "confirmed" or "edited" = the user has taken ownership, so
@@ -98,7 +94,7 @@ class Project(Base):
     repo_link_status: Mapped[str] = mapped_column(String(30), default="unmatched")
     impact_metrics: Mapped[dict | None] = mapped_column(JSONB)
     competency_tags: Mapped[list[str] | None] = mapped_column(ARRAY(String))
-    # Phase 4 (provenance) — same rule as Experience.source above.
+    # Which kind of import produced this row, as on Experience.source.
     source: Mapped[str] = mapped_column(String(20), default="resume")
     # User review of this row. "auto" = produced by extraction/sync and still
     # overwritable; "confirmed" or "edited" = the user has taken ownership, so
@@ -135,7 +131,7 @@ class Education(Base):
     end_date_text: Mapped[str | None] = mapped_column(String(50))
     is_current: Mapped[bool] = mapped_column(Boolean, default=False)
     details: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
-    # Phase 4 (provenance) — same rule as Experience.source above.
+    # Which kind of import produced this row, as on Experience.source.
     source: Mapped[str] = mapped_column(String(20), default="resume")
     # User review of this row. "auto" = produced by extraction/sync and still
     # overwritable; "confirmed" or "edited" = the user has taken ownership, so

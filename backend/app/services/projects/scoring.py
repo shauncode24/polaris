@@ -64,10 +64,8 @@ def compute_tier(rating: float, has_repo: bool, github_tier: str | None) -> str:
     if github_tier:
         label = _GITHUB_TIER_LABELS.get(github_tier)
         if label is None:
-            # Previously a silent fallback to "Career Project" — now
-            # visible, since github_tier should always be one of the
-            # closed set of values github_analyzer.analyze_repo() emits;
-            # anything else signals a real drift between the two modules.
+            # Logged: github_tier should be one of the values github_analyzer.analyze_repo
+            # emits, so anything else means the two modules disagree.
             logger.warning(
                 "Unrecognized github_tier '%s' — defaulting to 'Career Project'", github_tier
             )

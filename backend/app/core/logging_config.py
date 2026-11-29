@@ -1,19 +1,19 @@
 # backend/app/core/logging_config.py
-"""Structured logging configuration — Phase 1 §1.1 (replace print-tracing).
+"""Structured logging configuration.
 
 Call configure_logging() exactly once at application startup (main.py).
-Every module then uses `logging.getLogger(__name__)` — no per-file setup
-needed. The root handler writes a consistent format to stdout so Docker's
-log driver captures it unchanged.
+Every module then uses `logging.getLogger(__name__)`, with no per-file setup.
+The root handler writes a consistent format to stdout so Docker's log driver
+captures it unchanged.
 
 Log-level ladder:
-  DEBUG   — raw LLM payloads, routine checkpoints (dev only, noisy)
-  INFO    — coarse lifecycle events (startup, plan persisted)
-  WARNING — graceful degradation paths (LLM fell back to deterministic)
-  ERROR   — unexpected failures that require operator attention
+  DEBUG    raw LLM payloads, routine checkpoints (dev only, noisy)
+  INFO     coarse lifecycle events (startup, plan persisted)
+  WARNING  graceful degradation paths (LLM fell back to deterministic)
+  ERROR    unexpected failures that require operator attention
 
-Default level is INFO; set LOG_LEVEL=DEBUG in .env to surface raw LLM
-JSON during local development.
+Default level is INFO; set LOG_LEVEL=DEBUG in .env to surface raw LLM JSON
+during local development.
 """
 import logging
 import sys

@@ -1,19 +1,14 @@
 # backend/tests/test_identity.py
-"""
-Phase 3 — Unified Polaris Identity: comprehensive test suite.
+"""Pure-function tests of the identity system: no database, model or HTTP.
 
-Covers the pure-function layer of the identity system — no database,
-no LLM, no HTTP. Every function tested here is deterministic given the
-same inputs, which means tests are fast, hermetic, and stable.
-
-Test groupings:
-  1. confidence_reconciliation — claim-risk + timeline discounting
-  2. freshness — staleness determination + evidence_coverage
-  3. engineering_identity schema — PolarisProfileFacts validation
-  4. identity_builder — _build_technology_breadth, _compute_evidence_hash
-  5. career_planner alignment — get_reconciled_skill_confidences return shape
-  6. evidence.py — build_evidence_details provenance strings
-  7. User isolation assertions — queries always include user_id filter
+Groups:
+  1. confidence reconciliation: claim-risk and timeline discounts
+  2. freshness: staleness and evidence coverage
+  3. engineering identity schema: PolarisProfileFacts validation
+  4. identity_builder: _build_technology_breadth, _compute_evidence_hash
+  5. the shape of get_reconciled_skill_confidences' result
+  6. build_evidence_details provenance strings
+  7. user isolation: queries filter on user_id
 """
 
 import hashlib
@@ -325,8 +320,9 @@ class TestPolarisProfileFactsSchema:
         assert ProfileProjectEntry(**data).repo_link_status == "confirmed"
 
     def test_identity_facts_profile_optional(self):
-        """IdentityFacts.profile defaults to None — pre-Phase-3 facts_json
-        blobs deserialise cleanly without a migration."""
+        """IdentityFacts.profile defaults to None, so facts_json without a profile
+        reads without a migration.
+        """
         facts = IdentityFacts()
         assert facts.profile is None
 
@@ -355,11 +351,10 @@ class TestPolarisProfileFactsSchema:
         assert restored.profile.projects[0].name == "MyApp"
 
     def test_identity_facts_json_round_trip_without_profile(self):
-        """Pre-Phase-3 snapshots (no 'profile' key in facts_json) must
-        deserialise cleanly with profile=None."""
+        """Stored facts_json without a "profile" key reads as profile=None."""
         facts = IdentityFacts(top_skills=[])
         raw_dict = facts.model_dump()
-        # Simulate a pre-Phase-3 snapshot by removing the profile key
+        # A snapshot without the "profile" key
         raw_dict.pop("profile", None)
         restored = IdentityFacts.model_validate(raw_dict)
         assert restored.profile is None
@@ -404,12 +399,8 @@ from app.services.evidence.confidence import get_reconciled_skill_confidences
 
 
 class TestReconciledConfidenceReturnShape:
-    """After the Phase 3 alignment fix, _get_skills_by_confidence in
-    career_planner/context_builder.py delegates to
-    get_reconciled_skill_confidences. The returned dicts must have
-    'skill', 'confidence', and 'sources' keys (or at least the first two)
-    so the career planner's profile_skills_summary and build_topic_signals
-    work unchanged.
+    """The career planner reads get_reconciled_skill_confidences, so each entry
+    needs 'skill' and 'confidence', and 'sources' for its summaries.
     """
 
     def test_get_reconciled_skill_confidences_returns_expected_shape(self):
@@ -428,10 +419,10 @@ class TestReconciledConfidenceReturnShape:
         assert isinstance(result, dict)
 
     def test_career_planner_helper_produces_list_of_dicts(self):
-        """_get_skills_by_confidence now returns a list of {skill, confidence,
-        evidence} dicts. Verify the shape by calling the function with a
-        mocked get_reconciled_skill_confidences that returns one skill."""
-        # Import the refactored function
+        """_get_skills_by_confidence returns {skill, confidence, evidence} dicts; checked
+        with get_reconciled_skill_confidences mocked to return one skill.
+        """
+        # The function under test
         from app.services.career_planner.context_builder import _get_skills_by_confidence
         import asyncio
 
@@ -637,7 +628,7 @@ class TestUserIsolationDesign:
 # ---------------------------------------------------------------------------
 
 class TestRegressionExistingPaths:
-    """Ensure Phase 3 changes don't break existing reconciliation behaviour."""
+    """Reconciliation's basic behaviour."""
 
     def test_low_risk_claim_does_not_discount(self):
         """claim_risk_details entries with risk_level 'low' are not included

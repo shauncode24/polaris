@@ -16,12 +16,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # 1. Add nullable first — this is a data-carrying migration.
-    #    SkillEvidence previously had NO user_id at all, meaning every
-    #    reader that queried by skill_id alone silently pooled evidence
-    #    across EVERY user in the system (see gap_analysis.py,
-    #    role_fit_scoping.py, get_all_skill_confidences, and
-    #    interview/context_builder.py, all fixed alongside this migration).
+    # 1. Add as nullable first, then fill from the rows each piece of evidence
+    #    points at: without an owner, reads by skill pooled every user's evidence.
     op.add_column('skill_evidence', sa.Column('user_id', sa.UUID(), nullable=True))
 
     # 2. Backfill from whichever real, user-owned row each evidence row

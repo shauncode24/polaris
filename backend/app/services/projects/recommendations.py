@@ -49,8 +49,7 @@ async def build_project_recommendations(db: AsyncSession, user_id, overview=None
         matched = analysis_by_repo_name.get(project.matched_repo_name) if project.matched_repo_name else None
 
         if matched is not None:
-            # Verified signal — never re-derive this from the resume
-            # stack array, which is exactly what the old implementation did.
+            # Verified data only, never the resume's stack list.
             if not matched.has_tests:
                 candidates.append({"text": f"Add automated tests to {project.name}", "impact": IMPACT_MISSING_TESTS})
             if not matched.has_ci:

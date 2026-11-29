@@ -39,19 +39,10 @@ def compute_days_available(deadline: date | None) -> int:
 
 
 async def _get_skills_by_confidence(db: AsyncSession, user_id) -> list[dict]:
-    """Phase 3 alignment fix: now delegates to the shared, unbounded
-    reconciled-confidence map (get_reconciled_skill_confidences) so the
-    Career Planner sees the same claim-risk / timeline-discounted
-    confidence values as Engineering Identity and the Skill Gap Analyzer.
+    """The user's skills by reconciled confidence, the same numbers (with claim-risk
+    and timeline discounts) as the Engineering Identity and the skill gap.
 
-    Previously this re-derived confidence directly from SkillEvidence
-    using compute_decayed_skill_confidence — missing the claim-risk and
-    timeline-plausibility discounting that reconciled_confidence applies.
-    This was the last place in the codebase with an independent confidence
-    derivation.
-
-    Return shape preserved: [{"skill": str, "confidence": float, "evidence": list[str]}]
-    so build_topic_signals() and profile_skills_summary work unchanged.
+    Returns [{"skill": str, "confidence": float, "evidence": list[str]}].
     """
     reconciled = await get_reconciled_skill_confidences(db, user_id)
     return [

@@ -9,12 +9,9 @@ load_dotenv(Path(__file__).resolve().parents[3] / ".env")
 
 
 class ConfigurationError(RuntimeError):
-    """Raised at startup when a required environment variable is missing
-    or malformed. Phase 1 security baseline (§1.4): previously several
-    of these silently fell back to an insecure default (JWT_SECRET =
-    "dev-secret-change-me") or failed with a raw, unhelpful KeyError
-    (DATABASE_URL) instead of a clear, actionable message. Every
-    required secret now fails fast, on startup, with an explanation.
+    """Raised at startup when a required environment variable is missing or
+    malformed, so that the server refuses to start rather than fall back to an
+    insecure default.
     """
 
 
@@ -91,16 +88,14 @@ class Settings:
             )
         )
 
-        # --- Phase 3: sync credentials ---
+        # --- Sync credentials ---
         self.github_token = os.environ.get("GITHUB_TOKEN", "")
         self.github_username = os.environ.get("GITHUB_USERNAME", "")
         self.leetcode_username = os.environ.get("LEETCODE_USERNAME", "")
 
         # --- Auth ---
-        # SECURITY FIX (Phase 1 §1.4): JWT_SECRET is now REQUIRED — no
-        # hardcoded "dev-secret-change-me" fallback. A missing value now
-        # fails the app at startup instead of silently signing tokens
-        # with a well-known, publicly-visible secret.
+        # Required: a default secret would be public, and anyone could sign tokens
+        # with it.
         self.jwt_secret = _require_env("JWT_SECRET")
         self.jwt_algorithm = "HS256"
         self.google_client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
@@ -142,17 +137,15 @@ class Settings:
         # Browsers accept "none" only on a cookie sent over HTTPS.
         self.cookie_secure = self.frontend_origin.startswith("https://") or self.cookie_samesite == "none"
 
-        # --- Encryption at rest (Phase 1 §1.4) ---
-        # Used to encrypt sensitive third-party credentials stored on the
-        # User row (currently: GitHub personal access tokens) before they
-        # ever reach the database — see core/security.py's
-        # encrypt_secret/decrypt_secret and api/sync.py. Required, same
-        # fail-fast policy as JWT_SECRET: there is no safe default for a
-        # symmetric encryption key. Generate one with:
+        # --- Encryption at rest ---
+        # Encrypts third-party credentials kept on the user row (the GitHub token)
+        # before they reach the database: see core/security.py's encrypt_secret and
+        # decrypt_secret, and api/sync.py. Required, as there is no safe default for
+        # an encryption key. Generate one with:
         #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
         self.encryption_key = _require_env("ENCRYPTION_KEY")
 
-        # --- Input-size / abuse limits (Phase 1 §1.4) ---
+        # --- Input-size and abuse limits ---
         self.max_upload_bytes = int(os.environ.get("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))  # 10 MB
         self.max_paste_text_chars = int(os.environ.get("MAX_PASTE_TEXT_CHARS", "50000"))
         self.max_request_body_bytes = int(os.environ.get("MAX_REQUEST_BODY_BYTES", str(15 * 1024 * 1024)))
@@ -166,10 +159,9 @@ class Settings:
         # Proxies whose X-Forwarded-For is believed.
         self.trusted_proxies = _networks("TRUSTED_PROXIES")
 
-        # --- Observability (Phase 1 §1.1) ---
-        # Controls the root logger level set by app/core/logging_config.py.
-        # Use LOG_LEVEL=DEBUG locally to surface raw LLM payloads.
-        # Defaults to INFO in all other environments.
+        # --- Observability ---
+        # Controls the root logger level set by app/core/logging_config.py. Use
+        # LOG_LEVEL=DEBUG locally to see raw LLM payloads. Defaults to INFO.
         self.log_level = os.environ.get("LOG_LEVEL", "INFO").upper()
 
 

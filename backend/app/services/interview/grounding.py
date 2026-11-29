@@ -1,26 +1,16 @@
 # backend/app/services/interview/grounding.py
-"""Deterministic, non-LLM grounding checks for the Interview Response
-Agent. Two passes now exist (Phase 1):
+"""Grounding checks for the interview agent, with no model. Two passes:
 
-  validate_plan()   — runs on the structured AnswerPlan, BEFORE any
-                       prose exists. This is the pass that actually
-                       gates something: response_generation.py rejects
-                       a plan that fails this and triggers one re-plan
-                       attempt before falling through to
-                       insufficient_context (implementation plan §H).
-  validate_answer()  — runs on the final prose, AFTER generation. Pure
-                       defense-in-depth at this point (the plan it was
-                       built from already passed validate_plan()), but
-                       kept because prose generation could still,
-                       independently, phrase something claim-flavored
-                       in a way the plan didn't. Scans the FULL prose
-                       text, not just the self-reported "stories_used"
-                       field (Phase 0 fix).
+  validate_plan()    on the structured AnswerPlan, before any prose exists.
+                     This one decides: response_generation.py rejects a
+                     failing plan, re-plans once, then reports insufficient
+                     context.
+  validate_answer()  on the finished prose, as a second line of defence: prose
+                     could still phrase a claim the plan didn't make. It reads
+                     the whole text, not just "stories_used".
 
-Both share the same detection helpers (_real_story_names,
-_evidence_text_blob, _flagged_project_names,
-_scan_prose_for_placeholder_entities) so "what counts as real" can
-never quietly drift between the two passes.
+Both use the same detection helpers, so what counts as real is the same in
+each.
 """
 import re
 
@@ -143,14 +133,10 @@ def _dedupe(items: list[str]) -> list[str]:
 
 
 def validate_plan(plan: AnswerPlan, context: dict) -> GroundingReport:
-    """The pass that actually gates something (implementation plan §H).
-    A plan fails here whenever it cites a story or evidence source that
-    isn't literally present in the real profile, or its section text
-    contains a known fabricated-entity pattern. response_generation.py
-    treats a non-empty unverifiable_claims/possible_fabricated_entities
-    as a hard failure and triggers exactly one re-plan attempt before
-    giving up and returning insufficient_context — never serving prose
-    built from a plan that failed this check.
+    """The check that decides. A plan fails when it cites a story or evidence that
+    isn't in the profile, or its text holds a known made-up-name pattern.
+    response_generation.py then re-plans once and gives up with
+    insufficient_context: prose is never written from a failing plan.
     """
     real_names = _real_story_names(context)
     evidence_blob = _evidence_text_blob(context)
@@ -225,12 +211,9 @@ _OWNERSHIP_WORDS = [
 
 
 def looks_like_durable_correction(correction: str) -> bool:
-    """Heuristic (deterministic, no LLM) for whether a correction reads
-    like it's fixing a durable fact (role/ownership/scope language) as
-    opposed to a purely stylistic nit. Used to decide whether
-    POST /interview/correct populates 'suggested_action'. Intentionally
-    conservative: false negatives just mean no suggestion is shown,
-    which is a safe default.
+    """Whether a correction seems to fix a lasting fact (role, ownership, scope)
+    rather than style, to decide whether POST /interview/correct suggests an
+    action. Deliberately conservative: missing one only means no suggestion.
     """
     lowered = (correction or "").lower()
     return any(word in lowered for word in _OWNERSHIP_WORDS)

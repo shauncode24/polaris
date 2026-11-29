@@ -3,11 +3,9 @@ from pydantic import BaseModel
 
 
 class CompanySignals(BaseModel):
-    """Structured company-culture categories (audit point #14) — replaces
-    the old flat "culture_hints" bucket so a consumer doesn't have to
-    guess what kind of hint each string is. Every category defaults to
-    empty; a category with nothing genuinely stated in the JD stays
-    empty rather than being padded.
+    """Company culture by category, so a reader needn't guess what kind each line is.
+    Every category defaults to empty, and stays empty rather than being padded when
+    the description states nothing.
     """
     culture: list[str] = []
     values: list[str] = []
@@ -18,17 +16,14 @@ class CompanySignals(BaseModel):
 
 
 class ExtractedCompanySignals(BaseModel):
-    """Company-side half of the single combined extraction call. Only
-    what is literally extractable from the job description text itself
-    — never inferred (design doc revision, "Company Intelligence During
-    Phase 1").
+    """The company half of the single extraction call: only what the job
+    description itself states, never inferred.
     """
     industry: str | None = None
-    # NEW (review finding #11) — the company's real business domain(s)
-    # as stated/clearly implied in the text (e.g. "Retail Financial
-    # Services", "Lending", "Wealth Management"), distinct from
-    # "industry" (one short phrase) and from "products_mentioned" (named
-    # products). Empty list if the text gives nothing beyond industry.
+    # The company's business domains as stated or clearly implied (e.g. "Retail
+    # Financial Services", "Lending"), distinct from "industry" (one short phrase)
+    # and "products_mentioned" (named products). Empty if the text gives nothing
+    # beyond the industry.
     domain: list[str] = []
     products_mentioned: list[str] = []
     technologies_mentioned: list[str] = []

@@ -9,9 +9,7 @@ const TREND_LABEL = {
   no_contests: 'No rated contests yet',
 }
 
-// global_ranking demoted per LeetCode Module Review §3: no career-actionable
-// signal in isolation, so it now renders as a small footnote rather than
-// a headline stat in the main grid.
+// Global ranking says little by itself, so it is a footnote, not a headline.
 function ContestPerformance({ rating, globalRanking, attendedContestsCount, trajectory }) {
   const hasRating = rating != null
   const trend = trajectory?.trend

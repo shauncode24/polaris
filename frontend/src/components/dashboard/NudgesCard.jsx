@@ -3,10 +3,8 @@ import InfoCard from '../common/InfoCard'
 import { IconBell } from '../icons/DashboardIcons'
 import './NudgesCard.css'
 
-// TODO: no /nudges endpoint exists yet (design doc §7.1 is explicitly V2
-// scope, rule-based, event-driven). This one static nudge mirrors the
-// only rule that's realistically always true pre-goal, so it's not a
-// fabricated claim — it's structurally correct even without the engine.
+// TODO: there is no /nudges endpoint yet. This one fixed nudge is the only rule
+// that always holds before a goal exists, so it claims nothing untrue.
 function NudgesCard() {
   const navigate = useNavigate()
 

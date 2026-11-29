@@ -1,10 +1,7 @@
-"""Module 4 — Content Analyzer.
+"""Module 4: content.
 
-Evaluates bullet quality: action verbs, passive voice, vague language,
-length. Deterministic; zero LLM calls. Detectors are now imported from
-shared_signals.py so this module can never disagree with bullet_strength.py
-or ats_scorer_v2.py about whether a given bullet has a metric or opens
-with a strong verb.
+Bullet quality: action verbs, passive voice, vague language, length.
+Deterministic, with the detectors in shared_signals.py.
 """
 from app.services.resume.bullet_analysis import analyze_bullet
 from app.services.resume.analysis.shared_signals import (

@@ -1,16 +1,12 @@
 """Suggestions Engine.
 
-Converts raw module outputs into a prioritised, human-readable list of
-action items. No LLM calls — pure rule engine.
+Turns module outputs into a prioritised list of actions, with fixed rules and
+no model.
 
-FIX (Critical #1): `ats_warnings` (the canonical v2 warnings — the same
-ones that produced the displayed overall_score) are now folded in
-directly, so a "missing email" or "missing experience section" warning
-can never appear in the score's warnings list without also appearing as
-a suggestion, and vice versa. The content/metrics/keywords module scores
-are still used for fine-grained per-bullet suggestions, but since they
-now share detectors with ats_scorer_v2 (shared_signals.py), they can no
-longer disagree with it about whether a given signal is present.
+`ats_warnings`, the same ones behind overall_score, become suggestions
+directly, so a missing email or section can't appear in one list and not the
+other. The content, metrics and keyword results give the finer per-bullet
+suggestions, using the same detectors (shared_signals.py).
 """
 from __future__ import annotations
 
@@ -51,12 +47,7 @@ _STRUCTURE_ISSUE_COPY: dict[str, tuple[str, str]] = {
 
 
 def _suggestions_from_structure(structure: dict) -> list[dict]:
-    """FIX (Important #6): structure.py was being computed on every
-    /resume/analyze call and stored in the response, but nothing ever
-    read it to produce a suggestion — real, non-trivial computation with
-    no consumer. This wires its two real signals (missing recommended
-    sections, bad section order) into the suggestion list.
-    """
+    """Suggestions for missing recommended sections and a bad section order."""
     out = []
     for sec in structure.get("missing_recommended", []):
         out.append(_s(
@@ -107,7 +98,6 @@ def generate_suggestions(
     if ats_warnings:
         suggestions.extend(_suggestions_from_ats_warnings(ats_warnings))
 
-    # NEW — previously unused parameters, now actually consumed.
     suggestions.extend(_suggestions_from_structure(structure))
     suggestions.extend(_suggestions_from_formatting(formatting))
 
@@ -170,8 +160,7 @@ def generate_suggestions(
             "ATS filters resumes by keyword presence before a human reads them.",
         ))
 
-    # Renamed to match evidence.py's "corroboration_level" fix (#1) —
-    # this used to read "low_confidence", which no longer exists.
+    # Counts skills the resume lists that nothing on it backs up.
     low_ev = evidence.get("low_corroboration", 0)
     if low_ev > 1:
         suggestions.append(_s(

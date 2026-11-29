@@ -11,9 +11,9 @@ from app.models.base_types import uuid_pk
 
 
 class GithubProjectAnalysis(Base):
-    """Derived, per-repo insight — recomputed and UPSERTED on every sync.
-    Unlike github_snapshots (raw, append-only fact), this table is a cache:
-    safe to blow away and rebuild if the scoring logic changes (§5.5).
+    """Derived, per-repo insight, recomputed and upserted on every sync. Unlike
+    github_snapshots (raw, append-only fact), this table is a cache: safe to
+    clear and rebuild if the scoring logic changes.
     """
     __tablename__ = "github_project_analysis"
     __table_args__ = (UniqueConstraint("user_id", "repo_name", name="uq_repo_analysis_user_repo"),)

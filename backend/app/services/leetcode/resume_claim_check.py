@@ -1,8 +1,6 @@
-"""Resume-claim verification against LeetCode evidence — deterministic
-keyword scan (same tier-1 pattern as skill_classifier.py's
-CANONICAL_SKILLS) cross-checked against real solved-problem/contest
-data. The LLM never decides whether a claim is made or backed; both are
-computed here as fact. See LeetCode Module Review §5.
+"""Checks resume claims against LeetCode data: a keyword scan (like
+skill_classifier.py's first tier) compared with solved-problem and contest
+numbers. Code, not the model, decides whether a claim is made and backed.
 """
 import re
 

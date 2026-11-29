@@ -281,9 +281,7 @@ def test_a_newer_upload_replaces_the_old_evidence_instead_of_adding_to_it(client
 
 
 def test_resume_ingestion_records_each_source_once_with_its_own_weight(seeded, monkeypatch):
-    """A role with several matching bullets used to push later roles' weights
-    onto the wrong rows and drop a source altogether.
-    """
+    """Each role keeps its own evidence when one has several matching bullets."""
     async def fake_extract(raw_text):
         return ExtractionResult(experiences=[
             ExtractedExperience(role="First", company="A", stack=[],

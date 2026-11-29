@@ -13,11 +13,8 @@ class SkillEvidence(Base):
     __tablename__ = "skill_evidence"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    # FIX (cross-user evidence leak): every row now belongs to exactly
-    # one user. Previously SkillEvidence had no owner column at all, so
-    # any reader that queried by skill_id alone (get_all_skill_confidences,
-    # gap_analysis.py, role_fit.py, interview/context_builder.py)
-    # was silently pooling every user's evidence for that skill together.
+    # Every row belongs to one user: a read by skill alone would pool everyone's
+    # evidence for that skill.
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), index=True)
     skill_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("skills.id"), index=True)
     source_type: Mapped[str] = mapped_column(String(50))
@@ -66,13 +63,10 @@ class InterviewResponse(Base):
     question: Mapped[str] = mapped_column(Text)
     question_type: Mapped[str] = mapped_column(String(100))
     response_json: Mapped[dict] = mapped_column(JSONB)
-    # Session threading (Engineering Identity integration, implementation
-    # plan §5/§14). session_id groups a conversation thread;
-    # parent_response_id is generic thread linkage (a follow-up
-    # question); correction_of points at the specific prior response
-    # this row corrects. A correction always sets both
-    # parent_response_id and correction_of to the same row; a plain
-    # follow-up only ever sets parent_response_id.
+    # Session threading. session_id groups a conversation; parent_response_id links
+    # a follow-up to what it follows; correction_of names the response this one
+    # corrects. A correction sets both parent_response_id and correction_of to the
+    # same row; a plain follow-up sets only parent_response_id.
     session_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     parent_response_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("interview_responses.id")
@@ -80,10 +74,9 @@ class InterviewResponse(Base):
     correction_of: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("interview_responses.id")
     )
-    # Phase 3 §Q/§R: the prompt version string that generated this response.
-    # Format: "<plan_prompt_hash>/<prose_prompt_hash>" or a named semver tag
-    # like "v1.2.0". NULL for responses created before version tracking was
-    # added — correct and expected, never treated as an error.
+    # The prompt version that generated this response: "<plan_prompt_hash>/
+    # <prose_prompt_hash>" or a named tag such as "v1.2.0". NULL when none was
+    # recorded, which is not an error.
     prompt_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
@@ -191,21 +184,16 @@ class PortfolioNarrativeReview(Base):
     )
 
 class EngineeringIdentity(Base):
-    """The single reconciled cross-module snapshot — one row per
-    generation, append-only like CareerPlan. `source_event` records WHY
-    this snapshot exists — "resume upload", "github sync", "leetcode
-    sync", "job description analysis", "claim audit", "project link
-    confirmed", "project link removed", or "manual_refresh".
+    """The single reconciled cross-module snapshot: one row per generation,
+    append-only like CareerPlan. `source_event` records why it exists: "resume
+    upload", "github sync", "leetcode sync", "job description analysis", "claim
+    audit", "project link confirmed", "project link removed" or
+    "manual_refresh".
 
-    Invalidation fields (audit finding #3): rows are still NEVER deleted
-    or rewritten — append-only history stays intact for Weekly Brief's
-    diffing — but a specific past row can now be explicitly flagged as
-    known-bad after the fact (e.g. a transient GitHub API hiccup fed a
-    wrong score into that snapshot's facts_json). This is deliberately
-    NOT full versioning: just enough to distinguish "this was correct
-    at the time and has since genuinely changed" from "this was wrong
-    when it was generated" when something needs to explain a past
-    Identity's claim.
+    Rows are never deleted or rewritten, because Weekly Brief compares them. A
+    row can instead be flagged invalid (for example, a GitHub outage fed a wrong
+    score into its facts_json), which tells apart "correct then, changed since"
+    from "wrong when it was made".
     """
     __tablename__ = "engineering_identities"
 

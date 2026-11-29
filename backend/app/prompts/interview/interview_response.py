@@ -1,20 +1,15 @@
 # backend/app/prompts/interview/interview_response.py
-"""Phase 1 split: what used to be ONE overloaded call (evidence
-selection + story selection + structuring + prose + coaching +
-follow-ups, all at once) is now two narrower calls.
+"""An interview answer is made in two narrow calls.
 
-ANSWER_PLAN_SYSTEM_PROMPT — the ONLY stage that ever looks at the raw
-profile. Produces a structured, fact-citing plan. This is where
-grounding actually has leverage: a fabricated project name or an
-invented metric is far easier to catch in a JSON field ("cited_evidence")
-than buried inside a paragraph.
+ANSWER_PLAN_SYSTEM_PROMPT is the only stage that sees the raw profile. It
+produces a structured plan that cites facts, which is where grounding has
+leverage: a made-up project name or metric is far easier to catch in a JSON
+field ("cited_evidence") than inside a paragraph.
 
-PROSE_GENERATION_SYSTEM_PROMPT — takes an ALREADY-VALIDATED plan (it
-has been checked against the real profile by
-services/interview/grounding.validate_plan() before this prompt ever
-runs) and restyles it into spoken-style prose. It is deliberately not
-shown the raw profile at all — it cannot introduce a new fact even if
-it wanted to, because it has nothing to invent one from.
+PROSE_GENERATION_SYSTEM_PROMPT takes a plan already checked against the real
+profile (services/interview/grounding.validate_plan) and restyles it into
+spoken prose. It is deliberately not shown the profile: it has nothing to
+invent a new fact from.
 """
 
 BLUEPRINT_CLASSIFICATION_PROMPT = """You are classifying an interview question against a library of

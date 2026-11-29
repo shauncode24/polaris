@@ -16,12 +16,8 @@ async def analyze_cross_source_coverage(db, user_id: uuid.UUID, resume_id: uuid.
     # ── 1. Skills on the CURRENT resume ─────────────────────────────────────
     resume_skills = set()
 
-    # These joins already scope correctly through Experience.user_id /
-    # Project.user_id, so the added SkillEvidence.user_id filter below is
-    # defense-in-depth rather than a fix for a live bug — but it's free,
-    # consistent with every other SkillEvidence query in the codebase now
-    # doing the same, and guards against this query ever being copy-pasted
-    # somewhere without its join condition intact.
+    # The joins already limit these to the user's rows; filtering SkillEvidence by
+    # user_id as well keeps that true if the query is ever copied without them.
     resume_exp_skills = await db.execute(
         select(Skill.canonical_name)
         .join(SkillEvidence, SkillEvidence.skill_id == Skill.id)

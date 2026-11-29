@@ -1,21 +1,19 @@
-"""GitHub portfolio review — hiring-manager-facing LLM interpretation.
+"""GitHub portfolio review: the model's reading of the portfolio as a hiring
+manager would see it.
 
-Audience: the candidate wanting honest, role-specific hiring feedback on
-their GitHub portfolio (role fit, recruiter read, resume integration).
+For the candidate who wants honest, role-specific feedback (role fit,
+recruiter view, how to use it on a resume).
 
 Distinct from PortfolioNarrativeReview (projects/portfolio_narrative.py),
-which answers the same surface question from an engineering self-knowledge
-angle (testing/collaboration patterns, specialization/weakness) using raw
+which looks at the same portfolio as engineering self-knowledge (testing and
+collaboration patterns, strengths and weaknesses) from the raw
 GithubProjectAnalysis rows rather than the condensed knowledge object.
 
-Guardrails applied here (same pattern as resume/reviewer.py):
-  1. flagship_projects filtered to real repo names only
-  2. skill_confidence_explanations filtered to real technology names only
-  3. role_fit is now sourced ENTIRELY from the single shared, entirely-
-     LLM-generated services/identity/role_fit.get_role_fit(scope="github_only")
-     (Engineering Identity fix #2) — the deterministic "anchor percentage"
-     that used to clamp the model's own rating has been removed. Role-fit
-     is not, and must never again be, partly deterministic.
+Guardrails, as in resume/reviewer.py:
+  1. flagship_projects are filtered to real repo names
+  2. skill_confidence_explanations are filtered to real technology names
+  3. role_fit comes from services/identity/role_fit.get_role_fit with the
+     "github_only" scope, and is the model's judgment alone
 """
 import logging
 from datetime import datetime, timezone
@@ -73,9 +71,7 @@ async def generate_github_portfolio_review(db: AsyncSession, user_id) -> GithubP
         fp for fp in llm_output.flagship_projects if fp.name in real_repo_names
     ]
 
-    # Role-fit: ALWAYS sourced from the single shared, entirely-LLM-
-    # generated function, scoped to GitHub-only evidence AND this one
-    # user (user_id now required by build_scoped_skill_evidence).
+    # Role fit from the user's GitHub evidence alone.
     github_scoped_evidence = await build_scoped_skill_evidence(db, user_id, GITHUB_SOURCE_TYPES)
     llm_output.role_fit = await get_role_fit(github_scoped_evidence, scope="github_only")
 

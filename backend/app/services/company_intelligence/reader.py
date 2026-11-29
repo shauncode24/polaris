@@ -10,12 +10,9 @@ from app.schemas.job_intelligence.company_intelligence import CompanyIntelligenc
 async def get_company_intelligence_by_source_hash(
     db: AsyncSession, user_id, source_text_hash: str
 ) -> CompanyIntelligenceProfile | None:
-    """Job Intelligence and Company Intelligence rows share no FK between
-    them by design (design doc revision — "no FK between them at the
-    schema level so either can evolve independently"). This is the one
-    place that reconnects a JobIntelligenceProfile back to its sibling
-    Company Intelligence row, via the shared source_text_hash from the
-    single combined extraction call that produced both.
+    """Job Intelligence and Company Intelligence rows deliberately have no foreign
+    key between them, so either can change on its own. This reconnects them by
+    the source text hash of the extraction call that made both.
     """
     result = await db.execute(
         select(CompanyIntelligenceProfileRow)

@@ -1,11 +1,8 @@
 // frontend/src/components/leetcode/DifficultyDistribution.jsx
 import './DifficultyDistribution.css'
 
-// The templated insightText paragraph was removed here (LeetCode Module
-// Review §3): it was restating facts, not producing real inference. That
-// interpretation now lives in the AI Coach panel's "interview_coach"
-// narrative, which has the fuller context (quadrant, company readiness,
-// resume claims) to say something real about difficulty mix.
+// No commentary here: reading the difficulty mix is the AI coach panel's job,
+// which also knows the quadrant, company readiness and resume claims.
 function DifficultyDistribution({ easy, medium, hard }) {
   const total = (easy || 0) + (medium || 0) + (hard || 0)
   const pct = (n) => (total > 0 ? Math.round((n / total) * 100) : 0)

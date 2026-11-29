@@ -72,9 +72,8 @@ async def upload_resume(
 ):
     raw_bytes = await file.read()
 
-    # SECURITY FIX (Phase 1 §1.4 — validate uploaded documents + input-
-    # size limits): every file, of any size or type, is checked up front
-    # with a clear 4xx instead of failing deep inside a parser.
+    # Every file is checked for size and type up front, so a bad one gets a clear
+    # 4xx instead of failing inside a parser.
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     if len(raw_bytes) > settings.max_upload_bytes:
@@ -83,11 +82,8 @@ async def upload_resume(
             detail=f"File exceeds the maximum allowed size of {settings.max_upload_bytes // (1024 * 1024)}MB.",
         )
 
-    # Phase 4 — DOCX support: the frontend has always advertised
-    # accept=".pdf,.docx"; the backend previously rejected everything
-    # that wasn't a PDF. Both extractors converge on the same raw_text
-    # contract, so everything downstream (extraction, ingestion, skill
-    # evidence) is unchanged regardless of which file type was uploaded.
+    # PDF and .docx are both read into the same raw text, so everything after this
+    # is the same for either.
     if _is_pdf(raw_bytes):
         try:
             raw_text = await extract_text_from_pdf_bytes(raw_bytes)
@@ -125,8 +121,6 @@ async def upload_resume(
         await reconcile_projects(job_db, user_id)
         await touch_evidence(job_db, user_id)
 
-        # Freshness fix: keep Engineering Identity current the instant new
-        # resume data lands, instead of only on a manual POST /identity/refresh.
         await trigger_identity_refresh(user_id, "resume upload")
         return result
 

@@ -1,8 +1,6 @@
 // frontend/src/components/identity/PortfolioNarrativePanel.jsx
-// Surfaces the portfolio_narrative field now present on IdentityFacts — the
-// Projects module's portfolio-wide analysis (testing pattern, collaboration
-// pattern, specialization, biggest weakness) that was computed but never
-// displayed on the Identity page before.
+// Shows facts.portfolio_narrative: testing and collaboration patterns,
+// specialization and biggest weakness.
 import CollapsibleSection from '../common/CollapsibleSection'
 import './PortfolioNarrativePanel.css'
 

@@ -4,7 +4,7 @@ surface for this role. Deduplicates by NORMALIZED form (lowercased,
 punctuation/underscores collapsed to spaces) so a canonical name like
 "data_structures_algorithms" and a raw JD phrase like "Data Structures &
 Algorithms" collapse to one entry instead of both surviving as
-near-duplicates (audit point #16). Canonical (spaced) forms are added
+near-duplicates. Canonical (spaced) forms are added
 first, so they "win" the display string when a raw form is a duplicate.
 """
 import re

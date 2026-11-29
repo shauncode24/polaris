@@ -56,9 +56,7 @@ async def analyze_job_intelligence(
     Intelligence) from the single combined extraction call — this is
     the Job & Company Intelligence module's own entry point, entirely
     separate from /jobs/analyze (Comparison Engine)."""
-    # SECURITY FIX (Phase 1 §1.4 — input-size limits): raw_text had no
-    # length ceiling, so an arbitrarily large paste would be sent
-    # straight into the extraction LLM call.
+    # A longer paste would go straight into a model call.
     if not payload.raw_text.strip():
         raise HTTPException(status_code=400, detail="raw_text must not be empty.")
     if len(payload.raw_text) > settings.max_paste_text_chars:
@@ -79,8 +77,6 @@ async def analyze_job_intelligence_pdf(
 ):
     raw_bytes = await file.read()
 
-    # SECURITY FIX (Phase 1 §1.4 — validate uploaded documents + input-
-    # size limits).
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     if len(raw_bytes) > settings.max_upload_bytes:

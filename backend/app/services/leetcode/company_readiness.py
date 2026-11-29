@@ -1,37 +1,19 @@
-"""Company-specific interview readiness mapping — deterministic pattern
-match of real topic_mastery against a hand-seeded weight table, same
-philosophy as career_planner/curriculum.py's DOMAIN_CURRICULA. The LLM
-never decides these weights or scores; it only narrates them. See
-LeetCode Module Review §3B.
+"""Interview readiness per company: the user's topic mastery matched against a
+hand-written weight table, like career_planner/curriculum.py's
+DOMAIN_CURRICULA. The model never decides weights or scores; it only
+describes them.
 """
 from app.services.leetcode.leetcode_mastery import MASTERY_SCORE_BASE, COMPANY_READINESS_SCORE_BUMP
 
-# canonical_topic (from leetcode_taxonomy.CANONICAL_TOPICS) -> importance
-# weight (0-1) for that company/tier's typical interview loop.
+# canonical_topic (from leetcode_taxonomy.CANONICAL_TOPICS) -> weight (0-1) in
+# that company or tier's usual interview loop.
 #
-"""Company-specific interview readiness mapping — deterministic pattern
-match of real topic_mastery against a hand-seeded weight table, same
-philosophy as career_planner/curriculum.py's DOMAIN_CURRICULA. The LLM
-never decides these weights or scores; it only narrates them. See
-LeetCode Module Review §3B.
-"""
-from app.services.leetcode.leetcode_mastery import MASTERY_SCORE_BASE, COMPANY_READINESS_SCORE_BUMP
-
-# canonical_topic (from leetcode_taxonomy.CANONICAL_TOPICS) -> importance
-# weight (0-1) for that company/tier's typical interview loop.
-#
-# METHODOLOGY: hand-seeded from stable, repeatedly-corroborated public
-# signal — LeetCode's own "company tag" question-frequency lists and
-# patterns that show up consistently across many independent public
-# interview-experience write-ups over multiple years, NOT a single
-# source, NOT scraped live (per design doc §3's explicit "no scraping"
-# rule — this is curated the same way DOMAIN_CURRICULA is). Weights are
-# a relative-importance signal within that company's loop, not an
-# absolute probability. Each entry cites the pattern it reflects, and
-# entries with genuinely thinner public signal say so explicitly rather
-# than presenting borrowed/inferred weights as equally well-evidenced.
-# Extend by hand over time; a wrong or dated weight here degrades one
-# company's readiness_pct, never the underlying topic_mastery data.
+# Method: written by hand from stable public signal (LeetCode's company tag
+# frequencies and patterns repeated across many interview write-ups over years),
+# never one source and never scraped. A weight is relative importance within the
+# loop, not a probability. Entries with thinner signal say so. Extend by hand; a
+# wrong or dated weight affects that company's readiness_pct only, never the
+# topic mastery.
 COMPANY_TOPIC_WEIGHTS: dict[str, dict[str, float]] = {
     # ============================================================
     # BIG TECH — high interview volume, deep multi-year public signal
@@ -402,17 +384,11 @@ COMPANY_TOPIC_WEIGHTS: dict[str, dict[str, float]] = {
         "Strings": 0.3,
     },
 }
-# Mastery score for COMPANY READINESS weighted-average computation.
-# NOT the same as engineering_quadrant.MASTERY_SCORE_MAP — that map
-# produces a 0-100 classification score; this one produces a 0-1
-# weight for a per-company weighted average against topic importance
-# weights. Values here are intentionally higher (e.g. Introduced=0.3
-# vs 0.25) to give small amounts of practice non-trivial readiness
-# credit at company/tier matching resolution.
-# Derived from the shared base + the one documented bump — numerically
-# identical to the original hand-written table (0.0 / 0.3 / 0.6 / 0.85 / 1.0),
-# but now structurally impossible to drift from engineering_quadrant.py's
-# scale without that drift being a one-line, reviewable change.
+# Mastery score for the company readiness average: a 0-1 weight against each
+# company's topic weights, unlike engineering_quadrant.MASTERY_SCORE_MAP's 0-100
+# classification score. Derived from the same base with one deliberate raise
+# (Introduced counts 0.3, not 0.25), so that a little practice earns some
+# readiness and the two scales can only differ visibly here.
 MASTERY_SCORE_MAP = {
     label: round(min(1.0, MASTERY_SCORE_BASE[label] + COMPANY_READINESS_SCORE_BUMP[label]), 2)
     for label in MASTERY_SCORE_BASE

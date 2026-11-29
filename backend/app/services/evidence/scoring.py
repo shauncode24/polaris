@@ -18,12 +18,8 @@ WEIGHTS = {
     "experience": 0.25,
     "certificate": 0.15,
     "leetcode_tag": 0.10,
-    # Phase 4 — LinkedIn evidence. Deliberately weighted below every
-    # other source: a LinkedIn skill mention is self-reported with no
-    # deeper corroboration (unlike a project/GitHub repo/experience
-    # bullet, which are themselves the evidence). It's real signal, but
-    # the weakest kind — same reasoning as leetcode_tag being the
-    # lowest of the pre-existing weights.
+    # A LinkedIn mention is self-reported with nothing behind it (a project,
+    # repository or bullet is itself evidence), so it weighs less than they do.
     "linkedin": 0.20,
 }
 CONFIDENCE_CAP = 0.97
@@ -40,14 +36,10 @@ WEAK_PRACTICE_WEIGHT = 0.15
 
 STACK_ONLY_MULTIPLIER = 0.55
 
-# Fix #8 (Engineering Identity): previously two stack-only resume
-# mentions of e.g. Docker (0.35 x 0.55 twice, discounted) could
-# numerically outweigh one deeply-verified GitHub repo (flat 0.30) —
-# which inverts the trust ordering you'd actually want, since those two
-# mentions are the SAME source type repeated, not independent
-# corroboration. This small multiplicative bonus only applies when >= 2
-# DISTINCT source TYPES back a skill (e.g. project + github_repo), never
-# for repeated evidence from the same type.
+# Two mentions that only name a skill in a stack (0.35 x 0.55 each) can add up
+# to more than one verified repository, though they are one kind of source
+# repeated. This small bonus rewards two or more different kinds of source, and
+# never repeats of one.
 CORROBORATION_BONUS_MULTIPLIER = 1.15
 MIN_DISTINCT_SOURCE_TYPES_FOR_BONUS = 2
 
@@ -78,10 +70,8 @@ def compute_corroboration_count(evidence_rows: list) -> int:
 
 
 def compute_decayed_skill_confidence(evidence_rows: list) -> float:
-    """Recency-aware version of compute_skill_confidence for callers that
-    already have persisted SkillEvidence rows (with a created_at) in
-    hand. Also applies the corroboration bonus (fix #8) when >= 2
-    distinct source types back the skill.
+    """Like compute_skill_confidence but weighted by age, for saved SkillEvidence
+    rows, with the bonus for two or more kinds of source.
     """
     decayed_weights = [e.weight * decay_multiplier(getattr(e, "created_at", None)) for e in evidence_rows]
     base = compute_skill_confidence(decayed_weights)
@@ -93,9 +83,8 @@ def compute_decayed_skill_confidence(evidence_rows: list) -> float:
 
 
 # ------------------------------------------------------------ recency decay
-# Recency decay for skill evidence weight. Before this existed, skill
-# confidence only ever grew: a resume bullet from three years ago with zero
-# corroborating activity since read as fully confident, forever.
+# Evidence loses weight with age, so that a bullet from years ago with nothing
+# since doesn't read as fully confident.
 # (days_old_ceiling, weight_multiplier)
 DECAY_STEPS: list[tuple[int, float]] = [
     (90, 1.0),   # fresh — full weight
@@ -111,7 +100,7 @@ FLOOR_MULTIPLIER = 0.35  # evidence never fully disappears — it was real once,
 
 def decay_multiplier(created_at: datetime | None) -> float:
     if created_at is None:
-        return 1.0  # legacy row with no timestamp — treat as fresh rather than penalize
+        return 1.0  # no timestamp: treated as fresh rather than penalized
     if created_at.tzinfo is None:
         created_at = created_at.replace(tzinfo=timezone.utc)
     days_old = (datetime.now(timezone.utc) - created_at).days

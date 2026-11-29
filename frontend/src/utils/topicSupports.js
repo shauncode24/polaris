@@ -1,9 +1,6 @@
 // frontend/src/utils/topicSupports.js
-// Hand-seeded, same philosophy as the backend's TECH_CATEGORIES /
-// CAPABILITY_MAP — a small, stable vocabulary mapping a DSA topic to the
-// kind of interview/career signal it supports. Not derived, not scored —
-// just a fixed lookup so Evidence Generated can say what a topic is FOR,
-// not only how many problems were solved in it.
+// A small hand-written table of the interview or career signal each DSA topic
+// supports, like the backend's TECH_CATEGORIES. A lookup only, nothing derived.
 
 export const TOPIC_SUPPORTS = {
   'Arrays & Hashing': ['Problem Solving', 'Backend'],

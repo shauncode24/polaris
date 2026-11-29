@@ -50,12 +50,10 @@ TECH_CATEGORIES: dict[str, str] = {
     "pytest": "testing", "jest": "testing", "testing": "testing", "unit-testing": "testing",
 }
 
-# Shared architecture-depth-label -> point mapping (0-100), used by BOTH the
-# portfolio-wide maturity rollup (github_insights.build_architecture_maturity_rollup)
-# and the per-technology depth score (github_skill_depth.compute_technology_depth).
-# Previously these were two separately-tuned dicts for the same four labels
-# (0/33/67/100 vs 10/40/75/100) — a repo's architecture read could silently
-# score differently depending on which rollup read it. One shared table now.
+# Points (0-100) for each architecture depth label, shared by the portfolio
+# maturity rollup (github_insights.build_architecture_maturity_rollup) and the
+# per-technology depth score (github_skill_depth.compute_technology_depth), so
+# a repo reads the same in both.
 ARCHITECTURE_DEPTH_POINTS: dict[str, int] = {
     "flat_script": 0,
     "basic_structure": 33,

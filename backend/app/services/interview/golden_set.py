@@ -1,15 +1,8 @@
 # backend/app/services/interview/golden_set.py
-"""The Phase 3 golden question set, per implementation plan §Q — pulled
-forward as data so a minimal, hand-runnable smoke test (see
-eval_harness.py) can exist BEFORE the full CI harness. Each entry names
-what the classifier SHOULD produce; "expected_story_hint"/
-"forbidden_substrings" are optional, per-run overrides a caller can
-supply for a specific known test user — left empty here since this
-module is user-independent, generic data, not a fixture tied to one
-account. Extend by hand as new question phrasings show up that the
-classifier gets wrong in practice — same "cheap and explainable"
-philosophy as skill_categories.py / github_taxonomy.py elsewhere in
-this codebase.
+"""The golden question set, kept as data. Each entry names what the classifier
+should produce; "expected_story_hint" and "forbidden_substrings" are optional
+values a caller can supply for a known test user, empty here because the set
+is generic. Add phrasings the classifier gets wrong as they turn up.
 """
 
 GOLDEN_QUESTIONS: list[dict] = [

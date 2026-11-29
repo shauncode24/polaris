@@ -55,9 +55,7 @@ async def build_project_context(db: AsyncSession, user_id, project_id) -> dict |
 
 
 async def _build_target_job_intelligence(db: AsyncSession, user_id, job_intelligence_id: str | None) -> dict | None:
-    """NEW — optional grounding in a real Job Intelligence profile
-    (design doc §6.2). Only exposes the fields the framing prompt can
-    actually act on."""
+    """Grounding in a saved job: only the fields the framing prompt can use."""
     if not job_intelligence_id:
         return None
     try:
@@ -106,12 +104,10 @@ async def generate_project_intelligence(
     db: AsyncSession, user_id, project_id, framing: str, comparison_target: str | None,
     job_intelligence_id: str | None = None,
 ) -> ProjectIntelligenceReport:
-    """job_intelligence_id is NOT part of the cache key (framing +
-    comparison_target still are, unchanged) — this is a deliberate,
-    documented limitation for now: regenerating with a different
-    job_intelligence_id for the same framing overwrites the cached
-    report. Extending the cache key would need its own migration
-    (uq_intelligence_project_framing), left for a follow-up.
+    """job_intelligence_id is not part of the cache key (framing and comparison_target
+    are): generating again for another job with the same framing overwrites the
+    saved report. Including it would need a migration of
+    uq_intelligence_project_framing.
     """
     project_context = await build_project_context(db, user_id, project_id)
     if project_context is None:

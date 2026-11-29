@@ -85,7 +85,7 @@ def upgrade() -> None:
         """
     )
     op.execute("DELETE FROM resume_tailoring_reviews WHERE job_intelligence_id IS NULL")
-    # Two legacy jobs can map to one profile: keep only the newest report.
+    # Two earlier jobs can map to one profile: keep only the newest report.
     op.execute(
         """
         DELETE FROM resume_tailoring_reviews a
@@ -109,7 +109,7 @@ def upgrade() -> None:
         'uq_tailoring_resume_job', 'resume_tailoring_reviews', ['resume_id', 'job_intelligence_id']
     )
 
-    # --- legacy tables ---------------------------------------------------
+    # --- the replaced tables ---------------------------------------------
     op.drop_table('capability_requirements')
     op.drop_table('job_descriptions')
     op.execute("DROP TABLE jd_to_job")

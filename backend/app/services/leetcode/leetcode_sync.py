@@ -48,15 +48,9 @@ async def _get_previous_tag_counts(db: AsyncSession, user_id) -> dict[str, int]:
 
 
 async def _get_existing_evidence_skill_ids(db: AsyncSession, user_id) -> set:
-    """FIX (cross-user evidence leak — actual functional bug, not just a
-    leak): this previously checked skill_id membership GLOBALLY across
-    all users. Two real bugs resulted: (1) if User A already had
-    leetcode_tag evidence for a skill, User B's sync would treat that
-    skill as "already existing" and silently skip creating User B's OWN
-    evidence row for it; and (2) the companion UPDATE statement below
-    had no user filter either, so User B's sync could overwrite User A's
-    evidence weight outright. Both are fixed by scoping this query (and
-    the UPDATE) to user_id.
+    """The skills this user already has LeetCode evidence for. Scoped to the user, as
+    is the update below: another user's row must neither count as this user's nor
+    be overwritten.
     """
     result = await db.execute(
         select(SkillEvidence.skill_id).where(

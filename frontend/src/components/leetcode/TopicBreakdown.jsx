@@ -1,7 +1,4 @@
-// frontend/src/components/leetcode/TopicBreakdown.jsx
-// Evidence Generated is now merged in here (Review §"What Should Be
-// Merged") — each row already carries mastery + count, so a separate
-// evidence grid duplicated the same information.
+// Topics with their evidence: each row carries mastery and count.
 import { useState } from 'react'
 import { confidenceTier, tierDisplayLabel, confidenceLabel } from '../../utils/leetcodeMastery'
 import { supportsFor } from '../../utils/topicSupports'

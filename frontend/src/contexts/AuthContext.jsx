@@ -3,7 +3,7 @@ import * as authApi from '../api/auth'
 import { endSession, onSessionChange, renewSession } from '../api/session'
 
 const AuthContext = createContext(null)
-// Where week-long tokens used to be kept.
+// A key that may still hold a long-lived token, so it is removed on load.
 const OLD_TOKEN_KEY = 'polaris-token'
 
 // While it is the same user, pages keep the token they were given.

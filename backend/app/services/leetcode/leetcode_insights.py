@@ -27,13 +27,10 @@ MIN_NEW_PROBLEMS_FOR_ADHERENCE = 1
 CONTEST_TREND_FLAT_THRESHOLD = 15
 CONTEST_TREND_MIN_POINTS = 2
 
-# Honest disclosure of what solved-count-derived insight can and can't
-# claim, per LeetCode Module Review §3F — a trust move, not a feature.
-# The unofficial LeetCode API exposes counts and a per-tag difficulty
-# TIER, not per-problem process (no attempt count, no time-to-solve, no
-# editorial usage), so mastery labels here are a proxy for practice
-# volume/recency/difficulty-tier — never a guarantee of live interview
-# performance.
+# What solved-count insights can and can't claim. The unofficial API gives
+# counts and a difficulty tier per tag, not how problems were solved (no
+# attempts, times or editorial use), so mastery labels stand for volume,
+# recency and tier, and promise nothing about live interviews.
 DATA_CEILING_NOTE = (
     "This reads solved-problem counts, recency, and LeetCode's own fundamental/intermediate/"
     "advanced tag-difficulty tiers — the unofficial API doesn't expose attempt count, time-to-solve, "
@@ -127,10 +124,9 @@ def build_practice_habits(
 
 
 def build_difficulty_insight(easy: int, medium: int, hard: int) -> str:
-    """Kept as a fact string fed to the AI Coach narrative (leetcode_review.py's
-    prompt) — per LeetCode Module Review §3, this is deliberately NOT
-    surfaced as a standalone UI insight (it was templated sentences with
-    no real inference); it's now only prompt context."""
+    """A fact string for the coach prompt (leetcode_review.py). Not shown in the app
+    on its own: it is templated, with no inference behind it.
+    """
     total = easy + medium + hard
     if total == 0:
         return "No problems solved yet — start with Easy problems to build fundamentals."

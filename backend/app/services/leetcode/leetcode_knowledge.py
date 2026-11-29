@@ -12,17 +12,11 @@ async def build_leetcode_knowledge_object(
     github_knowledge: dict | None = None,
     engineering_snapshot: dict | None = None,
 ) -> dict | None:
-    """Aggregates a user's latest LeetCode snapshot data with a high-level
-    summary of their GitHub engineering profile, for the on-demand AI
-    Coach review call.
+    """The latest LeetCode data with a summary of the GitHub profile, for the coach
+    review.
 
-    `github_knowledge` / `engineering_snapshot` can be passed in by a
-    caller that has ALREADY computed them this request (Engineering
-    Identity fix #6 — identity_builder.py used to trigger this function,
-    which independently re-fetched github_knowledge AND recomputed
-    compute_engineering_snapshot, duplicating work identity_builder had
-    already done itself). When omitted (e.g. leetcode_reviewer.py's
-    standalone call), this computes them fresh exactly as before.
+    A caller that already has `github_knowledge` or `engineering_snapshot` for
+    this request passes them in; otherwise they are computed here.
     """
     result = await db.execute(
         select(ProfileSnapshot)

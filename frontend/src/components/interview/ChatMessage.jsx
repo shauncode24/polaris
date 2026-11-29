@@ -13,14 +13,11 @@ function CoachAvatar() {
 }
 
 /**
- * GroundingBadge — surfaces ALL three grounding fields the backend now populates:
- *   grounding.unverifiable_claims       — numeric/story claims not found verbatim in profile
- *   grounding.possible_fabricated_entities — placeholder/invented entity names caught post-prose
- *   grounding.uses_flagged_project      — answer references a project with an open Claim Audit
- *
- * Implementation plan §P: these three fields MUST be user-visible, not silently dropped.
- * Previously only unverifiable_claims and uses_flagged_project were rendered;
- * possible_fabricated_entities was completely absent.
+ * GroundingBadge shows all three grounding fields:
+ *   grounding.unverifiable_claims           claims not found in the profile
+ *   grounding.possible_fabricated_entities  invented names found in the prose
+ *   grounding.uses_flagged_project          cites a project with an open claim audit
+ * All three must reach the user.
  */
 function GroundingBadge({ grounding }) {
   if (!grounding) return null
@@ -82,12 +79,9 @@ function GroundingBadge({ grounding }) {
 }
 
 /**
- * ClaimsVerificationBadge — surfaces claims_needing_verification, which is the
- * plan stage's own honest list of statements resting on thin evidence.
- * Implementation plan §P: this field must be rendered, not silently dropped.
- *
- * Distinct from grounding (which is deterministic post-hoc checking) — this is the
- * model's own self-reported uncertainty from the planning stage, before prose runs.
+ * ClaimsVerificationBadge shows claims_needing_verification: the planning
+ * step's own list of statements resting on thin evidence. This is the model's
+ * uncertainty, unlike grounding, which is a check made afterwards.
  */
 function ClaimsVerificationBadge({ claims }) {
   if (!claims || claims.length === 0) return null
@@ -110,10 +104,9 @@ function ClaimsVerificationBadge({ claims }) {
 }
 
 /**
- * InsufficientContextNote — renders a differentiated message based on
- * insufficient_context_reason, which the backend now populates with one of
- * three distinct values: "empty_profile", "model_declined", "grounding_rejected".
- * Implementation plan §S: each failure class must produce a distinguishable response.
+ * InsufficientContextNote gives a different message for each
+ * insufficient_context_reason: "empty_profile", "model_declined" or
+ * "grounding_rejected".
  */
 function InsufficientContextNote({ insufficient_context, insufficient_context_reason, context_note }) {
   if (!insufficient_context) return null
@@ -155,10 +148,8 @@ function InsufficientContextNote({ insufficient_context, insufficient_context_re
 }
 
 /**
- * AutoAttachedJobBadge — shown when the backend auto-attached a job context
- * (the primary target, or an active goal's job) because no explicit
- * job_intelligence_id was passed. Implementation plan §M: frontend must signal
- * this rather than letting JD context silently appear with no explanation.
+ * AutoAttachedJobBadge says when a job (the primary target, or an active goal's)
+ * was attached because none was chosen.
  */
 function AutoAttachedJobBadge({ jobId, source }) {
   if (!jobId) return null
@@ -196,7 +187,7 @@ function ChatMessage({ message }) {
   }
 
   if (message.role === 'error') {
-    // Structured 502 errors from the backend now carry error_type + trace_id
+    // Degraded-service errors (502) carry error_type and trace_id
     const isGroundingDegraded = message.error_type === 'generation_degraded'
     return (
       <div className="chat-msg chat-msg--assistant">
@@ -244,13 +235,13 @@ function ChatMessage({ message }) {
           {data.correction_of && <span className="chat-msg__correction-badge">Revised</span>}
         </div>
 
-        {/* §M — auto-attached JD context notice */}
+        {/* Which job was attached automatically */}
         <AutoAttachedJobBadge
           jobId={data.auto_attached_job_intelligence_id}
           source={data.job_context_source}
         />
 
-        {/* §S — differentiated insufficient_context rendering */}
+        {/* Why there wasn't enough to answer */}
         <InsufficientContextNote
           insufficient_context={data.insufficient_context}
           insufficient_context_reason={data.insufficient_context_reason}
@@ -276,10 +267,10 @@ function ChatMessage({ message }) {
           </div>
         )}
 
-        {/* §H — grounding badge: now includes possible_fabricated_entities */}
+        {/* Grounding problems */}
         <GroundingBadge grounding={data.grounding} />
 
-        {/* §P — claims_needing_verification: was completely absent before */}
+        {/* Claims to check */}
         <ClaimsVerificationBadge claims={data.claims_needing_verification} />
 
         {data.suggested_action && (

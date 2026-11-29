@@ -8,14 +8,9 @@ category distribution itself, only interprets it.
 from app.services.taxonomy.skill_taxonomy import CATEGORY_MAP, DEFAULT_CATEGORY
 from app.services.identity.role_fit import ROLE_ARCHETYPES
 
-# Free-text phrasing -> archetype. A target role typed by the user
-# ("full stack developer", "back-end engineer", "AI engineer") almost
-# never matches a ROLE_ARCHETYPES key verbatim. Previously any non-exact
-# match silently fell through to `dominant_category` alone — which is
-# what made a stated "Full Stack Developer" target collapse into
-# whatever category happened to hold the most skill signal (e.g.
-# "General Technical"). This keyword layer catches the common phrasings
-# before falling back to that behavior.
+# Wording -> role. A typed target ("full stack developer", "back-end engineer")
+# rarely equals a ROLE_ARCHETYPES key, so these phrases are matched before
+# falling back to the dominant category.
 ROLE_KEYWORDS: dict[str, str] = {
     "full stack": "Full Stack Engineer",
     "full-stack": "Full Stack Engineer",

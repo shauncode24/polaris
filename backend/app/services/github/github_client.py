@@ -23,12 +23,8 @@ def _auth_headers(token: str) -> dict:
 
 
 MAX_REPO_PAGES = 20  # 2,000 owned repos — generous ceiling. Every other
-                      # paginated call in this file caps its pages
-                      # (fetch_commit_count_last_30d at 5, fetch_user_commit_
-                      # count_capped at 3); this was the one unbounded loop,
-                      # and each page fans out into ~12 concurrent per-repo
-                      # calls downstream, so an unusually large account could
-                      # make a sync run away with no circuit breaker.
+                      # Capped like every paginated call here: each page leads to about 12 calls per
+                      # repo, so a very large account could otherwise make a sync run away.
 
 
 async def fetch_repos(client: httpx.AsyncClient, username: str, token: str) -> list[dict]:
@@ -301,12 +297,7 @@ TEST_FILE_PATTERN = re.compile(
 )
 
 def detect_test_signal(tree_paths: list[str]) -> bool:
-    """Pure function, no network call — operates on a file-tree path list
-    already fetched once via fetch_repo_tree(). Previously this issued its
-    OWN recursive tree fetch every sync, independent of (and duplicating)
-    the tree fetch the architecture pass does on a cache miss — up to two
-    identical recursive tree calls per eligible repo per sync. The tree is
-    now fetched exactly once per repo (see github_sync.py) and reused for
-    both signals.
+    """Pure function with no network call: it works on the file tree already fetched
+    once per repo by fetch_repo_tree() (see github_sync.py).
     """
     return any(TEST_FILE_PATTERN.search(path) for path in tree_paths)

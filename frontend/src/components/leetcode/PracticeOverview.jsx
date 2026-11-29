@@ -1,6 +1,4 @@
-// frontend/src/components/leetcode/PracticeOverview.jsx
-// Merges Practice Heatmap + Contest Performance + Difficulty Distribution
-// into one compact card (Review §"What Should Be Merged").
+// Practice heatmap, contest performance and difficulty in one compact card.
 import './PracticeOverview.css'
 
 function buildIntensityGrid(activeDaysLast30) {

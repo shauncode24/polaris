@@ -29,12 +29,9 @@ function confidenceTone(pct) {
   return 'weak'
 }
 
-// Redesigned per the "executive summary, not another dashboard" review:
-// replaces the old "Triggered by X" line with a relative-time stamp,
-// adds an "Identity confidence" badge derived from the already-computed
-// evidence_coverage.completeness_score, and a compact source checklist
-// built from source_freshness — all data that was already being
-// returned by /identity, just never surfaced here before.
+// An executive summary: when it was updated, an identity confidence badge
+// (evidence_coverage.completeness_score) and a source checklist
+// (source_freshness).
 function IdentityHero({
   narrative,
   generatedAt,

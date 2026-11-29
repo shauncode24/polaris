@@ -41,10 +41,8 @@ def _require_complete(payload: dict) -> dict:
 
 
 async def extract_job_and_company(raw_text: str) -> ExtractedJobAndCompany:
-    """ONE LLM call producing both role-level and company-level
-    extraction (design doc revision, "One Input, One LLM Call") — the
-    backend splits this into two independent profiles immediately after
-    parsing; see job_intelligence/builder.py.
+    """One model call for both the role and the company; builder.py splits the reply
+    into two profiles.
 
     A cut-off or unreadable reply is asked for once more (see core/llm.py).
     """

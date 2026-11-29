@@ -1,22 +1,16 @@
-"""Deterministic repo-to-project linkage. Name-only matching (the
-original approach) silently drops GitHub-verified signal whenever a
-resume project's name doesn't equal the repo name exactly (e.g. "Cortex
-Route" vs "cortex-route-gateway"). This module fixes that by trying, in
-order:
+"""Matches repositories to projects. A name match alone would drop GitHub data
+whenever names differ ("Cortex Route" and "cortex-route-gateway"), so it tries,
+in order:
 
-1. Exact repo_url-derived name match
-2. Normalized-slug exact name match
-3. Fuzzy substring slug match, either direction
+1. the name from the exact repo_url
+2. an exact normalized name
+3. a partial name match, either way round
 
-Every match is still 100% deterministic — no LLM, no embeddings. Same
-"cheap and explainable" philosophy as skill_categories.py and
-github_taxonomy.py elsewhere in this codebase.
+All deterministic, with no model or embeddings.
 
-_slugify() delegates to linking.normalize_name() so that the auto-display
-flow (build_repo_lookup) and the confirm-a-link flow (suggest_repo_links in
-linking.py) are guaranteed to use identical normalization — including
-"Project N:" prefix stripping and parenthetical removal. A mismatch here
-was the root cause of the two flows disagreeing on the same project name.
+_slugify() uses linking.normalize_name(), so the automatic display
+(build_repo_lookup) and the confirm-a-link flow (linking.suggest_repo_links)
+normalize names identically, including "Project N:" prefixes and parentheses.
 """
 
 from app.services.projects.linking import normalize_name as _slugify

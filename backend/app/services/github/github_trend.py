@@ -1,12 +1,6 @@
-"""Single definition of 'improving vs declining' trend comparison —
-Engineering Identity fix #7. Before this existed, the Improving/Declining
-labels were computed inline inside github_insights.py's
-build_github_insights() (for documentation_trend / testing_trend, stored
-on the sync snapshot). weekly_brief.py already, correctly, only ever
-READS that stored trend rather than recomputing it — this module is what
-makes that the structurally enforced path, rather than a coincidence
-that could silently break the first time a future consumer needs a
-trend and reaches for its own comparison instead of this function.
+"""The one definition of "improving" and "declining". github_insights.py uses it
+for the trends saved on a sync snapshot, and weekly_brief.py reads those
+saved values. Anything else that needs a trend should call this too.
 """
 from typing import Literal
 

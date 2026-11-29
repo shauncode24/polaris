@@ -1,21 +1,10 @@
 # backend/app/services/skill_gap/category_breakdown.py
-"""compute_category_breakdown / compute_overall_match — moved from
-jobs/skill_categories.py per design doc §5.5. These are genuinely
-comparison logic (they consume have/partial/missing against a role's
-canonical skills), so they belong to the Comparison Engine — but now
-import the shared taxonomy (CATEGORY_MAP, curriculum rank) instead of
-owning it.
+"""compute_category_breakdown and compute_overall_match: comparison logic over
+have, partial and missing against a role's skills, using the shared taxonomy
+(CATEGORY_MAP, curriculum rank).
 
-compute_peer_benchmarks() was removed (Skill Gap Analyzer implementation
-plan, Step 5): it was fully implemented but never wired into
-SkillGapAnalysisResponse or called from api/jobs.py, and nothing in the
-design-doc comments visible in this codebase specifies it as a required
-Skill Gap Analyzer output. Per the plan's own default, dead deterministic
-code is removed rather than left reachable-but-unused.
-
-projected_percentage and opportunity_narrative removed (Skill Gap scoping
-refactor): those implied career-planning promises ("close these gaps and
-you'll reach X%") that belong in the Career Planner module, not here.
+Nothing here projects what closing the gaps would achieve: that belongs to the
+career planner.
 """
 from app.services.taxonomy.skill_taxonomy import CATEGORY_MAP, DEFAULT_CATEGORY, get_curriculum_rank  # noqa: F401 (get_curriculum_rank kept for taxonomy import consistency)
 

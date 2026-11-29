@@ -1,25 +1,18 @@
 # backend/app/services/interview/competency_tagging.py
-"""Competency tagging for Project/Experience evidence — Interview Agent
-implementation plan §C/§D. Tags each piece of resume evidence with which
-interview competencies it demonstrates (leadership, teamwork, ownership,
-...), so retrieval (context_builder.py) can RANK evidence by relevance
-to the ACTUAL question being asked instead of handing the LLM the
-entire profile every time, undifferentiated, on every call.
+"""Competency tags for projects and experience: which interview competencies
+(leadership, teamwork, ownership, ...) each one demonstrates, so that
+context_builder.py can rank evidence by the question asked.
 
-Two tiers, cheapest first — same philosophy as
-resume/skill_classifier.py's CANONICAL_SKILLS / SkillAlias split:
+Two tiers, cheapest first, like resume/skill_classifier.py:
 
-  1. Deterministic keyword match over the item's own bullet/description
-     text (COMPETENCY_KEYWORDS below). Free, instant, covers a large
-     share of real, story-shaped bullets.
-  2. Only for items where tier 1 finds NOTHING and the text is
-     non-empty: one batched LLM call, cached forever in
-     CompetencyTagAlias by a hash of the input text, so the same bullet
-     — any user, any project — is never re-classified twice.
+  1. Keyword match over the item's own text (COMPETENCY_KEYWORDS below).
+     Free and instant, and covers many story-like bullets.
+  2. Only where tier 1 finds nothing in a non-empty text: one batched model
+     call, cached by a hash of the text in CompetencyTagAlias, so the same
+     bullet is never classified twice.
 
-Tagging never invents evidence — it only labels which REAL text a piece
-of evidence already contains. A tag is descriptive, not a score;
-context_builder.py is what turns tags into a ranking.
+A tag only labels what the text already says. It is not a score:
+context_builder.py turns tags into a ranking.
 """
 from datetime import datetime, timezone
 import hashlib
@@ -107,12 +100,8 @@ async def tag_or_backfill_items(db: AsyncSession, items: list[dict]) -> dict[str
     Returns key -> sorted competency tags. A key whose text couldn't be
     classified (the model failed or skipped it) is left out.
 
-    "existing_tags" being non-None means the caller already has a
-    persisted value (Project.competency_tags / Experience.competency_tags
-    is not NULL) — that value is trusted as-is and never re-derived,
-    even if it's an empty list (an empty list is a real, previously-
-    computed answer: "this text genuinely evidences no competency",
-    not "not tagged yet").
+    A non-None "existing_tags" is a saved value, trusted as it is, even when
+    empty: an empty list means "shows no competency", not "not tagged yet".
     """
     results: dict[str, list[str]] = {}
     tier1_misses: dict[str, str] = {}

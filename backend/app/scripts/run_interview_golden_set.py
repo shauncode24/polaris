@@ -1,13 +1,11 @@
 # backend/app/scripts/run_interview_golden_set.py
-"""Hand-run entry point for the Interview Agent golden-set smoke test
-(implementation plan §Q, minimal version). Usage:
+"""Hand-run smoke test of the interview agent on its golden set. Usage:
 
     python -m app.scripts.run_interview_golden_set --email someone@example.com
 
-Prints a JSON summary to stdout. This talks to a real database and
-makes real LLM calls — run it against a dev/staging environment with a
-real, populated user, not production data you don't want touched by an
-extra read-mostly diagnostic pass.
+Prints a JSON summary to stdout. It uses a real database and makes real model
+calls: run it against a development environment with a populated user, not
+production data.
 """
 import argparse
 import asyncio

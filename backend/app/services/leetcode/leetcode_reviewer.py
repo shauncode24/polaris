@@ -37,12 +37,9 @@ def _flag_ungrounded_company_mentions(text: str) -> list[str]:
 
 
 def _fallback_report(knowledge: dict) -> LeetcodePortfolioReviewLLMOutput:
-    """Deterministic, template-built fallback for when the LLM call
-    fails or times out. Previously this only reflected blind spots,
-    discarding the quadrant/company-readiness/resume-claims/plan-adherence
-    signal the primary path has already assembled — every real fact used
-    below was already computed deterministically before the LLM was even
-    called, so a degraded response should still be able to cite it.
+    """Template fallback for when the model call fails. It still cites the quadrant,
+    company readiness, resume claims and plan adherence, all computed before the
+    call.
     """
     blind_spots = knowledge.get("blind_spots", {})
     missing_fundamentals = blind_spots.get("missing_fundamentals", [])

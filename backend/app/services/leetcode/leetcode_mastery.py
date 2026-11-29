@@ -1,18 +1,13 @@
 # backend/app/services/leetcode/leetcode_mastery.py
-"""Deterministic mastery thresholds. Centralized here so every consumer
-(dsa_profile, interview_readiness, topic_mastery) uses one vocabulary
-instead of each re-inventing its own cutoffs.
+"""Mastery thresholds, in one place so that every reader (dsa_profile,
+interview_readiness, topic_mastery) means the same by a label.
 
-As of the difficulty-weighting change, these thresholds are evaluated
-against a difficulty-weighted score (leetcode_taxonomy.weighted_topic_totals),
-not the raw solved-problem count — a topic with heavier advanced-tier
-solving reaches a mastery label sooner than the same raw count made up
-entirely of fundamental-tier solves. The functions below don't care
-whether the number they receive is weighted or raw; that decision is
-made once, by the caller (leetcode_insights.build_topic_mastery).
+They are applied to a difficulty-weighted score
+(leetcode_taxonomy.weighted_topic_totals), so harder solves reach a label
+sooner. The functions here accept either number; the caller
+(leetcode_insights.build_topic_mastery) chooses.
 
-Tune these over time as you gather more real snapshot history — per
-the design doc's own guidance in §4.3 for confidence scoring.
+Tune them as real history accumulates.
 """
 
 MASTERY_THRESHOLDS: list[tuple[float, str]] = [
@@ -23,11 +18,9 @@ MASTERY_THRESHOLDS: list[tuple[float, str]] = [
 ]
 MASTERY_MAX_LABEL = "Extensive Practice"
 MASTERY_ORDER = ["Not Practiced", "Introduced", "Some Practice", "Consistent Practice", "Extensive Practice"]
-# Canonical 0-1 mastery-to-score base. Every cross-module consumer that
-# needs to turn a mastery LABEL into a number should derive from THIS,
-# not define its own literal dict — that's what let engineering_quadrant.py
-# and company_readiness.py drift into two independently-hand-tuned tables
-# with no visible link between them (audit finding, module review).
+# The 0-1 score for each mastery label. Anything turning a label into a number
+# derives from this, so that engineering_quadrant.py and company_readiness.py
+# stay consistent.
 MASTERY_SCORE_BASE: dict[str, float] = {
     "Not Practiced": 0.0,
     "Introduced": 0.25,

@@ -1,36 +1,22 @@
 # backend/tests/interview/test_grounding_gate.py
-"""CI grounding-gate for the Interview Response Agent — implementation plan §Q Phase 3.
+"""Grounding gate for the interview agent.
 
-Every test here is DETERMINISTIC: no database, no LLM, no network calls.
-This means the suite runs fast in CI with zero external dependencies, and
-a failure is unambiguous (it is always a code regression, never a flaky
-network timeout).
+Every test here is deterministic: no database, model or network, so a failure
+is always a code change.
 
-What this covers and why it is the GATE:
-  - _scan_prose_for_placeholder_entities — the function that catches
-    fabricated project/company names in answer prose. 100% catch-rate on
-    known fakes is the pipeline's core reliability promise (implementation
-    plan §H). If this regresses, users see hallucinated names.
-  - validate_plan / validate_answer — the two grounding passes. These are
-    integration points: they call the helpers above. Testing them end-to-end
-    with synthetic plan/answer objects verifies that response_generation.py's
-    loop actually gates on the right condition.
-  - tag_text_deterministic — tier-1 competency tagging. No I/O, pure keyword.
-    If a keyword is accidentally removed from COMPETENCY_KEYWORDS, story
-    retrieval silently downgrades relevant evidence. CI catches that.
-  - GOLDEN_QUESTIONS coverage — every question in the golden set must have an
-    expected_blueprint entry, and that entry must be a real blueprint key.
-    Verifies the golden set itself stays well-formed as blueprints evolve.
+Covered:
+  - _scan_prose_for_placeholder_entities, which catches made-up project and
+    company names in prose. If it regresses, users see invented names.
+  - validate_plan and validate_answer, end to end with made-up plans and
+    answers, so that response_generation.py gates on the right condition.
+  - tag_text_deterministic: losing a keyword silently demotes real evidence.
+  - GOLDEN_QUESTIONS: every entry names a real blueprint.
 
-What is NOT tested here and why:
-  - The LLM calls (classify_blueprint, generate_answer_plan,
-    generate_prose_from_plan) — these require a live model endpoint and are
-    covered by the hand-run eval_harness.py golden-set smoke test instead.
-  - The database queries in context_builder.py — covered by DB integration
-    tests following the test_curation.py pattern.
-  - Rubric-axis scoring (the subjective quality axes) — these are LLM-judged
-    and tracked as trend via the eval_harness, never a CI hard gate per the
-    implementation plan's deliberate design choice.
+Not covered here:
+  - model calls (classify_blueprint, generate_answer_plan,
+    generate_prose_from_plan): see the hand-run eval_harness.py
+  - context_builder.py's queries: database tests
+  - quality scoring, which a model judges and which is never a hard gate
 """
 
 import pytest
@@ -477,8 +463,7 @@ class TestBlueprintsIntegrity:
             )
 
     def test_ownership_and_internship_blueprints_exist(self) -> None:
-        """These two were the explicit Phase-0 B gap — their absence caused
-        real questions to silently fall back to behavioral_default."""
+        """Without these two, real questions fall back to behavioral_default."""
         assert "ownership" in BLUEPRINTS, (
             "Blueprint 'ownership' is missing — ownership questions get generic treatment."
         )

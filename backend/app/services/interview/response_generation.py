@@ -1,21 +1,10 @@
 # backend/app/services/interview/response_generation.py
-"""Phase 1 pipeline (implementation plan §F/§G/§H/§I/§N/§R/§S) plus
-this pass's §A addition:
+"""Writes interview answers: classify the question, plan, check the plan, write
+prose.
 
-  §A — classify_blueprint() now also captures the classifier's own
-       confidence and the competency tags it believes the question
-       tests, logs both, and tracks a running fallback-rate metric
-       (how often classification silently defaulted to
-       "behavioral_default" because the call itself failed, as opposed
-       to genuinely picking that key as the best fit). This was
-       previously invisible — a rising fallback rate meant more and
-       more real questions getting generic handling with no signal
-       anywhere that it was happening.
-
-classify_blueprint() itself still returns a plain blueprint_key string
-(everything downstream — context_builder's ranking, the plan prompt's
-blueprint_library lookup — only ever needed the key), so this is
-additive, not a breaking signature change.
+classify_blueprint() returns the blueprint key. It also logs the classifier's
+confidence and competency tags, and counts how often it fell back to
+"behavioral_default" because the call failed, as opposed to choosing it.
 """
 import hashlib
 import logging
@@ -83,13 +72,8 @@ class InterviewGenerationError(Exception):
     """
 
 
-# §A — process-lifetime classification metrics. Deliberately a plain
-# in-memory counter, not a real metrics backend (none exists in this
-# codebase) — good enough to answer "is the fallback rate creeping up"
-# from logs/an ad-hoc inspection without adding new infrastructure.
-# Resets on process restart, which is an acceptable limitation for a
-# first cut; wiring this into a real metrics pipeline is a §R/ops
-# concern, not an interview-logic one.
+# Classification counts since the process started: enough to see from logs
+# whether the fallback rate is rising. They reset on restart.
 _classification_stats = {"total": 0, "fallback": 0}
 
 

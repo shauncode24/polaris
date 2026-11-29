@@ -1,31 +1,13 @@
-// frontend/src/contexts/PolarisIdentityContext.jsx
+// The current Engineering Identity, shared by the signed-in pages, so that they
+// fetch it once and a refresh on one page reaches the others.
 //
-// Shared identity context — Phase 3 consolidation.
+// PolarisIdentityProvider offers it through usePolarisIdentity().
 //
-// Before Phase 3, each page that needed identity data (IdentityPage,
-// DashboardPage, etc.) called getEngineeringIdentity() independently
-// on mount. This meant:
-//   - Multiple concurrent fetches for the same data when multiple
-//     components mounted simultaneously.
-//   - No shared invalidation: refreshing identity on one page left
-//     other pages stale until their own next mount.
-//   - No single place to reason about "does the identity exist yet?"
-//
-// PolarisIdentityProvider wraps the authenticated part of the app and
-// makes the current identity available to any component via the
-// usePolarisIdentity() hook.
-//
-// Key design decisions:
-//   - Fetches on mount when token is available; re-fetches when token
-//     changes (login/logout transitions).
-//   - Exposes a refresh() function so a POST /identity/refresh call on
-//     IdentityPage can push the updated identity to all consumers
-//     without a page reload.
-//   - Does NOT auto-poll — identity changes only on deliberate user
-//     actions (resume upload, sync, manual refresh). On-demand fetch is
-//     the right model here.
-//   - Clears identity immediately on logout (user change to null) so
-//     no stale data bleeds across sessions.
+//   - Fetches when a token is available, and again when it changes (sign-in and
+//     sign-out).
+//   - refresh() rebuilds it (POST /identity/refresh) and updates every reader.
+//   - Doesn't poll: the identity changes only on the user's own actions.
+//   - Cleared at sign-out, so nothing carries into another session.
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useAuth } from './AuthContext'

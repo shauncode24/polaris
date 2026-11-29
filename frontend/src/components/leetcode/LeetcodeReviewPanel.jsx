@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import './LeetcodeReviewPanel.css'
 
-// Recruiter Perspective is merged in here as a compact "Recruiter take"
-// (Review §"Recruiter Perspective" — one AI-generated insight section
-// is enough; it was just another narrative summary of the same data).
+// Includes a short "Recruiter take": one AI insight section is enough.
 function buildRecruiterTake({ totalSolved, topicMastery, blindSpots }) {
   const strong = (topicMastery || [])
     .filter((t) => t.mastery === 'Consistent Practice' || t.mastery === 'Extensive Practice')

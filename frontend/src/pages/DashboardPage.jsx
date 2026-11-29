@@ -26,11 +26,8 @@ function DashboardPage() {
 
   const [jobAnalyses, setJobAnalyses] = useState([])
   const [jobsLoading, setJobsLoading] = useState(true)
-  // Phase 1 fix (no silent .catch(() => {})): a failed fetch previously
-  // vanished with no trace — jobsLoading just flipped to false and the
-  // UI silently rendered "No jobs analyzed yet", indistinguishable from
-  // a user who genuinely has none. Now a real fetch failure is logged
-  // and surfaced as its own honest state.
+  // A failed fetch is logged and shown as such: "no jobs yet" would look the same
+  // as for a user who has none.
   const [jobsError, setJobsError] = useState(false)
 
   useEffect(() => {

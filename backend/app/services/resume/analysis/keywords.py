@@ -1,7 +1,5 @@
-"""Module 6 — Keyword Analyzer. Deterministic; zero LLM calls.
-DEFAULT_SW_KEYWORDS now sources from shared_signals.TECH_KEYWORD_POOL so
-this module and ats_scorer_v2.py can never disagree about which technical
-terms exist in the vocabulary.
+"""Module 6: keywords. Deterministic; the default vocabulary is
+shared_signals.TECH_KEYWORD_POOL, as for the ATS scorer.
 """
 import re
 
@@ -9,7 +7,7 @@ from app.schemas.job_intelligence.job_intelligence import JobIntelligenceProfile
 from app.services.job_intelligence.requirements import requirements_from_profile
 from app.services.resume.analysis.shared_signals import TECH_KEYWORD_POOL
 
-DEFAULT_SW_KEYWORDS = TECH_KEYWORD_POOL  # kept as a name for backward compat
+DEFAULT_SW_KEYWORDS = TECH_KEYWORD_POOL
 
 
 def _normalize(text: str) -> str:

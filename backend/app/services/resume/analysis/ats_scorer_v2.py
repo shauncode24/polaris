@@ -84,7 +84,7 @@ def analyze_ats_v2(
 
     completeness_score = sec_check + qty_check
 
-    # 3. Content Quality (25%) — now uses shared_signals for metric/verb detection
+    # 3. Content Quality (25%): metrics and verbs from shared_signals
     action_verb_count = 0
     quantified_count = 0
     tech_mention_count = 0

@@ -18,12 +18,8 @@ function toneFor(rating) {
   return 'weak'
 }
 
-// Redesigned from always-open progress bars + paragraphs into compact,
-// tappable cards — rationale is now expand-on-demand per card, which
-// was the single biggest length contributor in the old layout.
-// Architecture maturity (previously its own separate section elsewhere
-// on the page) is folded in here as one line, since it's really a
-// footnote to role fit, not its own module.
+// Compact cards whose rationale opens on demand, with architecture maturity as
+// one line: it is a footnote to role fit.
 function RoleFitBars({ roleFit = [], architectureMaturity }) {
   const [expanded, setExpanded] = useState(null)
 

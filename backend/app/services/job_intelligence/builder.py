@@ -1,19 +1,11 @@
 # backend/app/services/job_intelligence/builder.py
-"""Stages 9-11 — assembles and persists the complete JobIntelligenceProfile
-+ CompanyIntelligenceProfile from ONE extraction call.
+"""Builds and saves a job's JobIntelligenceProfile and CompanyIntelligenceProfile
+from one extraction call.
 
-Extraction-quality heuristic additions (review findings #3/#12):
-extraction_quality now also penalizes two specific silent-drop patterns
-the review caught on a real JD — an "added advantage" / "nice to have"
-phrase present in the text with nothing landing in nice_to_have, and an
-experience/internship phrase present in the text with no structured
-experience requirement extracted. These are keyword heuristics, not
-proof the LLM got the *content* right — they only catch "a real textual
-signal existed and nothing came out the other end matching it." See
-normalization.py's module docstring for the deeper, more common cause
-of missing required_skills entries (the resume-oriented classifier
-silently dropping process/practice requirements), which this quality
-score does not separately detect.
+extraction_quality is lowered when the text has a phrase such as "nice to
+have" or an internship requirement and nothing came out for it. These keyword
+checks only catch a signal with no matching output, not wrong content, and not
+required skills dropped during normalization.
 """
 import hashlib
 import logging
@@ -39,9 +31,8 @@ __all__ = ["build_job_intelligence", "get_job_intelligence", "JobIntelligenceExt
 
 _ENTRY_LEVEL_TITLE_WORDS = ["trainee", "intern", "graduate trainee", "entry level", "entry-level"]
 
-# Review findings #3/#12 — real textual signals that, if present with no
-# matching structured output, mean extraction most likely silently
-# dropped something rather than the JD genuinely having nothing to say.
+# Phrases which, when present with no matching output, most likely mean the
+# extraction dropped something.
 _NICE_TO_HAVE_PHRASES = [
     "added advantage", "nice to have", "nice-to-have", "is a plus",
     "a plus", "bonus", "preferred", "good to have", "even better if", "helpful experience",
@@ -58,11 +49,9 @@ def _source_text_hash(raw_text: str) -> str:
 def _detect_seniority_contradiction(
     seniority: SeniorityLevel, role_title: str | None, designation: str | None
 ) -> str | None:
-    """Surfaced in extraction_quality as a confidence penalty (audit
-    point #17). Note: seniority.py's apply_designation_override already
-    prevents this contradiction from reaching the final seniority_signal
-    at all — this check is pure defense-in-depth, so it still fires (and
-    still gets reported) if that override logic is ever changed.
+    """A contradiction here lowers extraction_quality. seniority.py's
+    apply_designation_override should already prevent it, so this is a second line
+    of defence that reports it if that ever changes.
     """
     text_fields = " ".join(filter(None, [role_title, designation])).lower()
     if seniority.level in ("senior", "staff") and any(w in text_fields for w in _ENTRY_LEVEL_TITLE_WORDS):
@@ -210,9 +199,8 @@ async def build_job_intelligence(
     resolved_role = role or job_extraction.role or job_extraction.role_identity.title
     resolved_company = company or job_extraction.company
 
-    # Designation is passed in explicitly now — this is what lets
-    # apply_designation_override catch "Engineering Trainee" even if the
-    # years-regex or LLM-assist path gets it wrong upstream.
+    # The designation is passed in so that apply_designation_override can catch
+    # "Engineering Trainee" even if the years pattern or the model got it wrong.
     seniority = await detect_seniority_with_fallback(
         raw_text, resolved_role, designation=job_extraction.role_identity.designation,
     )

@@ -18,11 +18,11 @@ class ProjectCard(BaseModel):
     updated_at: datetime | None = None
     repo_url: str | None = None
     has_repo: bool = False
-    matched_repo_name: str | None = None          # NEW — real repo linkage result
-    claim_risk: str | None = None                  # NEW — "high" | "medium" | "undersold" | None
-    abandonment_status: str | None = None           # NEW — "resume_it" | "retire_it" | None
-    collaboration_mode: str | None = None            # NEW — "solo" | "mixed" | "collaborative"
-    commit_hygiene_score: float | None = None         # NEW
+    matched_repo_name: str | None = None          # the linked repository
+    claim_risk: str | None = None                  # "high" | "medium" | "undersold" | None
+    abandonment_status: str | None = None           # "resume_it" | "retire_it" | None
+    collaboration_mode: str | None = None            # "solo" | "mixed" | "collaborative"
+    commit_hygiene_score: float | None = None
 
 
 class ProjectsStats(BaseModel):
@@ -33,7 +33,7 @@ class ProjectsStats(BaseModel):
     github_coverage_pct: float = 0.0
     capabilities: int = 0
     connected_repositories: int = 0
-    claim_risk_count: int = 0  # NEW
+    claim_risk_count: int = 0
 
 
 class ProjectsOverviewResponse(BaseModel):
@@ -55,7 +55,7 @@ class ProjectComparison(BaseModel):
 
 class RecommendationItem(BaseModel):
     text: str
-    impact: int = 0  # NEW — real score-point impact, not just an ordering hint
+    impact: int = 0  # points of score, not just an ordering hint
 
 
 class MilestoneItem(BaseModel):

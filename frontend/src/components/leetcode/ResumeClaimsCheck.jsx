@@ -1,6 +1,4 @@
-// frontend/src/components/leetcode/ResumeClaimsCheck.jsx
-// Redesigned as a compact "Resume Impact" card (Review §"What Should Be
-// Merged") — a one-line verdict plus flagged items, not a full section.
+// A compact "Resume Impact" card: a one-line verdict and the flagged items.
 import './ResumeClaimsCheck.css'
 
 function ResumeClaimsCheck({ resumeClaims }) {

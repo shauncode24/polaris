@@ -2,9 +2,7 @@
 import CollapsibleSection from '../common/CollapsibleSection'
 import './GoalsMatchesPanel.css'
 
-// Surfaces facts.active_goals and facts.recent_job_matches — both
-// gathered by identity_builder.py but previously never shown anywhere
-// on the Identity page.
+// Shows facts.active_goals and facts.recent_job_matches.
 function GoalsMatchesPanel({ goals = [], jobMatches = [] }) {
   if (goals.length === 0 && jobMatches.length === 0) return null
 

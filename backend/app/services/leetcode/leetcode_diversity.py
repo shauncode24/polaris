@@ -1,7 +1,6 @@
-"""Practice-diversity / anti-grind signal — deterministic, computed from
-real tag-count deltas already available at sync time. Answers a question
-consistency scoring alone can't: is practice spreading across topics, or
-repeating the same comfortable ones? See LeetCode Module Review §2/§3D.
+"""Practice diversity, from per-tag count changes known at sync time. It answers
+what consistency can't: is practice spreading across topics, or repeating the
+familiar ones?
 """
 
 REPEAT_SHARE_HIGH = 0.7

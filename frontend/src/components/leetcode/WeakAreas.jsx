@@ -1,6 +1,4 @@
-// frontend/src/components/leetcode/WeakAreas.jsx
-// Redesigned as a compact quick-action panel (Review §"Weak Areas") —
-// status + Practice link only, no repeated explanatory paragraphs.
+// A compact action panel: status and a practice link.
 import './WeakAreas.css'
 
 function slugFor(topic) {

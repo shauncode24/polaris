@@ -26,11 +26,9 @@ const EXPERIENCE_TYPE_LABELS = {
   not_specified: '',
 }
 
-// Lightweight client-side bucketing for "Interview preparation signals" so
-// it reads as an interpretation rather than a re-listing of requirements
-// (spec §21). Backend gives us a flat inferred[] list with no category
-// per-item, so this is a heuristic grouping only — nothing authoritative
-// is derived here, it's purely a presentation aid.
+// Groups the "interview preparation signals" so they read as guidance rather
+// than a second list of requirements. The server sends a flat list, so this is a
+// presentation heuristic and nothing is derived from it.
 const FOUNDATION_KEYWORDS = ['git', 'sdlc', 'database', 'data structure', 'algorithm', 'dsa', 'testing', 'debug', 'query', 'version control']
 const DESIGN_KEYWORDS = ['design pattern', 'scalab', 'performance', 'architecture', 'system design', 'modular', 'trade-off', 'leadership', 'non-functional', 'reliab']
 

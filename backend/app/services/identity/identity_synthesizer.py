@@ -23,28 +23,16 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------
 # LLM payload slimming
 #
-# IdentityFacts (the full object, with real per-source labels — project
-# names, repo names, experience labels) remains the single source of
-# truth: it's what gets persisted, returned from the API, and read by
-# the fallback narrative builder below. The functions in this section
-# build a SEPARATE, reduced projection of that object used ONLY for the
-# JSON actually sent to the synthesis LLM call.
+# The full IdentityFacts, with project, repo and experience names, is what is
+# saved, returned by the API and read by the fallback narrative. These functions
+# build a smaller copy for the synthesis call only.
 #
-# The redundancy this removes: `top_skills[].sources` and
-# `coverage_gaps.*.repos`/`.certs` were repeating the same project/repo
-# names dozens of times across a profile with many synced repos (e.g.
-# "javascript" evidenced in 22 repos, then the same 21 repo names again
-# under coverage_gaps, then again under a different skill's sources).
-# The prompt never cites these names — it reasons over `confidence` and
-# `corroboration_count`, which are kept untouched. `role_fit_evidence_hash`
-# is dropped entirely; it's cache-key plumbing for identity_builder.py,
-# never referenced by the prompt. `technology_depth_highlights[].breakdown`
-# is dropped too — the prompt only ever cites `score`/`label`.
-#
-# This is what fixed the 413 (Request Entity Too Large) from Groq: the
-# token *estimate* looked fine (~4k), but the raw serialized JSON bytes —
-# inflated by repeated evidence strings — were what actually tripped the
-# request-size ceiling.
+# `top_skills[].sources` and `coverage_gaps.*.repos` and `.certs` repeat the same
+# names many times over for a profile with many repos. The prompt never cites
+# them (it reasons over `confidence` and `corroboration_count`), and the repeated
+# text can exceed the provider's request size limit (HTTP 413) even when the
+# token count looks modest. `role_fit_evidence_hash` is only a cache key, and
+# `technology_depth_highlights[].breakdown` isn't cited, so both are dropped too.
 # ---------------------------------------------------------------------
 
 def _summarize_sources(sources: list[str]) -> dict:
@@ -271,11 +259,9 @@ def _row_to_report(row: EngineeringIdentity) -> EngineeringIdentityReport:
 async def generate_engineering_identity(
     db: AsyncSession, user_id, source_event: str = "manual_refresh"
 ) -> EngineeringIdentityReport:
-    """`source_event` — freshness fix: records WHY this snapshot exists,
-    same pattern LeetcodeEngineeringSnapshot already uses. Callers that
-    trigger this automatically after a real sync/upload event (see
-    identity_refresh.py) pass the real event name; an explicit
-    POST /identity/refresh keeps the "manual_refresh" default.
+    """`source_event` records why this snapshot exists. Automatic refreshes
+    (identity_refresh.py) pass the event's name; POST /identity/refresh keeps the
+    default, "manual_refresh".
     """
     # The snapshot is dated by when its facts were read: a change made after
     # this isn't in it.
@@ -360,11 +346,9 @@ async def get_engineering_identity_history(
 async def invalidate_engineering_identity(
     db: AsyncSession, user_id, identity_id, reason: str
 ) -> EngineeringIdentityReport | None:
-    """Flags one specific past row as known-bad — audit finding #3. Does
-    NOT delete or rewrite the row (append-only history stays intact for
-    Weekly Brief's diffing), and does NOT trigger a new generation —
-    callers that also want a fresh, corrected snapshot should follow
-    this with their own POST /identity/refresh.
+    """Flags one saved snapshot as wrong. The row is not deleted or rewritten
+    (Weekly Brief compares them) and nothing new is generated: follow with
+    POST /identity/refresh for a corrected one.
     """
     result = await db.execute(
         select(EngineeringIdentity)

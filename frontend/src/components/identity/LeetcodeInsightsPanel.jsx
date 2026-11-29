@@ -2,11 +2,8 @@
 import CollapsibleSection from '../common/CollapsibleSection'
 import './LeetcodeInsightsPanel.css'
 
-// Surfaces facts.engineering_quadrant, facts.company_readiness, and
-// facts.leetcode_topic_mastery — three fully-computed backend objects
-// that previously had no representation anywhere in the Identity UI
-// (the LeetCode page shows some of this independently, but the
-// Identity module's own reconciled copy of these facts was invisible).
+// Shows facts.engineering_quadrant, facts.company_readiness and
+// facts.leetcode_topic_mastery as the identity holds them.
 function LeetcodeInsightsPanel({ quadrant, companyReadiness = [], topicMastery = [] }) {
   const hasAny = quadrant || companyReadiness.length > 0 || topicMastery.length > 0
   if (!hasAny) return null

@@ -1,12 +1,9 @@
-"""Writes GitHub-derived SkillEvidence rows so verified, committed code
-counts toward skill confidence.
+"""Writes GitHub-derived SkillEvidence rows so that committed code counts toward
+skill confidence.
 
-Re-derived on every sync (existing rows deleted, then rebuilt).
-Non-contributed forks are excluded.
-
-FIX #3 (depth-weighted evidence) + cross-user evidence-leak fix: every
-GitHub-sourced SkillEvidence row is now both depth-weighted AND
-explicitly stamped with user_id at write time.
+Rebuilt on every sync (existing rows are deleted first). Forks without
+contributions are excluded. Each row is weighted by depth and carries its
+user_id.
 """
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession

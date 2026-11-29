@@ -22,13 +22,10 @@ class CoachingNote(BaseModel):
 class BlueprintClassification(BaseModel):
     blueprint_key: str
     reason: str = ""
-    # NEW (implementation plan §A) — a confidence read on the match
-    # itself, and the competency tags the classifier believes this
-    # question tests, independent of whatever competency hints the
-    # matched blueprint happens to carry in BLUEPRINT_COMPETENCY_HINTS.
-    # Never trusted blindly downstream — competency_tags is filtered to
-    # the same CANONICAL_COMPETENCIES vocabulary used everywhere else
-    # in the interview module (see competency_tagging.py) before use.
+    # How confident the classifier is in the match, and the competencies it thinks
+    # the question tests, independent of the matched blueprint's own hints. The
+    # tags are filtered to CANONICAL_COMPETENCIES (competency_tagging.py) before
+    # use.
     confidence: str = "medium"  # "low" | "medium" | "high"
     competency_tags: list[str] = []
 
@@ -68,10 +65,9 @@ class PlanSection(BaseModel):
 
 
 class AnswerPlan(BaseModel):
-    """The Phase 1 intermediate stage. The model reasons over the
-    ENTIRE real profile here, once, and commits to a set of real,
-    citable facts. Prose generation is only ever allowed to restyle
-    THIS object.
+    """The intermediate stage: the model reasons over the whole real profile here,
+    once, and commits to citable facts. Prose generation may only restyle this
+    object.
     """
     question_type: str = ""
     blueprint_used: str = ""
@@ -111,9 +107,8 @@ class InterviewLLMOutput(BaseModel):
     context_note: str = ""
     claims_needing_verification: list[str] = []
     grounding: GroundingReport = GroundingReport()
-    # Phase 3 §Q/§R — the prompt version hash that generated this
-    # output, set by generate_interview_response() using the stable
-    # 8-char prefix of the combined plan+prose prompt hashes.
+    # Which prompts generated this output: short hashes of the plan and prose
+    # prompts, set by generate_interview_response().
     prompt_version: str = ""
 
 
@@ -143,17 +138,13 @@ class InterviewResponseOutput(BaseModel):
     trace_id: str | None = None
     # The job whose context was used, whether the caller named it or not.
     job_intelligence_id: str | None = None
-    # NEW (implementation plan §M) — set when job_intelligence_id was
-    # not explicitly passed by the caller and the user's primary target
-    # (or an active Goal's job) was auto-attached instead, so the
-    # frontend can say so rather than the JD context silently appearing
-    # with no explanation. job_context_source is "primary" or "goal".
+    # Set when no job_intelligence_id was passed and the user's primary target (or
+    # an active goal's job) was attached instead, so the page can say so.
+    # job_context_source is "primary" or "goal".
     auto_attached_job_intelligence_id: str | None = None
     job_context_source: str | None = None
-    # Phase 3 §Q/§R — prompt version hash for observability + regression
-    # tracking. Format: "<8-char plan hash>/<8-char prose hash>" derived
-    # deterministically from the actual prompt content, so it updates
-    # automatically whenever a prompt changes.
+    # Prompt version, for tracing and regression checks: "<plan hash>/<prose
+    # hash>", derived from the prompts' text, so it changes whenever they do.
     prompt_version: str | None = None
 
 

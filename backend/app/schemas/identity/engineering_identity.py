@@ -36,18 +36,15 @@ class PortfolioNarrativeFacts(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Phase 3 — Polaris Identity: structured professional profile sub-schema
+# Polaris Identity: the structured professional profile
 #
-# These models capture the user's professional history as it existed at the
-# moment an EngineeringIdentity snapshot was generated. They are sourced
-# exclusively from the existing domain tables (Experience, Education, Project,
-# User, Goal) and deduplicated by the same normalize_name() rule every other
-# module already uses — they do NOT duplicate domain ownership, only
-# reconcile and snapshot it.
+# The user's professional history as it was when an EngineeringIdentity
+# snapshot was made, taken only from the domain tables (Experience, Education,
+# Project, User, Goal) and deduplicated by the same normalize_name() rule as
+# elsewhere. It owns none of that data; it reconciles and snapshots it.
 #
-# All fields are optional / defaulted so that existing serialised
-# facts_json blobs (which lack the "profile" key) deserialise cleanly
-# with profile=None — no migration required.
+# Every field is optional or defaulted, so a stored facts_json without a
+# "profile" key reads as profile=None.
 # ---------------------------------------------------------------------------
 
 class ProfileExperienceEntry(BaseModel):
@@ -100,24 +97,21 @@ class ProfileProjectEntry(BaseModel):
 
 
 class PolarisProfileFacts(BaseModel):
-    """The canonical structured professional profile — the Phase 3 addition
-    to IdentityFacts. Represents the user's professional identity as a
-    reconciled, deduplicated snapshot of existing domain facts at the time
-    of identity generation.
+    """The structured professional profile in IdentityFacts: a reconciled,
+    deduplicated snapshot of the domain data when the identity was generated. It
+    is not a copy of the domain tables; it answers "who is this engineer,
+    professionally?" at a glance:
 
-    This is NOT a copy of the domain tables. It is a cross-domain reconciled
-    view that answers "who is this engineer, professionally?" at a glance:
+      Domain data (Experience, Education, Project, User, Goal)
+           ↓
+      build_profile_facts(): dedupe, reconcile, snapshot
+           ↓
+      PolarisProfileFacts (inside IdentityFacts, saved in facts_json)
+           ↓
+      Readers (identity API, career planner, interview agent)
 
-      Domain Data (Experience/Education/Project/User/Goal)
-           ↓
-      build_profile_facts() — dedup, reconcile, snapshot
-           ↓
-      PolarisProfileFacts (inside IdentityFacts, persisted in facts_json)
-           ↓
-      Downstream consumers (Identity API, Career Planner, Interview Agent)
-
-    All fields default so pre-Phase-3 facts_json blobs deserialise cleanly
-    with profile=None (no Alembic migration required).
+    Every field has a default, so a stored facts_json without a profile reads as
+    profile=None.
     """
     experiences: list[ProfileExperienceEntry] = []
     education: list[ProfileEducationEntry] = []
@@ -157,37 +151,28 @@ class IdentityFacts(BaseModel):
     active_goals: list[dict] = []
     recent_job_matches: list[dict] = []
     claim_risk_details: list[dict] = []
-    # NEW (audit finding #1) — per-source {"as_of", "age_days",
-    # "is_stale", "connected"}, e.g. source_freshness["github"]. Lets a
-    # consumer (human or the synthesis LLM itself) see how current each
-    # blended-in piece of this object actually is, instead of every
-    # source being silently flattened into one implicit "now".
+    # Per source, {"as_of", "age_days", "is_stale", "connected"}, such as
+    # source_freshness["github"], so that a reader (a person or the synthesis
+    # model) can see how current each blended-in part is.
     source_freshness: dict = {}
-    # NEW (audit finding #2) — deterministic completeness rollup
-    # derived from source_freshness: how many sources are connected,
-    # stale, or missing, and a coarse completeness label. Distinguishes
-    # "this profile has no GitHub evidence because none exists yet"
-    # from "this profile is a considered, complete picture."
+    # Completeness derived from source_freshness: how many sources are connected,
+    # stale or missing, with a coarse label. It tells "no GitHub evidence because
+    # none is connected" from "a considered, complete picture".
     evidence_coverage: dict = {}
-    # NEW (Projects completeness fix) — portfolio-wide narrative signals from
-    # PortfolioNarrativeReview (testing pattern, collaboration pattern,
-    # specialization, biggest weakness). None when no narrative has been
-    # generated yet (user hasn't synced enough projects).
+    # Portfolio-wide signals from PortfolioNarrativeReview (testing and
+    # collaboration patterns, specialization, biggest weakness). None until a
+    # narrative has been generated, which needs enough synced projects.
     portfolio_narrative: PortfolioNarrativeFacts | None = None
-    # Phase 3 — Polaris Identity: canonical structured professional profile.
-    # None for existing snapshots that pre-date Phase 3 (no migration needed).
+    # The structured professional profile; None on snapshots stored without one.
     profile: PolarisProfileFacts | None = None
 
 
 class NarrativeClaim(BaseModel):
-    """A single narrative statement, tagged with whether it's a direct
-    citation of a real computed fact or the model's own interpretive
-    judgment — audit finding #4. "grounded_in" should point to the
-    specific IdentityFacts field/value being cited (e.g.
-    "top_skills: docker (confidence 0.81, corroboration_count=2)") when
-    kind == "fact"; it's optional prose context when kind ==
-    "interpretation" (e.g. "synthesized from technology_breadth +
-    engineering_quadrant").
+    """One narrative statement, marked as a citation of a computed fact or the
+    model's own judgment. "grounded_in" names the IdentityFacts field and value
+    cited (e.g. "top_skills: docker (confidence 0.81, corroboration_count=2)")
+    when kind == "fact", and is optional context when kind == "interpretation"
+    (e.g. "synthesized from technology_breadth + engineering_quadrant").
     """
     statement: str
     kind: str = "interpretation"  # "fact" | "interpretation"
@@ -201,10 +186,9 @@ class IdentityLLMOutput(BaseModel):
     biggest_gaps: list[NarrativeClaim] = []
     contradictions: list[str] = []
     recommended_focus: str = ""
-    # NEW (audit finding #1) — the model's own plain-language read of
-    # source_freshness/evidence_coverage, e.g. "Your GitHub picture is
-    # 21 days old, but your resume was updated 2 days ago — treat the
-    # GitHub-derived signals below as a slightly dated snapshot."
+    # The model's plain reading of source_freshness and evidence_coverage, e.g.
+    # "Your GitHub picture is 21 days old, but your resume was updated 2 days ago,
+    # so treat the GitHub signals below as slightly dated."
     freshness_note: str = ""
 
     @field_validator("strongest_signals", "biggest_gaps", mode="before")
@@ -226,17 +210,14 @@ class EngineeringIdentityReport(BaseModel):
     narrative: IdentityLLMOutput
     generated_at: datetime | None = None
     analysis_degraded: bool = False
-    # Freshness fix — which real event produced this snapshot: "resume
-    # upload", "resume analysis", "github sync", "leetcode sync",
-    # "leetcode manual submission", "job description analysis", "claim
-    # audit", "project link confirmed", "project link removed", or
-    # "manual_refresh" for an explicit POST /identity/refresh call.
+    # The event that produced this snapshot: "resume upload", "resume analysis",
+    # "github sync", "leetcode sync", "leetcode manual submission", "job
+    # description analysis", "claim audit", "project link confirmed", "project
+    # link removed", or "manual_refresh" for POST /identity/refresh.
     source_event: str = "manual_refresh"
-    # NEW (audit finding #3) — lightweight invalidation, not full
-    # versioning. A past row is never deleted or rewritten (append-only
-    # history stays intact for Weekly Brief's diffing), but it CAN be
-    # explicitly flagged as known-bad after the fact (e.g. a GitHub API
-    # hiccup fed a wrong scoring input into this snapshot's facts).
+    # A stored snapshot is never deleted or rewritten, since Weekly Brief compares
+    # them, but one can be flagged as wrong afterwards (e.g. a GitHub outage fed a
+    # bad score into its facts).
     is_invalidated: bool = False
     invalidated_reason: str | None = None
     invalidated_at: datetime | None = None

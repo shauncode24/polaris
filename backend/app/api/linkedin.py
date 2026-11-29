@@ -24,11 +24,9 @@ async def ingest_linkedin(
     payload: LinkedInIngestRequest,
     current_user: User = Depends(get_current_user),
 ):
-    """Ingests user-pasted LinkedIn profile text (never scraped — see
-    Phase 4 scope). Reconciles into the same Experience/Education/
-    SkillEvidence tables Resume ingestion writes to, so LinkedIn feeds
-    the canonical Polaris Identity as evidence rather than as a
-    parallel, competing identity source.
+    """Reads LinkedIn profile text the user pasted (nothing is scraped) into the
+    same experience, education and skill evidence records a resume upload
+    writes, so it counts as more evidence rather than a separate profile.
     """
     user_id = current_user.id
 

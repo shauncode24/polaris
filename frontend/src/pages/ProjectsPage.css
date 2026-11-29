@@ -1,9 +1,7 @@
 .projects-page { display: flex; min-height: 100svh; background: var(--bg); }
 .projects-page__main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 
-/* Single continuous vertical flow — capped width so long-form panels
-   (narrative, project rows) stay readable instead of stretching edge
-   to edge like the old two-column dashboard did. */
+/* One vertical column, capped in width so that long panels stay readable. */
 .projects-page__content {
   flex: 1;
   padding: 24px 28px;

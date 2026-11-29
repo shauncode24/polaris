@@ -211,9 +211,7 @@ def build_github_insights(
     if prev_insights:
         prev_backend_count = sum(prev_insights.get("technology_distribution", {}).get("backend", {}).values())
         curr_backend_count = sum(tech_distribution.get("backend", {}).values())
-        # Fix #7 — single shared trend function, instead of a bespoke
-        # inline "if curr > prev: Increasing elif < : Decreasing" block
-        # repeated three times with three slightly different vocabularies.
+        # One trend function for all three, so they use the same words.
         backend_activity = {
             "Improving": "Increasing", "Declining": "Decreasing", "Unchanged": "Unchanged",
         }[compute_trend(curr_backend_count, prev_backend_count)]

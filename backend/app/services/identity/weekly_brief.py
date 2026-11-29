@@ -89,10 +89,8 @@ def _build_facts_diff(
     prev_repos = previous.github_summary.get("repos_synced") or 0
     github_new_repos = max(0, curr_repos - prev_repos)
 
-    # NEW — GitHub's own trend computation (github_insights.py::build_github_insights'
-    # "progress" block), already real, already computed at sync time relative to the
-    # PRIOR github sync. Previously this genuinely useful signal was invisible to the
-    # weekly brief, which only ever computed a cruder commit-count-only diff itself.
+    # GitHub's own trend (the "progress" block of build_github_insights), computed
+    # at sync time against the sync before.
     gh_progress = current.github_progress or {}
     doc_trend = gh_progress.get("documentation")
     test_trend = gh_progress.get("testing")

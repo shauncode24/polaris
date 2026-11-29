@@ -1,5 +1,5 @@
-"""The deterministic clean-up of extracted job skills. The examples are ones
-real postings produced during step 22.
+"""The deterministic clean-up of extracted job skills, with examples that real
+postings produced.
 """
 import pytest
 

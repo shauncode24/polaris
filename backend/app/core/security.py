@@ -10,10 +10,9 @@ from app.core.settings import settings
 # so longer passwords are cut here. Stored hashes were always made this way.
 _BCRYPT_MAX_BYTES = 72
 
-# Phase 1 §1.4 — encryption at rest for stored third-party credentials
-# (currently: User.github_token). Fernet key is REQUIRED (settings.py
-# fails fast if ENCRYPTION_KEY is unset), so this is safe to construct
-# at import time.
+# Encryption at rest for stored third-party credentials (the GitHub token).
+# ENCRYPTION_KEY is required (settings.py refuses to start without it), so this
+# is safe to build at import time.
 _fernet = Fernet(settings.encryption_key.encode())
 
 
@@ -32,8 +31,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
-# Marks a token as an access token. Tokens issued without it were valid for a
-# week and are no longer accepted.
+# Marks a token as an access token; one without the mark is not accepted, so no
+# other signed token can stand in for it.
 _ACCESS = "access"
 
 

@@ -4,9 +4,8 @@ import { IconSparkle } from '../icons/DashboardIcons'
 import { IconArrowRight } from '../icons/Icons'
 import './DecisionEngineCard.css'
 
-// No backend endpoint exists for this yet (design doc's Layer 5 Decision
-// Engine is V2 scope). UI is wired up and ready — swap the button's
-// onClick for a real POST /decision-engine/plan call once it exists.
+// No backend endpoint exists for this yet. The page is ready: point the
+// button's onClick at a real endpoint once there is one.
 const TIME_OPTIONS = ['30 min', '1 hour', '2 hours']
 
 function DecisionEngineCard() {

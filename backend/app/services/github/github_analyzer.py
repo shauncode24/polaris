@@ -64,14 +64,10 @@ def _scan(content: str | None, signatures: dict[str, str]) -> set[str]:
 
 
 def _scan_topics_and_languages(languages: dict, topics: list[str]) -> set[str]:
-    """Reconciles the breadth-oriented taxonomy (github_taxonomy.TECH_CATEGORIES,
-    built from GitHub's own language stats + repo topics) with this module's
-    manifest-based technology detection. Before this fix, a technology visible
-    only via GitHub's topics/language stats (e.g. a repo tagged "docker" with
-    no local Dockerfile actually checked in) was silently invisible to the
-    evidence/depth pipeline, which only ever trusted manifest scanning —
-    meaning the insights dashboard (taxonomy-based) and SkillEvidence/
-    technology-depth (manifest-based) could disagree about what a repo uses.
+    """Merges the taxonomy's breadth (GitHub's language statistics and repo topics)
+    with this module's manifest detection, so that a technology seen only in topics
+    or statistics still reaches the evidence and depth scores, and they agree with
+    the insights page about what a repo uses.
     """
     found: set[str] = set()
     candidates = {lang.lower() for lang in languages} | {t.lower() for t in topics}
@@ -95,27 +91,19 @@ def analyze_repo(
     commits_30d: int,
     last_commit_at: datetime | None,
     is_archived: bool,
-    score_breakdown: dict,                     # NEW — score_repository()'s "breakdown"
+    score_breakdown: dict,                     # score_repository()'s "breakdown"
     is_fork: bool = False,
     is_meaningful_fork_contribution: bool = False,
-    topics: list[str] | None = None,           # NEW — for taxonomy reconciliation
+    topics: list[str] | None = None,           # for taxonomy reconciliation
 ) -> dict:
-    """Pure derivation — same inputs always produce the same output, so this
-    is safe to re-run any time the scoring formula changes (§5.5's 'inference
-    is a rebuildable cache').
+    """Pure derivation: the same inputs give the same output, so it is safe to run
+    again whenever the scoring changes (these rows are a rebuildable cache).
 
-    quality_score/activity_score are now DERIVED from score_repository()'s
-    real breakdown rather than recomputed with a separate, weaker formula.
-    This is the fix for the two-scores-disagree problem: previously this
-    function computed quality_score as a bare
-    0.3*has_readme + 0.4*has_tests + 0.3*has_ci, which ignored commit
-    hygiene, collaboration, and breadth entirely — yet THIS score (not the
-    richer one) was what actually drove tiering, LLM-context repo ranking,
-    the technology-depth "quality" component, and the LeetCode engineering
-    quadrant's GitHub axis. score_repository() is computed once by the
-    caller (github_sync.py) before this function runs; this just re-scales
-    the relevant pieces of that single real computation onto two 0-100
-    axes instead of inventing a second, disagreeing formula.
+    quality_score and activity_score are taken from score_repository()'s
+    breakdown, computed once by the caller (github_sync.py), re-scaled onto two
+    0-100 axes. They drive tiering, which repos the model sees first, the
+    technology-depth "quality" part and the LeetCode quadrant's GitHub axis, so
+    there is no second formula for them to disagree with.
     """
     technologies: set[str] = set()
     technologies |= _scan(package_json, PACKAGE_JSON_SIGNATURES)

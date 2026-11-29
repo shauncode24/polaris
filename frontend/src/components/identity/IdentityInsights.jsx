@@ -33,11 +33,9 @@ function InsightRow({ title, summary, tone = 'neutral', children }) {
   )
 }
 
-// Consolidates what used to be four separate, always-open panels
-// (Coverage Timeline, Claim Freshness, Source Freshness, and no prior
-// "why" section at all) into one collapsed-by-default, scannable block.
-// Each row shows only a conclusion; the underlying data — none of it
-// new, all of it already returned by GET /identity — is one click away.
+// Coverage, claim freshness, source freshness and the reasons behind them in one
+// block, collapsed by default: each row shows a conclusion, with the data a
+// click away.
 function IdentityInsights({ facts, contradictions = [] }) {
   const coverageGaps = facts?.coverage_gaps || {}
   const githubGaps = coverageGaps.github_gaps || []

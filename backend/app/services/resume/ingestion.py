@@ -77,17 +77,11 @@ async def ingest_resume(
     filename: str | None = None,
     pdf_bytes: bytes | None = None,
 ) -> dict:
-    """`raw_text` is pre-extracted by the caller (api/resume.py), which
-    picks the right extractor for the uploaded file's real type — PDF
-    via pdf_parser.py, DOCX via docx_parser.py. This function no longer
-    assumes PDF and no longer does extraction itself (Phase 4 — DOCX
-    support).
+    """`raw_text` is extracted by the caller (api/resume.py), with the extractor for
+    the file's real type (pdf_parser.py or docx_parser.py).
 
-    `pdf_bytes` is OPTIONAL and used ONLY to power the inline PDF
-    preview/download endpoints (ResumePdfViewer embeds a real PDF byte
-    stream). DOCX uploads pass pdf_bytes=None; the frontend's existing
-    "PDF preview not available" empty state already handles this case
-    correctly with no further changes needed.
+    `pdf_bytes` is only for the inline preview and download. It is None for a
+    .docx upload, and the page then says no preview is available.
     """
     if not raw_text.strip():
         raise ValueError("No extractable text found in the uploaded resume")

@@ -1,6 +1,4 @@
-// frontend/src/components/leetcode/EngineeringProgress.jsx
-// Merges Engineering Maturity Quadrant (shrunk ~55%) + Quadrant History
-// side-by-side, per Review §"Engineering Maturity Quadrant".
+// The engineering quadrant and its history side by side.
 import './EngineeringProgress.css'
 
 const QUADRANT_POSITION = {

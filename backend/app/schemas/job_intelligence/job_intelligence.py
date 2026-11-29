@@ -5,10 +5,8 @@ from app.schemas.job_intelligence.company_intelligence import ExtractedCompanySi
 
 
 class RoleIdentity(BaseModel):
-    """Audit points #8-11: title/designation/grade are distinct concepts
-    that were previously flattened into a single "role" string. Grade
-    ("Senior Executive") is explicitly NOT the same thing as engineering
-    seniority ("Senior") — conflating them was part of the seniority bug.
+    """Title, designation and grade are separate things. A grade ("Senior
+    Executive") is not engineering seniority ("Senior").
     """
     title: str | None = None
     designation: str | None = None
@@ -32,13 +30,9 @@ class EligibilityRequirement(BaseModel):
 
 
 class ExperienceRequirement(BaseModel):
-    """Review finding #1 — `experience` used to be `str | None`, which
-    collapsed to null whenever a JD didn't state a bare "N years"
-    figure. That silently dropped requirements phrased as "hands-on
-    experience through internships/projects" — a real, structured
-    experience bar that just isn't a year count. `minimum_years` staying
-    null does NOT mean there is no experience requirement; that's why
-    this is its own object instead of falling back to `str | None`.
+    """Its own object rather than text, because "hands-on experience through
+    internships or projects" is a real requirement with no year count: a null
+    `minimum_years` does not mean no experience is asked for.
     """
     raw: str | None = None
     experience_type: str = "not_specified"  # "internship_or_project" | "professional" | "not_specified"
@@ -48,10 +42,8 @@ class ExperienceRequirement(BaseModel):
 
 
 class QualificationRequirements(BaseModel):
-    """Audit point #4 — hard eligibility bars, structurally distinct
-    from "skills". A candidate can have every required skill and still
-    be ineligible on education/CGPA — that's a different kind of fact
-    and deserves its own field, not a blended requirements list.
+    """Eligibility bars, separate from skills: a candidate can have every required
+    skill and still be ineligible on education or CGPA.
     """
     education: list[str] = []
     eligibility: list[EligibilityRequirement] = []
@@ -59,23 +51,17 @@ class QualificationRequirements(BaseModel):
 
 
 class ExtractedSkillRequirement(BaseModel):
-    """Audit point #7 — a skill plus the JD's own proficiency language
-    for it ("good knowledge of" vs "exposure to" vs "familiarity with").
-    Used for required_skills and nice_to_have, which both carry literal
-    quoted JD proficiency language.
+    """A skill with the description's own proficiency wording ("good knowledge of",
+    "exposure to"), used for required_skills and nice_to_have, which both quote it.
     """
     skill: str
     proficiency_signal: str = "not_specified"  # "good_knowledge" | "hands_on" | "exposure" | "familiarity" | "not_specified"
 
 
 class ExtractedImplicitSkill(BaseModel):
-    """Review finding #5 — implicit_skills used to be plain strings,
-    which let a model's own inference (e.g. "REST API Design") reach the
-    UI looking exactly as authoritative as a literally-stated
-    requirement. Every implicit skill now carries the real
-    responsibility/phrase it was inferred from ("evidence") and a
-    confidence level, so downstream consumers (and the UI) can visually
-    distinguish "the JD said this" from "the model inferred this."
+    """Each implicit skill carries the phrase it was inferred from ("evidence") and
+    a confidence level, so that readers can tell "the job says this" from "the
+    model inferred this".
     """
     skill: str
     evidence: str = ""
@@ -135,26 +121,19 @@ class ExtractionQuality(BaseModel):
 
 
 class InterviewFocusAreas(BaseModel):
-    """Audit point #15 — explicit (literally required skills/architecture
-    topics) vs inferred (seniority-driven additions like "system design
-    & trade-off reasoning" that the JD never states outright). Keeping
-    these separate means a consumer never has to guess which tier a
-    given focus area came from.
+    """Explicit focus areas (skills and architecture topics the description states) and
+    inferred ones (added for the seniority, such as "system design and trade-off
+    reasoning"), kept apart so a reader knows which is which.
     """
     explicit: list[str] = []
     inferred: list[str] = []
 
 
 class ResumeKeywordTiers(BaseModel):
-    """Review finding #8 — a single flat, deduplicated keyword list
-    conflates three genuinely different things: the JD's own literal
-    phrasing ("raw"), Polaris' internal normalized/canonical form
-    ("canonical"), and the subset that's actually worth putting ON a
-    resume ("resume_relevant" — skill/architecture terms, never
-    role-identity or company boilerplate). `resume_keywords` on
-    JobIntelligenceProfile is left completely unchanged (still a flat
-    list) so any existing caller keeps working untouched; this is an
-    additive, richer companion view for the UI.
+    """Keywords in three kinds: the job's own wording ("raw"), the normalized form
+    ("canonical"), and those worth putting on a resume ("resume_relevant": skill
+    and architecture terms, never role titles or company boilerplate). The flat
+    `resume_keywords` list on JobIntelligenceProfile sits beside it.
     """
     raw: list[str] = []
     canonical: list[str] = []
@@ -179,8 +158,7 @@ class JobIntelligenceProfile(BaseModel):
     architecture_topics: list[str] = []
     qualification_requirements: QualificationRequirements = QualificationRequirements()
     seniority_signal: SeniorityLevel = SeniorityLevel()
-    # UNCHANGED shape (flat list) — kept for backward compatibility with
-    # any existing caller. See resume_keyword_tiers for the richer view.
+    # A flat list; resume_keyword_tiers has the same words by kind.
     resume_keywords: list[str] = []
     resume_keyword_tiers: ResumeKeywordTiers = ResumeKeywordTiers()
     interview_focus_areas: list[str] = []

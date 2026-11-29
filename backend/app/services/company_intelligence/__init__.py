@@ -1,7 +1,6 @@
-# backend/app/services/company_intelligence/__init__.py
-# app/services/company_intelligence package — see design doc revision,
-# "Company Intelligence Should Remain Independent". Deliberately thin
-# right now: population happens inside job_intelligence/builder.py's ONE
-# extraction call; this module only owns reads, so future enrichment
-# sources (recruiter notes, interview experiences) can add their own
-# write paths here without touching Job Intelligence.
+# app.services.company_intelligence
+#
+# Deliberately thin: rows are written by job_intelligence/builder.py's single
+# extraction call, and this package only reads them, so another source of
+# company information can add its own writes here without touching Job
+# Intelligence.

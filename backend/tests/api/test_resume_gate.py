@@ -1,7 +1,6 @@
-"""The truthfulness gate for the tailored resume (implementation plan, after step
-37): across ten people and jobs, nothing on a resume says what the person's
-record doesn't unless it is flagged, and a resume still comes out when the model
-fails.
+"""The truthfulness gate for the tailored resume: across ten people and jobs,
+nothing on a resume says what the person's record doesn't unless it is flagged,
+and a resume still comes out when the model fails.
 
 `unsupported` reads the database itself and compares every fact on a resume with
 it. It deliberately shares no code with the app's own checks. The stand-in model

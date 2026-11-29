@@ -1,8 +1,6 @@
-"""Engineering Maturity Quadrant — the highest-value cross-module
-inference from the LeetCode Module Review (§5). Fuses a normalized
-LeetCode algorithmic-mastery score with a normalized GitHub practical-
-engineering score into one of four quadrants. Fully deterministic; the
-LLM (leetcode_reviewer.py) only narrates the placement, never decides it.
+"""Engineering maturity quadrant: a normalized LeetCode mastery score and a
+normalized GitHub engineering score, placed in one of four quadrants. Fully
+deterministic; the model (leetcode_reviewer.py) only describes the placement.
 """
 
 from app.services.leetcode.leetcode_mastery import MASTERY_SCORE_BASE
@@ -44,12 +42,9 @@ GENERAL_TOPIC_IMPORTANCE = _general_topic_importance()
 
 
 def compute_leetcode_score(topic_mastery: list[dict]) -> float:
-    """Importance-weighted average, not a flat average across all 19
-    topics — a topic that matters across most real interview loops (e.g.
-    Arrays & Hashing, Trees) now moves this score more than a rarely-
-    tested one (e.g. Trie), fixing the "too loose" quadrant classification
-    flagged in the module audit, while staying distinct from
-    company_readiness.py's per-company weighting.
+    """Average over the 19 topics weighted by importance: one that matters in most
+    interviews (arrays and hashing, trees) moves the score more than a rarely
+    tested one (trie). Distinct from company_readiness.py's per-company weights.
     """
     if not topic_mastery:
         return 0.0

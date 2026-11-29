@@ -1,25 +1,15 @@
 # backend/app/services/job_intelligence/interview_focus.py
-"""Stage 8 — role-level interview focus areas, independent of any
-candidate. Deterministic mapping from required skills + architecture
-topics + seniority, per the design doc's documented two-tier pattern
-(cheap deterministic pass now; an optional LLM refinement pass is left
-as a future extension, same reasoning as seniority.py).
+"""Interview focus areas for a role, whoever the candidate: derived from its
+required skills, architecture topics and seniority, with no model.
 
-Explicit vs. Inferred (review finding — interview_focus correctness):
-  "explicit"  — topics the JD literally states will be assessed in the
-                 interview process (very rare in standard JDs; most JDs
-                 never say "the interview will cover X"). Default: [].
-  "inferred"  — topics a candidate SHOULD prepare for, derived
-                 deterministically from required skills + architecture
-                 topics + seniority signals. This is what a JD's
-                 required_skills section translates into for a candidate's
-                 interview prep — the JD didn't say "we'll test React" but
-                 a competent preparation guide would include it.
+  "explicit"  topics the description says the interview will assess (rare).
+              Default: [].
+  "inferred"  topics a candidate should prepare, derived from the same
+              signals. The description didn't say "we'll test React", but a
+              good preparation guide would include it.
 
-Cap bumped from 10 -> 14 (review finding #7): required_skills now
-captures process/practice requirements (git workflows, design
-patterns, SDLC, DB queries) as well as named products, so a genuinely
-detailed JD produces more real inferred focus areas than before.
+Capped at 14: required skills include process and practice requirements as
+well as products, so a detailed description yields many areas.
 """
 from app.schemas.job_intelligence.job_intelligence import EnrichedSkill, SeniorityLevel
 

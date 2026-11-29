@@ -1,20 +1,16 @@
-"""Per-technology DEPTH scoring — answers "how deep does this person's
-experience with X actually go", not just "have they touched X at all".
-categorize_technologies() in github_taxonomy.py already answers breadth
-("used in N repos"); this module is the missing proficiency signal: a
-user who touched FastAPI once in a tutorial-shaped repo and a user
-who's iterated on FastAPI across five increasingly complex,
-well-architected repos were previously treated identically. Depth
-combines recency + repo count + architecture depth + commit hygiene
-into one explainable 0-100 score per technology.
+"""Per-technology depth: how far the experience with a technology goes, not just
+whether it appears. categorize_technologies() in github_taxonomy.py answers
+breadth ("used in N repos"). This tells a single tutorial-shaped repo from
+five increasingly complex, well-built ones, combining recency, repo count,
+architecture depth and commit hygiene into one explainable 0-100 score per
+technology.
 
-Deterministic only — no LLM. Same philosophy as github_scoring.py.
+Deterministic, with no model, like github_scoring.py.
 """
 
 from app.services.github.github_taxonomy import ARCHITECTURE_DEPTH_POINTS
 
 MAX_SCORE = 100
-# DEPTH_LABEL_POINTS removed — now imported as ARCHITECTURE_DEPTH_POINTS
 DEFAULT_DEPTH_LABEL_POINTS = 25  # no architecture assessment available for this repo
 
 DEPTH_LABELS = [

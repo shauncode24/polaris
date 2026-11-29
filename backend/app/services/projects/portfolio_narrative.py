@@ -1,20 +1,12 @@
-"""Portfolio-wide narrative review — engineering self-knowledge-facing.
+"""Portfolio-wide narrative review, for the candidate's own understanding.
 
-Audience: the candidate wanting to understand their own engineering
-patterns across verified projects (testing consistency, collaboration
-mode, specialization, biggest weakness).
+It describes their engineering patterns across verified projects: testing,
+collaboration, specialization, biggest weakness.
 
-Distinct from GithubPortfolioReview (github/github_reviewer.py), which
-takes a hiring-manager angle (role fit, recruiter impression, resume
-integration) over the condensed github_knowledge object. This module is
-now DELIBERATELY differentiated at the data level, not just the framing
-level: it reads raw GithubProjectAnalysis rows directly (for the same
-testing/collaboration/hygiene/architecture facts github_reviewer also
-sees), AND it additionally reasons over resume-linkage coverage and
-claim-audit risk distribution — facts that only exist inside the
-Projects module and are never passed to github_reviewer.py's LLM call at
-all. That's what makes the two surfaces genuinely different reads rather
-than the same numbers narrated twice.
+Distinct from GithubPortfolioReview (github/github_reviewer.py), which takes a
+hiring manager's view of the condensed github_knowledge object. This reads raw
+GithubProjectAnalysis rows and also considers resume linkage and claim-audit
+risk, facts the other review is never given.
 """
 import logging
 from datetime import datetime, timezone
@@ -44,15 +36,8 @@ async def _build_portfolio_facts(db: AsyncSession, user_id) -> dict | None:
     )
     all_analyses = list(result.scalars().all())
 
-    # Same fork-eligibility rule used everywhere else in this codebase
-    # (overview.py, claim_audit.py's caller, recommendations.py,
-    # github_knowledge.py, interview/context_builder.py) — a meaningfully-
-    # contributed fork IS real evidence and should count here too.
-    # Previously this filtered with `.where(GithubProjectAnalysis.is_fork.is_(False))`,
-    # which excluded ALL forks including meaningfully-contributed ones,
-    # producing a different repo count here than in GithubPortfolioReview
-    # for the same user — a silent, user-visible inconsistency between
-    # two surfaces describing the same portfolio.
+    # The same fork rule as elsewhere: a fork with real contributions counts, so
+    # this repo count matches the portfolio review's.
     analyses = [
         a for a in all_analyses
         if not (a.is_fork and not a.is_meaningful_fork_contribution)

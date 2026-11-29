@@ -23,7 +23,6 @@ class CompanyNoteCreateRequest(BaseModel):
     @field_validator("pasted_content")
     @classmethod
     def validate_pasted_content(cls, v: str) -> str:
-        # SECURITY FIX (Phase 1 §1.4 — input-size limits).
         stripped = v.strip()
         if not stripped:
             raise ValueError("pasted_content must not be empty.")

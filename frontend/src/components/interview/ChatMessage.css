@@ -143,7 +143,7 @@
 .pill--story { color: var(--accent-strong); background: var(--accent-soft); border-color: transparent; }
 .pill--competency { color: var(--success); background: var(--success-soft); border-color: transparent; }
 
-/* ── Grounding badge — now covers fabricated entities too ── */
+/* ── Grounding badge ── */
 .chat-msg__grounding {
   font-size: 12px;
   border: 1px solid rgba(230, 179, 47, 0.35);

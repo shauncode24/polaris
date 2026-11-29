@@ -1,25 +1,16 @@
-"""Deterministic cross-source recency + evidence-completeness signals for
-Engineering Identity — Audit findings #1 and #2.
+"""How recent each source is and how complete the evidence is, for the
+Engineering Identity.
 
-Every source Identity blends together (resume, GitHub, LeetCode, Claim
-Audits, job-description analyses) is fetched independently, on its own
-schedule, by whichever page the user last visited. Before this module
-existed, build_identity_facts() silently treated all of that as one
-simultaneous "now" — nothing recorded how old each piece was, and
-nothing distinguished "this source has never been connected" from "this
-source was connected but its data just happens to have nothing to say
-right now" (both rendered as empty/default fields, indistinguishable to
-a consumer).
+Resume, GitHub, LeetCode, claim audits and job analyses are each fetched on
+their own schedule. This records how old each is, and tells "never connected"
+from "connected, with nothing to say", which empty fields alone would not.
 
-This module computes two things, both purely from timestamps/booleans
-already sitting in the database — no LLM, no new evidence gathered:
+Computed only from timestamps and flags in the database, with no model:
 
-1. source_freshness — per-source "as_of" timestamp + age_days + a
-   deterministic is_stale flag, so the synthesis LLM can reason about
-   staleness explicitly instead of it being invisible.
-2. evidence_coverage — which sources are connected at all, how many are
-   stale/missing, and a coarse completeness label — so any consumer can
-   calibrate trust in the object before reading its narrative.
+1. source_freshness: per source "as_of", age_days and an is_stale flag, so
+   the synthesis can allow for old data.
+2. evidence_coverage: which sources are connected, how many are stale or
+   missing, and a coarse completeness label.
 """
 from datetime import datetime, timezone
 
@@ -122,10 +113,8 @@ _FETCHERS = {
 
 async def compute_source_freshness(db: AsyncSession, user_id) -> dict[str, dict]:
     """{source_key: {"as_of": iso str | None, "age_days": int | None,
-    "is_stale": bool, "connected": bool}}. "connected" is true the
-    moment ANY real data point for that source has ever existed —
-    staleness is a separate, orthogonal question from whether the
-    source has ever been used at all (audit finding #2).
+    "is_stale": bool, "connected": bool}}. "connected" is true once any data for
+    the source has existed; staleness is a separate question.
     """
     out: dict[str, dict] = {}
     for source, fetcher in _FETCHERS.items():

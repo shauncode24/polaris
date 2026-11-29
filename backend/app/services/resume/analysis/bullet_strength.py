@@ -1,6 +1,5 @@
-"""Deterministic per-bullet strength scoring. Detectors now come from
-shared_signals.py so this can never disagree with content.py/metrics.py
-about the same bullet.
+"""Deterministic strength score per bullet, with the detectors in
+shared_signals.py.
 """
 from app.services.resume.analysis.shared_signals import (
     has_metric,

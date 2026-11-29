@@ -1,9 +1,8 @@
 # backend/migrations/versions/f1a2b3c4d5e6_add_prompt_version_to_interview_responses.py
 """add prompt_version to interview_responses
 
-Tracks which prompt version produced each persisted InterviewResponse, so a
-bad answer can be traced back to the exact prompt that generated it — an
-explicit Phase 3 deliverable from the implementation plan (§Q, §R).
+Records which prompt version produced each saved response, so that a bad
+answer can be traced to the prompt that made it.
 
 Revision ID: f1a2b3c4d5e6
 Revises: e5f6a7b8c9d0

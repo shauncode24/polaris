@@ -24,15 +24,12 @@ class RecruiterPerspective(BaseModel):
 
 
 class GithubPortfolioReviewLLMOutput(BaseModel):
-    """Shape the LLM is asked to return — interpretation only. It never
-    decides what technologies/scores exist; those are given as fact in
-    the github_knowledge object it's handed (same boundary as
-    resume/reviewer.py's LLMReviewOutput).
+    """Shape the model is asked to return: interpretation only. It never decides
+    which technologies or scores exist; those are given as fact in the
+    github_knowledge object it is handed.
 
-    `role_fit` is NOT populated by this call anymore — it's overwritten
-    after the fact by the single shared, entirely-LLM-generated
-    services/identity/role_fit.get_role_fit(scope="github_only") (fix #2).
-    The field stays here only so the response shape is unchanged.
+    `role_fit` is not filled by this call: it is overwritten afterwards with
+    services/identity/role_fit.get_role_fit(scope="github_only").
     """
 
     engineering_assessment: str = ""

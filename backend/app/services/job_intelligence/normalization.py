@@ -1,23 +1,12 @@
 # backend/app/services/job_intelligence/normalization.py
-"""Stage 3 — canonicalize every raw skill string the role requires and
-attach category + curriculum-phase enrichment, plus a clamped
-proficiency_signal for skills that came with real JD proficiency
-language (required_skills / nice_to_have).
+"""Stage 3: gives every skill a role requires a canonical name, category and
+curriculum phase, plus a clamped proficiency signal where the description
+states one.
 
-FIX (review finding #4 — required skills silently dropped): resolve_skills()
-(services/resume/skill_classifier.py) was built to classify strings
-pulled off a RESUME, where a process/practice phrase like "git
-workflows" or "SDLC" correctly gets excluded as "not a concrete
-technology" (see prompts/classification.py — is_valid_skill=false for
-"processes"). A JD's required_skills line is a different kind of fact:
-even when it names a process or practice rather than a product, it is
-still something the role explicitly requires, and Job Intelligence must
-not silently discard it just because the resume-oriented classifier
-doesn't recognize it as a product. Any raw string resolve_skills can't
-canonicalize now falls back to a normalized slug instead of being
-dropped — see _fallback_canonicalize — and gets categorized via
-taxonomy.categorize_skill's Process & Practice heuristic instead of
-disappearing from enriched_required_skills entirely.
+resolve_skills() was built for resumes, where a phrase like "git workflows" or
+"SDLC" is rightly not a technology. In a job description it is still a
+requirement, so a string it can't name is kept under a slug
+(_fallback_canonicalize) and categorized as process or practice, not dropped.
 """
 import re
 
@@ -73,9 +62,7 @@ async def enrich_skill_requirements(
     enriched: list[EnrichedSkill] = []
     seen_canonicals: set[str] = set()
     for item in items:
-        # FIX (review finding #4): fall back to a slug instead of
-        # dropping the entry when resolve_skills has no canonical for
-        # it — see module docstring.
+        # Not a product: kept under a slug (see the module docstring).
         canonical = resolved.get(item.skill) or _fallback_canonicalize(item.skill)
         if canonical in seen_canonicals:
             continue
@@ -94,12 +81,9 @@ async def enrich_skill_requirements(
 async def enrich_skills(
     items: list[ExtractedImplicitSkill], requirement_type: str, db: AsyncSession
 ) -> list[EnrichedSkill]:
-    """For implicit_skills — each item carries the model's own real
-    evidence (the responsibility/phrase it was inferred from) and a
-    confidence level, never a literal quoted proficiency phrase — see
-    ExtractedImplicitSkill's docstring / review finding #5. Both are
-    carried through onto the resulting EnrichedSkill so a consumer can
-    tell an inference apart from a direct JD citation.
+    """For implicit skills. Each carries the phrase it was inferred from and a
+    confidence level, not a quoted proficiency phrase, and both stay on the
+    EnrichedSkill so that an inference can be told from a direct statement.
     """
     if not items:
         return []

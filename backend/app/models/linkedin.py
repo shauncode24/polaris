@@ -10,18 +10,15 @@ from app.models.base_types import uuid_pk
 
 
 class LinkedInProfile(Base):
-    """Raw + parsed LinkedIn profile data — a facts table (§5.5 pattern),
-    append-only like Resume: every re-paste creates a new row rather than
-    overwriting the previous one.
+    """Raw and parsed LinkedIn profile data, append-only like Resume: every paste
+    adds a row.
 
-    LinkedIn is ingested via user-pasted profile text ONLY (headline,
-    about, experience, education, skills, achievements) — never
-    scraped. `raw_text` is the exact pasted content; `parsed_json` is
-    the LLM-extracted structured shape (see schemas/linkedin/linkedin.py),
-    kept verbatim for provenance/debugging even though the RECONCILED
-    facts (written into Experience/Education/SkillEvidence by
-    services/linkedin/linkedin_ingestion.py) are what actually feed
-    Polaris Identity.
+    LinkedIn is read only from text the user pastes (headline, about, experience,
+    education, skills, achievements), never scraped. `raw_text` is the pasted
+    text; `parsed_json` is the structure the model read from it (see
+    schemas/linkedin/linkedin.py), kept for provenance and debugging. The facts
+    that feed the evidence record are written into Experience, Education and
+    SkillEvidence by services/linkedin/linkedin_ingestion.py.
     """
     __tablename__ = "linkedin_profiles"
 

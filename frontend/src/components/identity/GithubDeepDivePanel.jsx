@@ -14,11 +14,8 @@ function TrendChip({ label, value }) {
   )
 }
 
-// Surfaces facts.github_progress (recent_focus, backend_activity,
-// documentation/testing trends, new_technologies) and the full
-// facts.architecture_maturity object (previously only maturity_score/
-// maturity_label were shown; assessed/unassessed counts and the
-// depth-label distribution were computed but never displayed).
+// Shows facts.github_progress (focus, backend activity, documentation and
+// testing trends, new technologies) and facts.architecture_maturity.
 function GithubDeepDivePanel({ progress, architectureMaturity }) {
   const hasProgress = progress && Object.keys(progress).length > 0
   const hasMaturity = architectureMaturity && architectureMaturity.maturity_score != null

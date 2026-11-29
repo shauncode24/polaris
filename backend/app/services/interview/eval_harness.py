@@ -1,18 +1,10 @@
 # backend/app/services/interview/eval_harness.py
-"""Minimal, hand-runnable smoke test for the Interview Response Agent
-pipeline (implementation plan §Q — "a minimal smoke-test version
-should exist before P0 ships"). This is deliberately NOT the full CI
-harness (rubric scoring, prompt-version tracking, automated regression
-gating) — that stays a Phase 3 item. What this DOES give: a way to
-actually run the real pipeline for a real user against the golden set
-and get back, per question, whether classification hit its expected
-blueprint and whether the final answer's grounding came back clean —
-the two axes P0/P1 were explicitly meant to fix.
+"""A small smoke test of the interview agent that can be run by hand: for a real
+user and each golden question, was it classified as expected, and did the
+answer pass the grounding check? It is not a full evaluation harness.
 
-Run via scripts/run_interview_golden_set.py against a real user_id in
-your own dev database. Results are NOT persisted to InterviewResponse
-— this is a read-mostly diagnostic pass, not real interview practice
-history (though answer generation still hits the LLM and DB reads).
+Run it with scripts/run_interview_golden_set.py against a development
+database. Nothing is saved to InterviewResponse, but the model is called.
 """
 import logging
 from uuid import uuid4

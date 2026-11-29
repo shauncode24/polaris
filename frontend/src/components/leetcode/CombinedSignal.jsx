@@ -1,7 +1,5 @@
-// frontend/src/components/leetcode/CombinedSignal.jsx
-// Redesigned as a compact evidence summary (Review §"Combined Signal") —
-// two short columns + one strength line, distinct from the Engineering
-// Quadrant (which answers "what kind of engineer am I?" not "what's here").
+// A compact evidence summary: two short columns and a strength line. It answers
+// "what is here"; the engineering quadrant answers "what kind of engineer".
 import { useProfileData } from '../../contexts/ProfileDataContext'
 import './CombinedSignal.css'
 

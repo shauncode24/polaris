@@ -19,9 +19,7 @@ class GithubSyncRequest(BaseModel):
     username: str | None = None
     token: str | None = None
 
-    # SECURITY FIX (Phase 1 §1.4 — validate external API inputs):
-    # previously unbounded strings were passed straight through to the
-    # GitHub API client with no shape/length check at all.
+    # Bounded, since these go to the GitHub API client.
     @field_validator("username")
     @classmethod
     def validate_username(cls, v: str | None) -> str | None:

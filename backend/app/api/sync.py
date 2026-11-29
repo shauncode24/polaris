@@ -39,10 +39,8 @@ async def trigger_github_sync(
     db: AsyncSession = Depends(get_db),
 ):
     username = payload.username or current_user.github_username
-    # SECURITY FIX (Phase 1 §1.4): current_user.github_token is now
-    # stored ENCRYPTED at rest (see below) — it must be decrypted before
-    # use. A token supplied directly in this request's payload is
-    # already plaintext and is used as-is.
+    # The saved token is encrypted, so it is decrypted before use. One sent with
+    # this request is already plain text.
     token = payload.token or decrypt_secret(current_user.github_token)
 
     if not username or not token:
@@ -52,10 +50,8 @@ async def trigger_github_sync(
         )
 
     current_user.github_username = username
-    # SECURITY FIX (Phase 1 §1.4): previously stored in plaintext. Only
-    # the encrypted form is ever persisted; the plaintext `token` local
-    # variable is used for the actual GitHub API calls below and never
-    # written to the database.
+    # Only the encrypted form is saved. The plain `token` is used for the GitHub
+    # calls below and never written to the database.
     current_user.github_token = encrypt_secret(token)
     await db.commit()
 
@@ -72,8 +68,6 @@ async def trigger_github_sync(
         await reconcile_projects(job_db, user_id)
         await touch_evidence(job_db, user_id)
         await persist_engineering_snapshot(job_db, user_id, "github sync")
-        # Freshness fix — same trigger point as the proven
-        # LeetcodeEngineeringSnapshot pattern above.
         await trigger_identity_refresh(user_id, "github sync")
         return result
 

@@ -1,19 +1,14 @@
 # backend/app/services/job_intelligence/seniority.py
-"""Stage 6 — seniority classification. Deterministic-first, with three
-layers of defense against the "company legacy years read as candidate
-experience" failure mode (e.g. "Godrej Group's 125+ year legacy of
-trust" being misread as "125 years experience -> Staff"):
+"""Stage 6: seniority. Rules first, with three guards against reading a
+company's age as the candidate's experience ("125+ years of trust" is not a
+Staff role):
 
-  1. `_find_plausible_years_phrase` only trusts a years-phrase if its
-     OWN sentence contains no legacy/history language, AND the figure
-     is under a plausible ceiling for an individual's experience.
-  2. Title/designation ("SDE Trainee", "Engineering Trainee") is
-     checked FIRST, before any years phrase, since it's more directly
-     authoritative.
-  3. `apply_designation_override` runs as a final, unconditional
-     backstop AFTER both the deterministic pass and any LLM-assist
-     refinement — an entry-level title/designation always wins, no
-     matter what upstream logic concluded.
+  1. _find_plausible_years_phrase trusts a years phrase only if its own
+     sentence has no history wording and the figure is plausible for a person.
+  2. A title or designation ("SDE Trainee") is checked first, being more
+     authoritative than any years phrase.
+  3. apply_designation_override runs last, after the rules and any model
+     refinement: an entry-level title always wins.
 """
 import logging
 import re
@@ -60,14 +55,11 @@ def _split_sentences(raw_text: str) -> list[str]:
 
 
 def _find_plausible_years_phrase(raw_text: str) -> tuple[int, int, str] | None:
-    """Scans sentence-by-sentence rather than the whole document at
-    once, so a years figure can be checked against its OWN sentence's
-    context before being trusted. Two independent guards, either one
-    disqualifies the match:
-      1. Legacy/history language in that same sentence.
-      2. A count over MAX_PLAUSIBLE_EXPERIENCE_YEARS — almost never a
-         real per-candidate experience requirement; far more likely a
-         company-age claim the sentence-level guard above missed.
+    """Reads sentence by sentence, so a figure is judged by its own context. Either
+    of these disqualifies it:
+      1. history wording in that sentence
+      2. a count over MAX_PLAUSIBLE_EXPERIENCE_YEARS, which is far more likely a
+         company's age that guard 1 missed
     """
     for sentence in _split_sentences(raw_text):
         match = _YEARS_RE.search(sentence)
@@ -163,13 +155,9 @@ async def refine_seniority_with_llm(raw_text: str, role_title: str | None) -> Se
 def apply_designation_override(
     seniority: SeniorityLevel, role_title: str | None, designation: str | None
 ) -> SeniorityLevel:
-    """Final, unconditional backstop — runs AFTER both the deterministic
-    pass and any LLM-assist refinement. An entry-level title/designation
-    ("Engineering Trainee") always wins outright, regardless of what
-    upstream logic concluded. This is the hard guarantee against the
-    "125-year legacy misread as Staff" failure mode: even if a future
-    change reintroduces a years-regex false positive, or the LLM-assist
-    call itself misreads the text, this override still catches it.
+    """The last word, after the rules and any model refinement: an entry-level title
+    or designation ("Engineering Trainee") always wins, even if a years pattern or
+    the model misread the text.
     """
     text_fields = " ".join(filter(None, [role_title, designation])).lower()
     if any(w in text_fields for w in _ENTRY_LEVEL_SIGNALS) and seniority.level not in ("intern", "junior"):

@@ -1,19 +1,11 @@
-"""Explicit GitHub-repo linking for projects.
+"""Explicit links between projects and GitHub repositories.
 
-This is the deterministic fix for the Projects module's weakest failure
-mode: overview.py used to join Project -> GithubProjectAnalysis with a
-silent `p.name.lower() == repo_name.lower()` runtime guess. A mismatch
-(e.g. resume project "Cortex Route" vs repo "cortex-route-gateway")
-dropped all GitHub-derived scoring/tier/technology enrichment with no
-error and nothing visible to the user.
-
-The fix: `Project.github_repo_name` is an explicit, persisted link.
-Nothing in this module ever writes that column silently — a candidate
-link is only ever a *suggestion* (returned by suggest_repo_links) until
-a user confirms it via link_project(). Only an exact normalized-name
-match is safe enough to prefer as the default suggestion; fuzzy matches
-still require confirmation, same as the design doc's "user confirming
-ambiguous matches" requirement.
+`Project.github_repo_name` is a saved link, never guessed at read time: a
+silent name match would drop all GitHub data when names differ ("Cortex Route"
+and "cortex-route-gateway") with nothing to show for it. Nothing here writes it
+without the user: a candidate is only a suggestion (suggest_repo_links) until
+confirmed (link_project). Only an exact normalized-name match is the default
+suggestion; looser matches still need confirming.
 """
 import re
 

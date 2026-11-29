@@ -1,10 +1,8 @@
 # backend/app/prompts/skill_gap_prioritization.py
-"""Narrowed per design doc §5.4: Job Intelligence has ALREADY decided
-the role-intrinsic priority ordering (required > implicit > nice_to_have,
-each sub-sequenced by curriculum phase) — the LLM is no longer asked to
-re-derive that. Its only remaining job is a user-specific adjustment:
-realistic time estimates given the candidate's own adjacent evidence,
-and light re-ordering WITHIN a requirement-type band.
+"""Job Intelligence has already decided the role's priority order (required,
+then implicit, then nice to have, each by curriculum phase), and the model is
+not asked to derive it again. Its job is the adjustment for this user: time
+estimates given their adjacent evidence, and light reordering within a band.
 """
 PRIORITIZATION_SYSTEM_PROMPT = """You are a technical career coach. Job Intelligence has ALREADY decided
 the intrinsic priority order of missing skills based on the role itself — given to you as

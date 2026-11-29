@@ -67,15 +67,11 @@ async def _existing_education_keys(db: AsyncSession, user_id) -> set[str]:
 
 
 async def ingest_linkedin_profile(db: AsyncSession, user, raw_text: str) -> LinkedInIngestResult:
-    """Reconciles pasted LinkedIn content into the SAME Experience /
-    Education / SkillEvidence tables Resume ingestion already writes to
-    — LinkedIn is deliberately NOT a parallel identity system (per
-    Phase 4 scope: "a source of evidence, not an independent identity
-    system"). Dedup uses the exact same normalize_name()-based key every
-    other module in this codebase already uses (profile.py,
-    identity_builder.py, career_planner/context_builder.py) — a
-    role+company or institution+degree already present from a resume
-    upload is never duplicated here, only reinforced via SkillEvidence.
+    """Writes pasted LinkedIn content into the same Experience, Education and
+    SkillEvidence tables as a resume upload: it is another source of evidence, not
+    a second profile. Deduplicated by the normalize_name() key used elsewhere, so a
+    role at a company or a degree already known from a resume gains evidence
+    rather than a copy.
     """
     extraction = await extract_linkedin_profile(raw_text)
 

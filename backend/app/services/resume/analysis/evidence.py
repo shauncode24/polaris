@@ -51,13 +51,8 @@ async def analyze_evidence(
             "low_corroboration": 0,
         }
 
-    # FIX (cross-user evidence leak): all three queries below now also
-    # filter on SkillEvidence.user_id. The project/experience query was
-    # already effectively safe (source_id is a real UUID PK, so it can't
-    # collide across users), but the leetcode/certificate queries join
-    # on tag/skill NAME rather than a user-scoped foreign key, so without
-    # this filter they could match a SkillEvidence row belonging to a
-    # different user who happens to have evidence for the same skill.
+    # Every query filters on SkillEvidence.user_id: the certificate and LeetCode
+    # joins go by name, which another user's rows could share.
     ev_rows = await db.execute(
         select(SkillEvidence.skill_id, SkillEvidence.source_id, SkillEvidence.source_type)
         .where(

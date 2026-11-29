@@ -1,8 +1,7 @@
 from app.services.evidence.scoring import gap_label_for_confidence, medium_floor
 
-# Was a hardcoded 0.3 — now derived from the ONE canonical confidence
-# table (confidence_thresholds.py), so this can never silently drift
-# from role_fit's or the skill-gap classifier's own cutoffs again.
+# From the one confidence table (evidence/scoring.py), so that it agrees with
+# the skill gap's cut-offs.
 REVIEW_THRESHOLD = medium_floor()
 
 
@@ -13,9 +12,5 @@ def flag_for_review(skill_name: str, confidence: float) -> dict | None:
 
 
 def classify_match(confidence: float) -> str:
-    """Three-way bucket for the Skill Gap Analyzer — replaces the old binary
-    have-vs-missing split. Delegates entirely to the single canonical
-    confidence table instead of its own hardcoded cutoffs (Engineering
-    Identity fix #1) — this is now structurally impossible to disagree
-    with role_fit's labeling."""
+    """Have, partial or missing, by the one confidence table."""
     return gap_label_for_confidence(confidence)

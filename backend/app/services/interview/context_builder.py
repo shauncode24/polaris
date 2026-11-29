@@ -1,38 +1,23 @@
 # backend/app/services/interview/context_builder.py
-"""Gathers the candidate's real profile, ranks and caps it against the
-ACTUAL question being asked, and hands the shortlist to the LLM — not
-the entire profile, undifferentiated, every time.
+"""Gathers the candidate's profile, ranks it against the question asked and
+hands the model a shortlist, not the whole profile.
 
-Interview Agent implementation plan §C/§D (Phase 0): retrieval is now a
-deterministic ranking pass, not a raw dump. Each project/experience is
-scored on:
-  - competency match (does it evidence a competency this blueprint
-    actually cares about? — see blueprints.BLUEPRINT_COMPETENCY_HINTS)
-  - JD overlap (does its stack overlap the target role's required
-    technologies, when a target job is given?)
-  - evidence confidence (how strongly is its stack corroborated
-    elsewhere in the candidate's profile?)
-  - recency (rows already arrive most-recent-first from the DB query,
-    so position is a free, honest recency proxy)
-then capped to the top MAX_PROJECTS_IN_CONTEXT / MAX_EXPERIENCES_IN_CONTEXT.
-Capping never drops a category to zero and never hides evidence that
-scores well — it only stops sending a long tail of low-relevance items
-that previously diluted the prompt on every single call regardless of
-what was actually asked.
+Each project and experience is scored on:
+  - competency match: does it show a competency this blueprint cares about?
+    (blueprints.BLUEPRINT_COMPETENCY_HINTS)
+  - job overlap: does its stack overlap the target job's required skills?
+  - evidence confidence: how well is its stack corroborated elsewhere?
+  - recency: rows arrive newest first, so position stands for recency
+then capped at MAX_PROJECTS_IN_CONTEXT and MAX_EXPERIENCES_IN_CONTEXT. The cap
+never empties a category or hides high-scoring evidence; it drops the long
+tail of irrelevant items.
 
-Competency tags are read from Project.competency_tags /
-Experience.competency_tags when present, and lazily backfilled (tier-1
-deterministic, tier-2 LLM+cache) via competency_tagging.tag_or_backfill_items
-on first read — see that module's docstring. The backfill write rides
-along on whatever commit the caller (api/interview.py) performs after
-this function returns; nothing here commits on its own.
+Competency tags are read from the rows, and filled in on first use by
+competency_tagging.tag_or_backfill_items. That write is saved by the caller's
+commit; nothing here commits.
 
-Engineering Identity integration (implementation plan §3/§5): the
-framing/self-knowledge layer (top_skills summary, role_fit,
-engineering_quadrant, company_readiness, claim_risk_details,
-coverage_gaps, evidence_coverage) is sourced from the single shared
-identity_context adapter — see identity_context.py for the interview-
-specific slimming applied there (dedup, dropped unused fields).
+The framing layer (top skills, role fit, quadrant, company readiness, claim
+risks, coverage) comes from identity_context.py.
 """
 from datetime import date
 from uuid import UUID
@@ -334,12 +319,9 @@ async def build_interview_context(
     correction: str | None = None,
     blueprint_key: str | None = None,
 ) -> dict:
-    """`blueprint_key` — the ALREADY-classified blueprint for this
-    question (see response_generation.classify_blueprint, now called by
-    the API layer BEFORE this function so retrieval can use its
-    competency hints — see api/interview.py). Optional only so this
-    function still has a sane default (no competency bonus) if a caller
-    genuinely doesn't have one yet; every real call site passes it.
+    """`blueprint_key` is the question's blueprint, classified before this is called
+    (response_generation.classify_blueprint, from api/interview.py) so that
+    ranking can use its competency hints. Without one there is no competency bonus.
     """
     target_job_intelligence = await _get_target_job_intelligence(db, user_id, job_intelligence_id)
     required_technologies = set(target_job_intelligence["required_technologies"]) if target_job_intelligence else set()

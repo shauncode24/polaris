@@ -11,12 +11,9 @@ from app.models.base_types import uuid_pk
 
 
 class JobIntelligenceProfileRow(Base):
-    """Persisted Job Intelligence — a user-independent representation of
-    what a role requires (design doc §2.6). Keyed conceptually by
-    (user_id who submitted it, source_text_hash) — not globally
-    deduplicated across users yet, a deliberate scope decision so a
-    future global-cache optimization is additive, not a breaking
-    migration.
+    """Persisted Job Intelligence: a user-independent description of what a role
+    requires. Keyed by the user who submitted it and the source text's hash, not
+    shared between users.
     """
     __tablename__ = "job_intelligence_profiles"
     __table_args__ = (

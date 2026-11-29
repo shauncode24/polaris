@@ -58,8 +58,7 @@ def score_repository(
     if has_description:
         documentation += 5.0
 
-    # Engineering/Testing/CI & Complexity (0-30 — trimmed from 40 to make
-    # room for the two new components below without changing the max total)
+    # Engineering, testing, CI and complexity (0-30)
     engineering = 0.0
     if has_tests:
         engineering += 12.0

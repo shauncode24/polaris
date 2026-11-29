@@ -129,9 +129,7 @@ async def get_project_claim_audit(
     db: AsyncSession = Depends(get_db),
 ):
     """Diffs this project's resume claims (stack/description) against
-    its real, GitHub-verified technologies/capabilities/architecture —
-    the single highest-value missing feature flagged in the Projects
-    module review.
+    its real, GitHub-verified technologies, capabilities and architecture.
     """
     if not regenerate:
         cached = await get_cached_claim_audit_report(db, current_user.id, project_id)
@@ -165,11 +163,8 @@ async def get_project_claim_audit(
     async def work(job_db: AsyncSession):
         report = await generate_claim_audit_narrative(job_db, user_id, project_id, facts)
 
-        # Freshness fix (Important, Engineering Identity audit): a Claim
-        # Audit run can change claim_risk_details, which top_skills'
-        # confidence is now reconciled against — this was previously the
-        # one signal in IdentityFacts most related to the confidence/
-        # contradiction problem that never triggered a refresh at all.
+        # An audit can change which claims are unsupported, and with them the
+        # confidence of those skills.
         await trigger_identity_refresh(user_id, "claim audit")
         return report
 
@@ -186,9 +181,9 @@ async def get_project_intelligence(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """The Project Intelligence agent — optionally grounded in a real
-    Job Intelligence profile (job_intelligence_id) instead of relying
-    purely on the free-text framing string (design doc §6.2)."""
+    """The Project Intelligence agent, grounded in a saved job when
+    job_intelligence_id is given, and otherwise in the free-text framing alone.
+    """
     user_id = current_user.id
     if await build_project_context(db, user_id, project_id) is None:
         raise HTTPException(status_code=404, detail="Project not found.")
@@ -266,9 +261,8 @@ async def confirm_project_link(
 
     await touch_evidence(db, current_user.id)
 
-    # Freshness fix — confirming a repo link can newly enable (or change
-    # the target of) a Claim Audit finding for this project, which
-    # claim_risk_details/top_skills reconciliation depends on.
+    # A new link can enable or change this project's claim audit, which skill
+    # confidence depends on.
     await trigger_identity_refresh(current_user.id, "project link confirmed")
 
     return {"status": "success", "github_repo_name": project.github_repo_name}
@@ -286,8 +280,7 @@ async def remove_project_link(
 
     await touch_evidence(db, current_user.id)
 
-    # Freshness fix — removing a repo link can retire a previously-real
-    # claim-risk finding for this project.
+    # Removing a link can retire this project's claim-risk finding.
     await trigger_identity_refresh(current_user.id, "project link removed")
 
     return {"status": "success"}

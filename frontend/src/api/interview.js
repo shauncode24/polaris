@@ -3,20 +3,16 @@ import { API_BASE_URL, apiFetch } from './client'
 import { authFetch } from './session'
 
 /**
- * Parses backend responses, handling both:
- *   - Normal API errors: detail is a string or {msg} object (FastAPI validation)
- *   - Structured 502 degraded errors: detail is {error_type, message, trace_id}
- *     (implementation plan §S — three distinct failure classes must be distinguishable)
- *
- * On error, throws an object (not a bare Error string) so callers can inspect
- * error_type and trace_id without string-parsing:
- *   { message, error_type, trace_id }
+ * Reads backend responses: a plain error, whose detail is a string or a list of
+ * problems, or a degraded-service error (502) whose detail is
+ * {error_type, message, trace_id}, thrown with those fields so that callers can
+ * tell the kinds apart without parsing text.
  */
 async function handle(response) {
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
     const detail = data.detail
-    // Structured degraded-service error (§S)
+    // Degraded-service error
     if (detail && typeof detail === 'object' && detail.error_type) {
       const err = new Error(detail.message || 'Generation service temporarily unavailable.')
       err.error_type = detail.error_type

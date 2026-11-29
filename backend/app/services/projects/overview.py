@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.services.projects.scoring import compute_rating, compute_status, compute_tier, derive_engineering_tags
 from app.services.projects.repo_linking import build_repo_lookup
 from app.services.projects.claim_audit import audit_project_claims
-from app.services.projects.linking import normalize_name  # <-- NEW IMPORT
+from app.services.projects.linking import normalize_name
 
 from app.services.evidence.review import dedupe_visible
 from app.models.facts import GithubSnapshot, Project
@@ -153,10 +153,7 @@ async def build_projects_overview(db: AsyncSession, user_id) -> ProjectsOverview
         )
 
     featured_count = min(4, len(cards))
-    # Explicit tiebreaker: rating first, then most-recently-updated. Previously
-    # this relied on Python's stable sort silently preserving the created_at-desc
-    # order the initial query happened to return cards in — correct in practice,
-    # but not something a reader could tell without checking sort stability.
+    # Highest rating first, then the most recently updated.
     ranked = sorted(cards, key=lambda c: (c.rating, c.updated_at), reverse=True)
     featured_ids = {c.id for c in ranked[:featured_count] if c.rating >= 3.0}
     for c in cards:

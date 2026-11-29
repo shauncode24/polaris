@@ -1,26 +1,15 @@
-"""Reconciles a skill's headline confidence number against contradicting
-signals already present elsewhere in the same IdentityFacts object —
-claim_risk_details (unsupported resume claims not backed by GitHub) and
-timeline_plausibility_notes (GitHub evidence for a skill postdating a
-resume-claimed usage window).
+"""Reconciles a skill's confidence with signals that contradict it:
+claim_risk_details (resume claims GitHub doesn't support) and
+timeline_plausibility_notes (GitHub evidence for a skill dating from after
+the resume says it was used).
 
-Fixes the "top_skills vs narrative.contradictions" disagreement flagged
-as the Critical finding in the Engineering Identity audit: previously a
-skill's confidence was computed purely from decayed evidence weight,
-with claim-risk and timeline signals living only in separate,
-narrative-facing fields. The same object could assert "Docker: 0.81
-confidence" in top_skills while simultaneously saying "Docker's GitHub
-evidence contradicts your resume claim" in claim_risk_details, with
-nothing in the object itself resolving which one a consumer should
-believe. This module is that reconciliation step: every top_skill
-entry's confidence is now the SAME confidence a consumer reading
-top_skills alone would land on, whether or not they also read
-claim_risk_details.
+Without this, one report could give "Docker: 0.81" while saying elsewhere
+that Docker's GitHub evidence contradicts the resume. Every skill's
+confidence already includes the discount.
 
-Deterministic only — no LLM call. Reuses the existing claim-risk penalty
-table from resume/claim_risk.py so this can never disagree with how
-project ranking and the tailored resume discount claim risk elsewhere in the
-codebase.
+Deterministic, with no model call. Uses the claim-risk penalties of
+resume/claim_risk.py, so that it agrees with project ranking and the
+tailored resume.
 """
 from app.services.resume.claim_risk import CLAIM_RISK_MULTIPLIER
 

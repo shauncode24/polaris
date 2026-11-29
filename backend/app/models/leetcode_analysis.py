@@ -10,15 +10,12 @@ from app.models.base_types import uuid_pk
 
 
 class LeetcodeEngineeringSnapshot(Base):
-    """Derived, append-only rollup of the cross-module LeetCode x GitHub
-    inference (Engineering Maturity Quadrant, company readiness, resume-
-    claim verification) — see LeetCode Module Review §5. One row per
-    sync event that could plausibly move the quadrant (a LeetCode sync,
-    a manual LeetCode submission, or a GitHub sync), so the quadrant has
-    real historical trend instead of only ever reflecting "right now".
-    Tied to the LeetCode ProfileSnapshot it was computed alongside for
-    lineage; never a source of truth on its own — always safe to
-    recompute and re-append from the underlying facts (§5.5 'inference').
+    """Derived, append-only rollup of the LeetCode x GitHub inference (engineering
+    maturity quadrant, company readiness, resume-claim checks). One row per sync
+    that could move the quadrant (a LeetCode sync, a manual submission or a
+    GitHub sync), so the quadrant has a history. Tied to the LeetCode
+    ProfileSnapshot it was computed with; always safe to recompute from the
+    underlying facts.
     """
     __tablename__ = "leetcode_engineering_snapshots"
 

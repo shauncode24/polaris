@@ -35,7 +35,8 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [x] **Commit step 46.** Done.
 - [x] **Commit step 47.** Done.
 - [x] **Commit step 48.** Done.
-- [ ] **Commit step 49.**
+- [x] **Commit step 49.** Done.
+- [ ] **Commit step 50.**
 - [ ] **Try the Resume page** (after migrating): press "Run Analysis", then "AI Review". There is now one score (ATS), and a rewrite may carry a "Check before using" note. Tell me whether those notes appear too often with real suggestions, and whether your score moved in a way that looks wrong.
 - [ ] **Try the account page** (Settings in the sidebar): download your data and open `data.json`, and tell me if anything you expected is missing. Test deletion **only on a throwaway account**: it can't be undone.
 - [ ] **Confirm your own account** after migrating. Existing password accounts count as unconfirmed, so AI features stop until you do (Google accounts are already confirmed). Press "Send it again" on the banner, then open the link. Until email is set up (next item), the link is printed in the backend's terminal.

@@ -1,15 +1,6 @@
 # backend/app/services/taxonomy/skill_taxonomy.py
-"""Shared skill/curriculum taxonomy — moved out of app/services/jobs/
-skill_categories.py per the Job Intelligence design doc §2.4, since
-Career Planner (career_planner/curriculum.py) already independently
-touches curriculum concepts and neither Job Intelligence nor Skill Gap
-Analyzer should "own" this vocabulary exclusively.
-
-This is a duplicate of the data in jobs/skill_categories.py during the
-transition (that module is left untouched for backward compatibility —
-see Phase 5 in the design doc, not yet done). Job Intelligence's
-normalization stage and Skill Gap Analyzer's category_breakdown module
-both import from HERE going forward; nothing else should.
+"""The shared skill and curriculum taxonomy, used by Job Intelligence, the skill
+gap and the career planner (career_planner/curriculum.py).
 """
 
 CATEGORY_MAP: dict[str, str] = {
@@ -44,13 +35,10 @@ CATEGORY_MAP: dict[str, str] = {
 }
 DEFAULT_CATEGORY = "General Technical"
 
-# NEW (review finding #4) — a JD requirement stated as a process or
-# practice ("git workflows", "design patterns", "SDLC", "database
-# queries and scripts") is a real requirement, but it isn't a product
-# and shouldn't be lumped into "General Technical" alongside genuinely
-# unclassified technologies either — it's its own recognizable bucket.
-# This is a keyword heuristic, not a claim of perfect classification:
-# it only fires when nothing in CATEGORY_MAP already matched.
+# A requirement stated as a practice ("git workflows", "design patterns",
+# "SDLC") is real but isn't a product, so it has its own category and doesn't
+# fall into "General Technical". A keyword rule, used only when CATEGORY_MAP
+# has no match.
 PROCESS_CATEGORY = "Process & Practice"
 
 _PROCESS_KEYWORDS = [

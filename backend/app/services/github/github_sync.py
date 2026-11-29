@@ -370,11 +370,8 @@ async def sync_github(db: AsyncSession, user, username: str, token: str) -> dict
         db.add(row)
     await db.flush()
 
-    # --- FIX #3: technology depth is now computed BEFORE skill evidence
-    # is synced, since evidence weight scaling now depends on it. Reads
-    # the just-upserted GithubProjectAnalysis rows (execute() above
-    # already sent them to the DB within this transaction, so this select
-    # sees current data regardless of ordering relative to the flush). ---
+    # Depth comes before skill evidence, whose weight depends on it. It reads the
+    # GithubProjectAnalysis rows just upserted in this transaction.
     analysis_rows_result = await db.execute(
         select(GithubProjectAnalysis).where(GithubProjectAnalysis.user_id == user.id)
     )

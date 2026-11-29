@@ -1,14 +1,6 @@
-"""Canonical, single-source detectors shared across every resume
-analysis module. Before this file existed, metric detection, strong-verb
-detection, and tech-keyword detection were each independently
-re-implemented in bullet_analysis.py, analysis/content.py,
-analysis/metrics.py, analysis/bullet_strength.py, and
-ats_scorer_v2.py — meaning "does this bullet have a metric" could
-legitimately return different answers depending on which module asked.
-
-This module is the fix: ONE metric pattern, ONE strong-verb vocabulary,
-ONE tech-keyword vocabulary. Every consumer imports from here. Extend
-these sets by hand, in one place, when new signal is needed.
+"""The detectors shared by the resume analysis modules: one metric pattern, one
+strong-verb list and one tech-keyword list, so that "does this bullet have a
+metric" has one answer whoever asks. Extend them here.
 """
 import re
 
@@ -67,10 +59,7 @@ def has_filler(text: str) -> bool:
 
 
 # --- Tech / keyword vocabulary -------------------------------------------
-# Single canonical pool. analysis/keywords.py's DEFAULT_SW_KEYWORDS and
-# ats_scorer_v2.py's TECH_KEYWORDS used to be two separately hand-maintained
-# sets that could silently drift apart — this is the merged union, used by
-# both now.
+# The one pool, used by analysis/keywords.py and ats_scorer_v2.py.
 TECH_KEYWORD_POOL: frozenset[str] = frozenset({
     "python", "javascript", "typescript", "java", "c++", "c#", "go", "golang",
     "rust", "ruby", "php", "swift", "kotlin", "scala", "bash",
@@ -89,11 +78,7 @@ TECH_KEYWORD_POOL: frozenset[str] = frozenset({
 })
 
 # --- Contact-info / link detection ---------------------------------------
-# Single canonical set — previously ats_checks.py, analysis/parsing.py, and
-# ats_scorer_v2.py each hand-rolled their own copies of these same patterns,
-# meaning "does this resume have an email" could legitimately disagree
-# depending on which module asked. Same fix philosophy as the metric/verb
-# detectors above.
+# One set of patterns, so every check agrees on whether a resume has an email.
 EMAIL_PATTERN = re.compile(r"[\w.\-]+@[\w.\-]+\.\w+")
 # 9 to 15 digits, grouped in any way by up to two spaces, dots, hyphens or
 # brackets at a time. Nine, so that years ("2019-2023") and dates don't count;

@@ -60,11 +60,9 @@ DEFAULT_TIER_WEIGHT = 1.0  # unknown tier (e.g. manual entry with no tier data) 
 
 
 def topic_totals(tag_counts: dict[str, int]) -> dict[str, int]:
-    """Sums raw per-tag solved counts into per-canonical-topic totals.
-    Topics with no matching tag in tag_counts still appear, at 0 —
-    that's what makes blind-spot detection possible (§ blind_spots).
-    This is the RAW, unweighted count — always shown to the user
-    alongside the weighted mastery score, never replaced by it.
+    """Per-tag solved counts summed into canonical topics. Topics without a matching
+    tag appear at 0, which is how blind spots are found. This is the unweighted
+    count, always shown beside the weighted score.
     """
     totals = {topic: 0 for topic in CANONICAL_TOPICS}
     for tag, count in tag_counts.items():

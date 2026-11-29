@@ -1,9 +1,6 @@
-"""Goal/JD-aware project ranking — replaces the old generic pairwise
-"which project wins on 4 hardcoded axes" comparison with a ranking
-across the ENTIRE portfolio, scored against the user's actual target
-role (missing/have skills from their most recent Skill Gap Analysis)
-when one exists. Deterministic ranking only; prose explanation lives in
-the Project Intelligence agent, never here.
+"""Goal-aware project ranking: the whole portfolio scored against the target role
+(missing and held skills from the latest skill gap) when there is one.
+Deterministic; the prose explanation comes from the Project Intelligence agent.
 """
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,10 +16,9 @@ BASE_WEIGHT = 1.0
 JD_MATCH_WEIGHT = 2.0
 UNDERSOLD_BONUS = 0.5
 COLLABORATION_BONUS = 0.5
-# Previously computed by overview.py but never consumed by any ranking or
-# recommendation logic in this module. A "resume_it" project (stale but
-# still high-quality) is worth surfacing before it's forgotten entirely;
-# a "retire_it" project (stale AND low-quality) shouldn't be led with.
+# Maintenance advice from overview.py: a "resume_it" project (stale but good) is
+# worth raising before it's forgotten; a "retire_it" one (stale and weak) should
+# not lead.
 ABANDONMENT_RESUME_IT_BONUS = 0.5
 ABANDONMENT_RETIRE_IT_PENALTY = 0.5
 
@@ -105,14 +101,10 @@ async def build_goal_aware_ranking(db: AsyncSession, user_id, job_intelligence_i
 
 
 async def build_projects_comparison(db: AsyncSession, user_id, overview=None) -> ProjectComparison | None:
-    """Kept for the existing pairwise-metrics UI card — now sourced from
-    the top 2 of the goal-aware ranking instead of a generic rating
-    sort, so the "winner" reflects real target-role relevance whenever
-    a target job exists. The metric axes below now include one directly
-    tied to a real ranking input (claim-audit risk) rather than being
-    computed entirely independently of what the ranking score is actually
-    based on — previously a project could win the overall ranking while
-    losing every displayed axis, with nothing explaining why.
+    """The pairwise comparison card: the top two of the goal-aware ranking, so the
+    winner reflects relevance to the target job when there is one. One axis
+    (claim-audit risk) is a real ranking input, so the card helps explain the
+    winner.
     """
     overview = overview or await build_projects_overview(db, user_id)
     ranking = await build_goal_aware_ranking(db, user_id, overview=overview)

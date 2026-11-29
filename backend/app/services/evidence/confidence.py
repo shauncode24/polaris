@@ -32,14 +32,8 @@ from app.services.resume.timeline_plausibility import build_timeline_plausibilit
 
 
 async def build_evidence_details(db: AsyncSession, evidence_rows: list[SkillEvidence]) -> list[str]:
-    """Human-readable evidence trail for a list of SkillEvidence rows.
-    Unchanged by the user-scoping fix — it operates on rows already
-    handed to it by a caller, and never queries SkillEvidence itself.
-
-    Phase 4: added a "linkedin_profile" branch so LinkedIn-sourced
-    evidence gets a real, visible provenance label instead of silently
-    contributing to confidence math with no corresponding detail string
-    (previously the only source_type that fell through every branch).
+    """Human-readable source labels for evidence rows. It describes the rows it is
+    given and never queries SkillEvidence itself.
     """
     project_ids = [e.source_id for e in evidence_rows if e.source_type == "project" and e.source_id]
     experience_ids = [e.source_id for e in evidence_rows if e.source_type == "experience" and e.source_id]
@@ -160,12 +154,8 @@ async def get_all_skill_confidences(db: AsyncSession, user_id) -> dict[str, floa
 
 
 async def get_claim_risk_details(db: AsyncSession, user_id) -> list[dict]:
-    """Real, unresolved (high/medium) Claim Audit findings, one entry per
-    flagged project — each carries "unsupported_claims" so a consumer can
-    tell WHICH skill(s) a given finding implicates. Made public and
-    relocated here from identity_builder.py's private
-    _get_claim_risk_details so it has exactly one owner, callable by both
-    Engineering Identity and the Skill Gap Analyzer.
+    """Unresolved (high or medium) claim audit findings, one per flagged project,
+    each with "unsupported_claims" so a reader can tell which skills it concerns.
     """
     proj_result = await db.execute(
         select(Project).where(Project.user_id == user_id).order_by(Project.created_at.desc())

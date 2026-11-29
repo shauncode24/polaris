@@ -1,10 +1,6 @@
-"""Real per-project timeline, replacing the old account-level sync-event
-feed (which only ever told the user "GitHub sync completed" — nothing
-about their PROJECTS specifically). Reads consecutive PortfolioAnalysis
-rows (now actually written by github_sync.py — see the wiring change
-there) and surfaces their real, dated observations. This is genuine
-project-level memory instead of account-level noise wearing a project
-page's costume.
+"""Each project's own timeline, read from consecutive PortfolioAnalysis rows
+(written by github_sync.py): their dated observations about projects, not
+account events.
 """
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession

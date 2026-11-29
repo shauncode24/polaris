@@ -1,10 +1,7 @@
 # backend/app/services/skill_gap/comparison.py
-"""Core have/partial/missing loop — moved from jobs/gap_analysis.py.
-Now takes a JobIntelligenceProfile instead of a raw canonical_skills
-dict + architecture_topics list; the role-intrinsic priority ordering
-(band boundaries) is derived here from the profile's own
-requirement_type + curriculum_phase, then handed to the narrowed
-prioritize_missing_skills() as a given, per design doc §5.4.
+"""The have, partial and missing comparison. Priority order within the role comes
+from the profile's requirement_type and curriculum_phase, and is handed to
+prioritize_missing_skills() as given.
 """
 from collections import Counter
 from dataclasses import dataclass

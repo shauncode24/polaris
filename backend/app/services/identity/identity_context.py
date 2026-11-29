@@ -1,59 +1,29 @@
 # backend/app/services/identity/identity_context.py
-"""Adapter between the persisted Engineering Identity layer and the
-Interview Response Agent — the ONE place Interview reads from Identity
-(implementation plan §3/§6). Never mutates anything; never triggers a
-refresh (that's already wired into every real data-producing event via
-identity_refresh.py — Interview is a pure consumer).
+"""The one place the interview agent reads the Engineering Identity. It changes
+nothing and never triggers a refresh: every event that changes data does that
+itself (identity_refresh.py).
 
-Falls back to a live, unpersisted build_identity_facts() computation
-when the user has no EngineeringIdentity snapshot yet — same fallback
-pattern api/sync.py's get_leetcode_workspace already uses for
-engineering_quadrant.
+Without a saved snapshot, the facts are built live and not saved.
 
-TOKEN BUDGET FIX: this is now where the interview-specific slimming
-lives, on top of identity_synthesizer's own general-purpose slimming
-(_slim_top_skills / _slim_coverage_gaps). Two real problems were making
-the interview payload oversized:
+On top of identity_synthesizer's own slimming, this drops what the interview
+prompt doesn't use, to save tokens:
 
-  1. claim_risk_details could contain duplicate entries for the same
-     conceptual project — a known consequence of duplicate Project rows
-     from repeated resume uploads (see projects/overview.py's own
-     normalize_name-based dedup for the same underlying issue). Each
-     duplicate Project row gets its own Claim Audit row, so the same
-     real finding could appear twice, or more, in the raw facts.
-  2. source_freshness and coverage_gaps.project_suggestions are real,
-     useful fields — but the INTERVIEW prompt never references either
-     one (only identity.evidence_coverage.completeness_label is used
-     for freshness calibration; project_suggestions is a Resume-
-     workspace-facing field). Sending fields a prompt never reads is
-     pure token waste.
+  1. Duplicate claim_risk_details for one project. Repeated resume uploads
+     leave duplicate Project rows (projects/overview.py dedupes by
+     normalize_name for the same reason), and each has its own claim audit.
+  2. source_freshness and coverage_gaps.project_suggestions, which the prompt
+     never refers to (only evidence_coverage.completeness_label is used).
 
-Neither of these is new "smart" filtering — it's dropping duplicates and
-fields with no consumer in this specific prompt, the same way
-identity_synthesizer.py already slims for its own (different) prompt.
+"weakness_signals" gives a weakness question (biggest weakness, failure,
+mistake) something real to draw on: skills with low but real evidence, never
+an invented gap, plus counts of gaps between sources. They are computed from
+the full reconciled confidences, since a weak skill is rarely in the top ten.
 
-WEAKNESS-SIGNAL FIX (Interview Agent implementation plan §E): before
-this existed, only "strengths" had a deterministic signal to draw on
-(identity.top_skills) — a weakness-shaped question (biggest_weakness,
-failure, mistake) had nothing equivalent, so the plan stage had to
-either invent a generic weakness or reach vaguely into coverage_gaps
-text. "weakness_signals" fixes that: it surfaces real, LOW-confidence
-but genuinely EVIDENCED skills (the candidate has real, if thin,
-evidence — this is never an invented gap) plus real cross-source gap
-counts, computed fresh from the SAME unbounded reconciled-confidence
-map the Skill Gap Analyzer uses, not from the top-10-only top_skills
-slice (a weak skill will almost never make that top-10 cut by
-definition).
-
-Returns a SLIM projection for the "framing" layer only (top_skills here
-is IdentityFacts' own top-10, role_fit, quadrant, etc.) — reusing
-identity_synthesizer's own slimming helpers rather than re-deriving
-them, so this can never disagree with what the synthesis LLM call
-itself was given. This is NOT the source for context["profile"]["skills"]
-— that field needs the full, unbounded reconciled skill list (every
-evidenced skill, not just the top 10), which context_builder.py sources
-directly from reconciled_confidence.get_reconciled_skill_confidences()
-(itself slimmed to skill+confidence only — see that module's docstring).
+Returns a slim view for framing only (the identity's own top-ten skills, role
+fit, quadrant and so on), using identity_synthesizer's slimming helpers so it
+agrees with what the synthesis was given. context["profile"]["skills"] is not
+taken from here: it needs every evidenced skill, which context_builder.py
+reads from get_reconciled_skill_confidences.
 """
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -149,7 +119,7 @@ async def _build_weakness_signals(db: AsyncSession, user_id, raw_coverage_gaps: 
 
 
 async def build_identity_context_for_interview(db: AsyncSession, user_id) -> dict:
-    """Slim Identity projection for the Interview Agent's prompt context.
+    """Slim Identity projection for the interview agent's prompt context.
     Shape:
     {
         "top_skills": [{"skill", "confidence", "corroboration_count", ...}],
@@ -158,15 +128,13 @@ async def build_identity_context_for_interview(db: AsyncSession, user_id) -> dic
         "company_readiness": [...],
         "claim_risk_details": [...],       # deduped by project name
         "coverage_gaps": {...slimmed, project_suggestions dropped...},
-        "weakness_signals": {...},          # NEW — see module docstring
+        "weakness_signals": {...},          # see the module docstring
         "timeline_plausibility_notes": [...],
         "evidence_coverage": {...},
-        "is_live_fallback": bool,  # true if no persisted snapshot existed yet
+        "is_live_fallback": bool,  # true if no saved snapshot existed
     }
-    Deliberately does NOT include "source_freshness" — the raw per-source
-    freshness dict is real data, but nothing in the interview prompt
-    reads it (only evidence_coverage.completeness_label is referenced),
-    so it's dropped here rather than shipped unused.
+    "source_freshness" is left out: the prompt reads only
+    evidence_coverage.completeness_label.
     """
     cached = await get_latest_engineering_identity(db, user_id)
 
