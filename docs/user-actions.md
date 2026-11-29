@@ -38,7 +38,10 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [x] **Commit step 49.** Done.
 - [x] **Commit step 50.** Done.
 - [x] **Commit step 51.** Done.
-- [ ] **Commit step 52.** Run `git add -A` first: only part of the step is staged. Then click through the app once; nothing should look or behave differently.
+- [x] **Commit step 52.** Done.
+- [ ] **Click through the app once** after step 52; nothing should look or behave differently.
+- [ ] **Approve the design** (step 53): open the mockups in `docs/design/step-53/`, then answer the three points under "To approve" in its `README.md`. Step 54 waits for this.
+- [ ] **Commit step 53.**
 - [ ] **Format the frontend later** (the rest of step 52): easiest after the redesign (step 54c), which rewrites most of these files. Ask me, or run `npm run format` in `frontend/` and add the format check to CI.
 - [ ] **Try the Resume page** (after migrating): press "Run Analysis", then "AI Review". There is now one score (ATS), and a rewrite may carry a "Check before using" note. Tell me whether those notes appear too often with real suggestions, and whether your score moved in a way that looks wrong.
 - [ ] **Try the account page** (Settings in the sidebar): download your data and open `data.json`, and tell me if anything you expected is missing. Test deletion **only on a throwaway account**: it can't be undone.
@@ -64,7 +67,7 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 
 ## Decisions I'm waiting on
 
-- [ ] **Design direction for the redesign** (step 53): what you dislike about the current UI, and any apps or sites whose look you'd like to borrow from.
+- [ ] **Design items that need backend work** (step 53): nine are listed in `docs/design/step-53/README.md`. Recommended: leave them all out of the redesign.
 - [ ] **Secondary pages in the redesign** (dashboard nudges, weekly brief, planner, Identity page). The plan froze them ("only unbreak or delete"). Recommended: they take the new shared components but no new layouts; any you don't want can be deleted in step 52.
 - [ ] **Re-run the job extraction check** on the 10 saved postings (`app/scripts/eval_jd_extraction.py`), to confirm that marking off the posting's text hasn't lowered its accuracy. It costs about 70,000 of the free tier's 200,000 daily tokens, so I haven't.
 
