@@ -6,7 +6,7 @@ Estimates assume one developer working part-time and are rough. Total: about **1
 
 ## Progress
 
-Updated after step 48. Unmarked steps (49 to 71, plus 13) are not started.
+Updated after step 49. Unmarked steps (50 to 71, plus 13) are not started.
 
 | Stage | Status | Steps |
 |---|---|---|
@@ -17,14 +17,14 @@ Updated after step 48. Unmarked steps (49 to 71, plus 13) are not started.
 | E. LLM foundation | ✅ done | 25 to 28 |
 | F. Tailored resume | ✅ done | 29 to 37 |
 | G. Interview kit and practice | ✅ done | 38 to 43 |
-| H. Hardening and account basics | ◐ in progress | 44 to 48 done; 49 to 51 not started |
+| H. Hardening and account basics | ◐ in progress | 44 to 49 done; 50 and 51 not started |
 | I. Frontend quality | not started | 52 to 57 |
 | J. Deployment | not started | 58 to 67 |
 | K. Beta and launch | not started | 68 to 71 |
 
-**44 of 71 steps done, 1 partial, 2 skipped, 24 not started** (23 of them in Stages H to K).
+**45 of 71 steps done, 1 partial, 2 skipped, 23 not started** (22 of them in Stages H to K).
 
-Legend: ✅ done and verified as described, ◐ partly done, ⏭ skipped on purpose. Tests: 1292 pass against a throwaway database; the frontend builds.
+Legend: ✅ done and verified as described, ◐ partly done, ⏭ skipped on purpose. Tests: 1318 pass against a throwaway database; the frontend builds.
 
 ### Where the work differs from the plan
 
@@ -182,7 +182,8 @@ New tables: `InterviewKit` (user, JD), `InterviewQuestion` (category, text, evid
     - **Status:** Done, **with data export**. `DELETE /account` needs the password (or, for an account without one, its email address typed), is limited like sign-in, stops the user's running jobs and removes every row of theirs in one transaction, including uploaded files and the stored GitHub token. `GET /account/export` gives a zip: `data.json` plus uploaded PDF resumes, without the password hash, tokens, sign-in sessions or temporary caches. Which tables are a user's is read from the models (`services/account/data.py`), and tests fail if a new table has no owner or a model is missing; no migration. New account page (`/account`, "Settings" in the sidebar). Verified by tests (a row in every table for two users; the journey test now ends by exporting and deleting) and a headless-Chrome run; **not tried with Google sign-in or on your own data**. **Kept after deletion:** skill and capability names and the cached model answers shared by all users, which carry no owner but include skill names as they were written; server logs, which name user ids and the text of interview questions; database backups; and whatever the model provider already received. **Limits:** an account without a password is protected only by typing its address; deleting and signing up again resets the daily AI limit; jobs run by another server process aren't stopped, only unable to save; the download is built in memory.
 ✅ 48. Collapse the remaining parallel implementations, one at a time, each with tests first: one role-fit module, one resume-analysis entry point (decide whether `/resume/review` and `/resume/analyze` are separate features), one bullet-analysis path. Migrate the remaining `chat_completion` call sites to `llm_json`.
     - **Status:** Done. **Decided with you: two separate features, split cleanly.** `/resume/analyze` is now fixed rules only: it answers at once, needs no model, confirmed address or AI allowance, and the same resume always scores the same. `/resume/review` is written feedback built on that analysis (running one if the latest resume has none); its own second score is gone, and each rewrite passes the tailored resume's check, so one with a figure the bullet doesn't state is removed and other new wording is marked "Check before using", including in reviews saved earlier. **Role fit** is one module (`services/identity/role_fit.py`, from three) and reads evidence like everything else, so hidden skills and items and replaced uploads no longer count and unsupported claims lower it. The resume analysis's role fit, which no screen showed, is removed, along with the model call the Resume page made for it and the unused panel. **Bullets** are split in one place, shared with the tailored resume: every non-empty line counts in every check, and list marks including a glyph with no space after it are removed. No `chat_completion` call sites were left to migrate (step 25); a test now keeps it that way. Tests recorded the old numbers first, and an ordinary resume scores the same; verified by tests, a frontend build and a headless-Chrome run with no model. **Not tried with the real model.** **Changes you may notice:** role-fit ratings may differ, and scores of resumes with very short or oddly marked lines may move. **Limits:** the review's summary, strengths, fixes and reasons are the model's prose and aren't checked; the word check flags fair rewording too; the analysis and review still include items you have hidden; a review uses the latest saved analysis until you run a new one.
-49. Dependency hygiene: declare `cryptography` directly, pin versions, replace `passlib`, fix the `utcnow()` deprecation. (`passlib` is already replaced: it had stopped working with the installed `bcrypt`, which broke email sign-up and sign-in.)
+✅ 49. Dependency hygiene: declare `cryptography` directly, pin versions, replace `passlib`, fix the `utcnow()` deprecation. (`passlib` is already replaced: it had stopped working with the installed `bcrypt`, which broke email sign-up and sign-in.)
+    - **Status:** Done. Every package the code imports is declared (`cryptography`, and also `pydantic` and `starlette`, which only arrived through FastAPI), and every direct dependency, backend and frontend, has one exact version: the one the lock files already held, so nothing was upgraded. `sqlalchemy[asyncio]` now brings `greenlet` on every platform. The images and the CI workflow install only what is locked (`uv sync --locked`, `npm ci`, uv 0.11.29). The one `utcnow()` left was in a test; a deprecation warning from the project's own code now fails the test run. Tests keep imports declared and versions exact. Verified by tests, and by building both images and running them with networking off; **CI has still not run** (step 5). **Found, not fixed:** audits report known vulnerabilities in 7 backend and 6 frontend packages (listed in `docs/user-actions.md`); `python-jose` has no fixed release. **Limits:** the base images and the CI actions are pinned only to a major or minor version.
 50. Remove the roughly 114 changelog-style comments ("FIX (Important #5)", "Phase 1 §1.4", "review finding #7") as part of touching each file, keeping comments that explain current behaviour.
 51. Handle LLM prompt-injection risk: delimit untrusted text in the LinkedIn, job and resume prompts and add one test per prompt that injected instructions don't change the output schema.
     - **Gate:** an LLM outage never produces a 500, the rate-limit, deletion and password-reset tests pass.

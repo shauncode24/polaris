@@ -34,7 +34,8 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [x] **Commit step 45.** Done.
 - [x] **Commit step 46.** Done.
 - [x] **Commit step 47.** Done.
-- [ ] **Commit step 48.**
+- [x] **Commit step 48.** Done.
+- [ ] **Commit step 49.**
 - [ ] **Try the Resume page** (after migrating): press "Run Analysis", then "AI Review". There is now one score (ATS), and a rewrite may carry a "Check before using" note. Tell me whether those notes appear too often with real suggestions, and whether your score moved in a way that looks wrong.
 - [ ] **Try the account page** (Settings in the sidebar): download your data and open `data.json`, and tell me if anything you expected is missing. Test deletion **only on a throwaway account**: it can't be undone.
 - [ ] **Confirm your own account** after migrating. Existing password accounts count as unconfirmed, so AI features stop until you do (Google accounts are already confirmed). Press "Send it again" on the banner, then open the link. Until email is set up (next item), the link is printed in the backend's terminal.
@@ -58,6 +59,12 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [ ] **Remove the throwaway test database when you're done:** `docker rm -f polaris-test-pg`. Docker Desktop was started for it and is still running.
 
 ## Decisions I'm waiting on
+
+- [ ] **Update packages with known vulnerabilities** (found 2026-11-29; the pinned versions are the ones already in use). Recommended before launch: take the fixed versions, and replace `python-jose` with PyJWT, as it and `ecdsa`, which it brings in, have no fixed release.
+  - Worth doing soonest: `certifi` (trusts a certificate authority whose keys were compromised, so it affects outgoing HTTPS).
+  - Backend, with fixes, in parts the app doesn't appear to use or only feeds trusted data: `cryptography` (needs the major version 50), `urllib3`, `pyasn1`, `dnspython`.
+  - `python-jose` and `ecdsa`: the reported attacks need a public key as the signing key, or ECDSA signing; the app uses neither.
+  - Frontend: `vite`, `react-router`, `postcss`, `nanoid`, `source-map-js` (build tools, the development server, or a React Router mode the app doesn't use). Check again with `npm audit` in `frontend/`.
 
 - [ ] **Daily AI limit per user.** Set to 100 calls. On Groq's free tier that is too generous to protect anyone: one person using all of it could spend the whole app's 200,000 daily tokens. Roughly 30 would stop one user taking everything but still allows only about a handful of active users a day. Change it with `LLM_DAILY_CALLS_PER_USER` in `.env`; decide it together with the provider below.
 - [ ] **How much evidence should count?** A skill needs a score of 60% to be met and 30% to count partly. One source rarely gets there: a skill used in one job (25%) or seen in one ordinary GitHub repo (18% to 39%) is usually shown as a gap, and one project that describes it (35%) only counts partly. LeetCode is more generous by design: 100 problems across 5 topics meets "algorithms" by itself. Tell me if either should change; the numbers are in `services/evidence/scoring.py`.

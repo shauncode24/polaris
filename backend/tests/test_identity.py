@@ -207,7 +207,7 @@ class TestAgeDays:
 
     def test_naive_datetime_treated_as_utc(self):
         """Naive datetimes without tzinfo are treated as UTC — must not raise."""
-        naive = datetime.utcnow() - timedelta(days=3)
+        naive = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=3)
         result = _age_days(naive)
         assert result is not None
         assert result >= 3

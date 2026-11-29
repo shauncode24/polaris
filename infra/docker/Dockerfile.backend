@@ -1,5 +1,6 @@
 FROM python:3.13-slim
 WORKDIR /app
 COPY backend/ .
-RUN pip install uv && uv sync
+# --locked: fail rather than resolve anew if uv.lock doesn't match pyproject.toml.
+RUN pip install uv==0.11.29 && uv sync --locked
 CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
