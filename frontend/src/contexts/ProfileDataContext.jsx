@@ -19,6 +19,11 @@ function loadInitial(userId) {
   }
 }
 
+// For a deleted account: removes what this browser kept about its profile.
+export function forgetProfileData(userId) {
+  localStorage.removeItem(storageKey(userId))
+}
+
 export function ProfileDataProvider({ children }) {
   const { user } = useAuth()
   const userId = user?.id

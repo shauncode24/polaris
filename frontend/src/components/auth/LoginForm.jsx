@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import FormField from './FormField'
 import PasswordField from './PasswordField'
@@ -11,6 +11,7 @@ import './AuthForm.css'
 function LoginForm() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const deleted = useSearchParams()[0].get('account') === 'deleted'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -37,6 +38,7 @@ function LoginForm() {
         Don&apos;t have an account? <Link to="/signup">Sign up</Link>
       </p>
 
+      <AuthMessage tone="success">{deleted && 'Your account and its data have been deleted.'}</AuthMessage>
       <AuthMessage tone="error">{error}</AuthMessage>
 
       <FormField

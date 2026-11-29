@@ -197,11 +197,13 @@ def _auth(user_id) -> dict:
     return {"Authorization": f"Bearer {create_access_token(str(user_id))}"}
 
 
-@pytest.fixture(scope="session")
+# Made afresh for each test: an access token lasts only minutes, and a whole run
+# can take longer.
+@pytest.fixture
 def alice_headers(seeded) -> dict:
     return _auth(seeded["alice_id"])
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def bob_headers(seeded) -> dict:
     return _auth(seeded["bob_id"])

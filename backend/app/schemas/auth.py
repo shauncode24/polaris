@@ -51,6 +51,8 @@ class UserResponse(BaseModel):
     email: str | None = None
     avatar_url: str | None = None
     auth_provider: str
+    # Whether deleting the account asks for a password or the email address.
+    has_password: bool
     github_username: str | None = None
     leetcode_username: str | None = None
     # True while AI features wait for the user to confirm their address.

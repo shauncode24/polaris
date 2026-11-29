@@ -63,6 +63,21 @@ def _dedupe_key(kind: str, inputs: tuple) -> str:
     return f"{kind}:{digest}"
 
 
+def _task_name(user_id) -> str:
+    return f"job-of-{user_id}"
+
+
+async def cancel_for(user_id) -> None:
+    """Stops the jobs this process is running for a user, and waits until they
+    have let go of the database. (One run by another process fails when it next
+    saves anything for a user who is gone.)
+    """
+    theirs = [task for task in _tasks if task.get_name() == _task_name(user_id)]
+    for task in theirs:
+        task.cancel()
+    await asyncio.gather(*theirs, return_exceptions=True)
+
+
 def _failure(status: int, detail) -> dict:
     return {"status": JOB_FAILED, "error_status": status, "error_json": jsonable_encoder(detail)}
 
@@ -133,7 +148,7 @@ async def start(
             )
             if created is not None:
                 await db.commit()
-                task = asyncio.create_task(_run(created, user_id, kind, work))
+                task = asyncio.create_task(_run(created, user_id, kind, work), name=_task_name(user_id))
                 _tasks.add(task)
                 task.add_done_callback(_tasks.discard)
                 return created

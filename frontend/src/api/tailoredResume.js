@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiFetch } from './client'
+import { API_BASE_URL, apiFetch, saveFile } from './client'
 import { authFetch } from './session'
 
 async function handle(response) {
@@ -46,15 +46,5 @@ export async function downloadTailoredResume(token, jobId, version, format) {
     { headers: authHeaders(token) },
   )
   if (!response.ok) await handle(response) // throws with the server's message
-
-  const named = /filename\*=UTF-8''([^;]+)/.exec(response.headers.get('Content-Disposition') ?? '')
-  const url = URL.createObjectURL(await response.blob())
-  const link = document.createElement('a')
-  link.href = url
-  link.download = named ? decodeURIComponent(named[1]) : `resume.${format}`
-  document.body.append(link)
-  link.click()
-  link.remove()
-  // Released later: some browsers start reading the file after the click returns.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  await saveFile(response, `resume.${format}`)
 }

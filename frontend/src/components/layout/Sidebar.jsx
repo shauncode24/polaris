@@ -86,7 +86,7 @@ function useNavGroups() {
     {
       label: 'Account',
       items: [
-        { key: 'settings', label: 'Settings', icon: IconGear },
+        { key: 'settings', label: 'Settings', icon: IconGear, to: '/account' },
         { key: 'help', label: 'Help & Docs', icon: IconHelpCircle },
       ],
     },

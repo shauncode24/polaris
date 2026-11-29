@@ -32,7 +32,9 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [x] **Commit step 43.** Done.
 - [x] **Commit step 44.** Done.
 - [x] **Commit step 45.** Done.
-- [ ] **Commit step 46.**
+- [x] **Commit step 46.** Done.
+- [ ] **Commit step 47.**
+- [ ] **Try the account page** (Settings in the sidebar): download your data and open `data.json`, and tell me if anything you expected is missing. Test deletion **only on a throwaway account**: it can't be undone.
 - [ ] **Confirm your own account** after migrating. Existing password accounts count as unconfirmed, so AI features stop until you do (Google accounts are already confirmed). Press "Send it again" on the banner, then open the link. Until email is set up (next item), the link is printed in the backend's terminal.
 - [ ] **Set up email** and try it: in `.env`, set `SMTP_HOST=smtp.gmail.com`, `SMTP_USERNAME` to your Gmail address and `SMTP_PASSWORD` to a Gmail "app password" (needs 2-step verification; enter it without spaces). Restart the backend, then sign up with a second address and use "Forgot your password?". Tell me if either email doesn't arrive or lands in spam. Never paste the password into chat.
 - [ ] **Sign in again** after migrating: older sign-ins are no longer accepted. Open the app at `http://localhost:5173`, not `127.0.0.1`, or you'll be signed out on every reload. You can delete `JWT_EXPIRE_MINUTES` from `.env`; nothing reads it now.
@@ -78,7 +80,7 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 
 ## Later (not yet needed)
 
-- [ ] Privacy policy and terms (they must say user data is sent to the LLM provider).
+- [ ] Privacy policy and terms. They must say that user data is sent to the LLM provider, and that a deleted account's data stays in database backups until they expire and in server logs until those are discarded (decide how long you keep each).
 - [ ] Domain name and TLS, once hosting is chosen.
 - [ ] 5 to 10 real people for the closed beta (Stage K).
 - [ ] Error-tracking account (Sentry or similar) for Stage J.

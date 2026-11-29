@@ -131,6 +131,7 @@ def user_details(user: User) -> dict:
         "email": user.email,
         "avatar_url": user.avatar_url,
         "auth_provider": user.auth_provider,
+        "has_password": bool(user.password_hash),
         "github_username": user.github_username,
         "leetcode_username": user.leetcode_username,
         "needs_email_confirmation": settings.require_confirmed_email and user.email_verified_at is None,

@@ -5,10 +5,13 @@ the model, GitHub and LeetCode are stood in for.
     sign up and confirm the address
     -> connect sources -> review the profile -> add a job -> see fit and gaps
     -> tailored resume (review, export) and interview kit (practise, progress)
+    -> take a copy of everything, and delete the account
 """
 import io
+import json
 import re
 import uuid
+import zipfile
 
 import pytest
 from docx import Document
@@ -18,6 +21,8 @@ from app.core.settings import settings
 from app.services.leetcode import leetcode_sync
 from app.services.resume.docx_parser import extract_text_from_docx
 from app.services.resume.pdf_parser import extract_text_from_pdf
+from tests.api.account_seed import row_counts
+from tests.api.test_evidence import run
 from tests.api.journey.world import (
     GITHUB_LOGIN,
     JOB_TEXT,
@@ -179,6 +184,22 @@ def test_from_a_new_account_to_a_tailored_resume_and_an_interview_kit(client, wo
     plan = me.post(f"/goals/{goal['id']}/plan")
     assert plan["degraded"] is False and plan["daily_plan"]
     assert {g["skill"] for g in plan["study_plan"]["gaps"]} == set(gaps)
+
+    # --- take a copy, delete the account --------------------------------------
+    copy = zipfile.ZipFile(io.BytesIO(me.call("GET", "/account/export").content))
+    records = json.loads(copy.read("data.json"))["records"]
+    for table in ("resumes", "projects", "experiences", "job_intelligence_profiles", "tailored_resumes",
+                  "interview_questions", "practice_attempts", "career_plans", "linkedin_profiles"):
+        assert records[table], table
+    assert "stand-in-token" not in json.dumps(records)
+
+    user_id = uuid.UUID(account["user"]["id"])
+    assert sum(run(lambda db: row_counts(db, user_id)).values()) > 50
+    deleted = client.request("DELETE", "/account", headers=me.headers, json={"password": "a long enough password"})
+    assert deleted.status_code == 204, deleted.text
+    left = run(lambda db: row_counts(db, user_id))
+    assert not any(left.values()), {table: count for table, count in left.items() if count}
+    assert client.get("/profile/data", headers=me.headers).status_code == 401
 
     # Every part that needs the model got an answer it could use.
     assert world.answered >= {

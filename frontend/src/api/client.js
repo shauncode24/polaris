@@ -46,6 +46,21 @@ export async function apiFetch(url, options = {}) {
   return waitForJob(jobId, authorization ? { Authorization: authorization } : {})
 }
 
+// Saves the body of a response through the browser's download, under the name
+// the server gives it.
+export async function saveFile(response, fallbackName) {
+  const named = /filename\*=UTF-8''([^;]+)/.exec(response.headers.get('Content-Disposition') ?? '')
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = named ? decodeURIComponent(named[1]) : fallbackName
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // Released later: some browsers start reading the file after the click returns.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     headers: { 'Content-Type': 'application/json', ...options.headers },

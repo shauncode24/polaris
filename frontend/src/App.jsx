@@ -10,6 +10,7 @@ import SignupPage from './pages/SignupPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ConfirmEmailPage from './pages/ConfirmEmailPage'
+import AccountPage from './pages/AccountPage'
 import DashboardPage from './pages/DashboardPage'
 import BuildProfilePage from './pages/BuildProfilePage'
 import JobAnalyzerPage from './pages/JobAnalyzerPage'
@@ -41,6 +42,7 @@ function App() {
               <Route path="/confirm-email" element={<ConfirmEmailPage />} />
               <Route path="/build-profile" element={<ProtectedRoute><BuildProfilePage /></ProtectedRoute>} />
               <Route path="/home" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
               <Route path="/jobs" element={<ProtectedRoute><JobAnalyzerPage /></ProtectedRoute>} />
               <Route path="/career-planner" element={<ProtectedRoute><CareerPlannerPage /></ProtectedRoute>} />
               <Route path="/interview" element={<ProtectedRoute><InterviewPrepPage /></ProtectedRoute>} />
