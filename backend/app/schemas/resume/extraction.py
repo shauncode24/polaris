@@ -1,9 +1,11 @@
 from pydantic import BaseModel
 
+from app.schemas.shared.limits import Name
+
 
 class ExtractedExperience(BaseModel):
-    role: str | None = None
-    company: str | None = None
+    role: Name | None = None
+    company: Name | None = None
     start_date: str | None = None
     end_date: str | None = None
     stack: list[str] = []
@@ -11,15 +13,15 @@ class ExtractedExperience(BaseModel):
 
 
 class ExtractedProject(BaseModel):
-    name: str | None = None
+    name: Name | None = None
     description: str | None = None
     stack: list[str] = []
 
 
 class ExtractedEducation(BaseModel):
-    institution: str | None = None
-    degree: str | None = None
-    field_of_study: str | None = None
+    institution: Name | None = None
+    degree: Name | None = None
+    field_of_study: Name | None = None
     start_date: str | None = None
     end_date: str | None = None
     is_current: bool = False

@@ -92,7 +92,11 @@ async def _rewrite(bullet: str, terms: list[dict]) -> str:
         return {"rewrite": text}
 
     reply = await llm_json(
-        Prompt(BULLET_REWRITE_SYSTEM_PROMPT, {"bullet": bullet, "job_terms": terms}), BulletRewrite,
+        Prompt(
+            BULLET_REWRITE_SYSTEM_PROMPT, {"bullet": bullet, "job_terms": terms},
+            untrusted="a resume bullet, and skill names from a job description",
+        ),
+        BulletRewrite,
         label="resume_bullet_rewrite", expect=("rewrite",), prepare=tidy,
         temperature=0.2, max_tokens=_ANSWER_TOKENS, repair=True,
     )

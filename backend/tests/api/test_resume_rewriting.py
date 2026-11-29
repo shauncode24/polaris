@@ -13,7 +13,7 @@ from app.services.resume.rewriting import rewrite_bullets
 from tests.api.test_evidence import run
 from tests.api.test_resume_selection import evidence, experience, new_user, project, select_
 from tests.api.test_skill_gap_evidence import _skill
-from tests.llm_stub import api_error, model  # noqa: F401 (model is a fixture)
+from tests.llm_stub import api_error, model, unfenced  # noqa: F401 (model is a fixture)
 
 
 @pytest.fixture(autouse=True)
@@ -53,7 +53,7 @@ def rewrite(user, job_id, document):
 
 
 def sent(model) -> list[dict]:
-    return [json.loads(request["messages"][1]["content"]) for request in model.requests]
+    return [json.loads(unfenced(request)[1]) for request in model.requests]
 
 
 def resume(bullets):

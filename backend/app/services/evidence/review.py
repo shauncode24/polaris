@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.facts import Education, Experience, Project, UserSkillOverride
 from app.models.structure import Skill
+from app.schemas.shared.limits import NAME_LENGTH
 from app.services.evidence.state import touch_evidence
 from app.services.projects.linking import normalize_name
 
@@ -42,10 +43,12 @@ def item_key(kind: str, row) -> str:
     if row.dedupe_key:
         return row.dedupe_key
     if kind == "projects":
-        return normalize_name(row.name)
-    if kind == "experiences":
-        return f"{normalize_name(row.role)}@{normalize_name(row.company)}"
-    return f"{normalize_name(row.institution)}@{normalize_name(row.degree or '')}"
+        key = normalize_name(row.name)
+    elif kind == "experiences":
+        key = f"{normalize_name(row.role)}@{normalize_name(row.company)}"
+    else:
+        key = f"{normalize_name(row.institution)}@{normalize_name(row.degree or '')}"
+    return key[:NAME_LENGTH]  # two names put together can outgrow the column
 
 
 def _clean_fields(kind: str, fields: dict | None) -> dict:

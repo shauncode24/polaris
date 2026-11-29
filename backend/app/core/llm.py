@@ -35,6 +35,7 @@ from openai import (
 )
 
 from app.core import llm_budget
+from app.core.prompt_fence import fence
 from app.core import settings as _settings  # noqa: F401  (loads .env before it is read below)
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,9 @@ async def require_ai_access(user_id) -> None:
 class Prompt(NamedTuple):
     system: str
     user: Any  # text, or data that is sent as JSON
+    # What the user message holds, when someone outside the app wrote it ("a job
+    # description"): it is then marked off as data (see prompt_fence.py).
+    untrusted: str | None = None
 
 
 T = TypeVar("T")
@@ -210,13 +214,26 @@ def _log_attempt(label: str, model: str, attempt: int, started: float, response)
     )
 
 
+def _storable(value):
+    """The reply without the characters a database refuses: null bytes, and
+    halves of surrogate pairs.
+    """
+    if isinstance(value, str):
+        return value.replace("\x00", "").encode("utf-8", "replace").decode("utf-8")
+    if isinstance(value, list):
+        return [_storable(item) for item in value]
+    if isinstance(value, dict):
+        return {_storable(key): _storable(item) for key, item in value.items()}
+    return value
+
+
 def _read_reply(content: str, finish_reason, schema, expect, prepare):
     """The reply as a `schema` instance. Raises ValueError (or a subclass, as
     pydantic and json do) when it can't be used.
     """
     if finish_reason == "length":
         raise ValueError("the reply stopped at the token limit")
-    payload = json.loads(content)
+    payload = _storable(json.loads(content))
     if not isinstance(payload, dict):
         raise ValueError("the reply is not a JSON object")
     missing = [key for key in expect if key not in payload]
@@ -259,7 +276,10 @@ async def llm_json(
     """
     model = model or MODEL
     user = prompt.user if isinstance(prompt.user, str) else json.dumps(prompt.user)
-    messages = [{"role": "system", "content": prompt.system}, {"role": "user", "content": user}]
+    system = prompt.system
+    if prompt.untrusted:
+        system, user = fence(system, user, prompt.untrusted)
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     failure: LLMError | None = None
     cause: Exception | None = None
 

@@ -13,7 +13,7 @@ from app.prompts.resume.bullet_rewriting import BULLET_REWRITE_SYSTEM_PROMPT
 from app.prompts.resume.extraction import SYSTEM_PROMPT as RESUME_EXTRACTION_SYSTEM_PROMPT
 from app.prompts.shared.classification import CLASSIFICATION_SYSTEM_PROMPT
 from app.services.github import github_sync
-from tests.llm_stub import reply
+from tests.llm_stub import reply, unfenced
 
 GITHUB_LOGIN = "priya-example"
 
@@ -111,7 +111,7 @@ class StandInModel:
         ], "overall": "Add the decisions you weighed."}
 
     async def __call__(self, **request):
-        system, user = request["messages"][0]["content"], request["messages"][1]["content"]
+        system, user = unfenced(request)
         if system not in self._answers:
             raise ConnectionError("the stand-in model has no answer for this")
         name, answer = self._answers[system]

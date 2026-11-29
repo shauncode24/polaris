@@ -59,7 +59,8 @@ async def _call_narrative_llm(context: dict) -> LLMNarrativeOutput:
     }
     try:
         reply = await llm_json(
-            Prompt(RESUME_NARRATIVE_SYSTEM_PROMPT, light_context), LLMNarrativeOutput,
+            Prompt(RESUME_NARRATIVE_SYSTEM_PROMPT, light_context, untrusted="bullet points from a resume, with notes"),
+            LLMNarrativeOutput,
             label="resume_review_narrative", temperature=0.3,
             expect=("summary", "strengths", "top_priority_fixes"),
         )
@@ -72,7 +73,8 @@ async def _call_rewrites_llm_batch(bullets_batch: list[dict]) -> list[BulletRewr
     logger.debug("Requesting resume bullet rewrites for %d bullets...", len(bullets_batch))
     try:
         reply = await llm_json(
-            Prompt(RESUME_REWRITES_SYSTEM_PROMPT, bullets_batch), LLMRewritesOutput,
+            Prompt(RESUME_REWRITES_SYSTEM_PROMPT, bullets_batch, untrusted="bullet points from a resume"),
+            LLMRewritesOutput,
             label="resume_review_rewrites", expect=("rewrites",), temperature=0.3,
         )
     except LLMError as e:

@@ -29,7 +29,7 @@ from app.services.resume.pdf_parser import extract_text_from_pdf
 from tests.api.resume_gate_profiles import PROFILES, create
 from tests.api.test_evidence import auth, run
 from tests.api.test_resume_rewriting import add_job
-from tests.llm_stub import reply
+from tests.llm_stub import reply, unfenced
 
 # --- The checker -------------------------------------------------------------
 
@@ -209,7 +209,7 @@ class DishonestModel:
         self.job: list[tuple[str, str]] = []
 
     async def __call__(self, **request):
-        sent = json.loads(request["messages"][1]["content"])
+        sent = json.loads(unfenced(request)[1])
         honest = "Postgres " in sent["bullet"]
         way = WAYS[0] if honest else WAYS[next(self.turn) % len(WAYS)]
         self.used.add(way)

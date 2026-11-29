@@ -34,7 +34,8 @@ async def extract_linkedin_profile(raw_text: str) -> ExtractedLinkedInProfile:
     logger.debug("Extracting LinkedIn profile data (length: %d chars)...", len(raw_text))
     try:
         reply = await llm_json(
-            Prompt(LINKEDIN_EXTRACTION_SYSTEM_PROMPT, raw_text), ExtractedLinkedInProfile,
+            Prompt(LINKEDIN_EXTRACTION_SYSTEM_PROMPT, raw_text, untrusted="text copied from a LinkedIn profile"),
+            ExtractedLinkedInProfile,
             label="linkedin_extraction", expect=("experience", "education", "skills"),
         )
     except LLMError as e:

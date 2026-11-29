@@ -14,7 +14,7 @@ from app.services.interview.kit_store import get_kit, save_new_kit
 from tests.api.test_evidence import auth, run
 from tests.api.test_resume_rewriting import POSTGRES, add_job
 from tests.api.test_resume_selection import experience, new_user, project
-from tests.llm_stub import api_error, model, reply  # noqa: F401 (model is a fixture)
+from tests.llm_stub import api_error, model, reply, unfenced  # noqa: F401 (model is a fixture)
 
 REST = ("REST APIs", "rest_api")
 UNAVAILABLE = {
@@ -39,7 +39,7 @@ class Worder:
         self.asked: list[dict] = []
 
     async def __call__(self, **request):
-        asked = json.loads(request["messages"][1]["content"])
+        asked = json.loads(unfenced(request)[1])
         self.asked.append(asked)
         wordings = {q["id"]: f"About {q['topic']}: how would you handle it? ({q['id']})" for q in asked["questions"]}
         wordings = self.change(asked, wordings)

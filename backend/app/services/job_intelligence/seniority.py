@@ -126,7 +126,10 @@ async def refine_seniority_with_llm(raw_text: str, role_title: str | None) -> Se
     """
     try:
         reply = await llm_json(
-            Prompt(SENIORITY_LLM_SYSTEM_PROMPT, {"role_title": role_title, "job_description": raw_text}),
+            Prompt(
+                SENIORITY_LLM_SYSTEM_PROMPT, {"role_title": role_title, "job_description": raw_text},
+                untrusted="a job title and description",
+            ),
             dict, label="seniority", expect=("level",),
         )
         parsed_dict = reply.value

@@ -25,13 +25,13 @@ from tests.api.test_evidence import run
 from tests.api.test_interview_kit_evidence import solved
 from tests.api.test_resume_gate import create
 from tests.api.test_resume_rewriting import add_job
-from tests.llm_stub import reply
+from tests.llm_stub import reply, unfenced
 
 
 @pytest.fixture(autouse=True)
 def eager_model(monkeypatch):
     async def answer(**request):
-        asked = json.loads(request["messages"][1]["content"])
+        asked = json.loads(unfenced(request)[1])
         if isinstance(asked, list):  # competency tagging
             return reply({"results": [{"key": item["key"], "tags": sorted(CANONICAL_COMPETENCIES)}
                                       for item in asked]})

@@ -1,11 +1,12 @@
 from pydantic import BaseModel, field_validator
 
 from app.core.settings import settings
+from app.schemas.shared.limits import Name
 
 
 class ExtractedLinkedInExperience(BaseModel):
-    role: str | None = None
-    company: str | None = None
+    role: Name | None = None
+    company: Name | None = None
     # Kept as LinkedIn's own raw string (e.g. "Jan 2022 - Present"),
     # never parsed into a real date — same simplification the resume
     # extraction pipeline already makes for its own date fields.
@@ -14,9 +15,9 @@ class ExtractedLinkedInExperience(BaseModel):
 
 
 class ExtractedLinkedInEducation(BaseModel):
-    institution: str | None = None
-    degree: str | None = None
-    field_of_study: str | None = None
+    institution: Name | None = None
+    degree: Name | None = None
+    field_of_study: Name | None = None
     date_range: str | None = None
 
 

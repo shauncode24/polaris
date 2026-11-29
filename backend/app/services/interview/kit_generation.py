@@ -81,7 +81,8 @@ async def _word_questions(
         ],
     }
     reply = await llm_json(
-        Prompt(KIT_QUESTIONS_SYSTEM_PROMPT, asked), QuestionWordingReply,
+        Prompt(KIT_QUESTIONS_SYSTEM_PROMPT, asked, untrusted="topics and skills from a job description"),
+        QuestionWordingReply,
         label="interview_kit_questions", expect=("questions",), prepare=keep_usable,
         temperature=0.4, max_tokens=_ANSWER_TOKENS, repair=True,
     )

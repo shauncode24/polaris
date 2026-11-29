@@ -1,4 +1,5 @@
 import logging
+import re
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -164,20 +165,40 @@ from app.prompts.shared.classification import CLASSIFICATION_SYSTEM_PROMPT
 logger = logging.getLogger(__name__)
 
 
+# Longer text is a sentence, not the name of a skill.
+MAX_SKILL_TEXT = 100
+_SKILL_NAME = re.compile(r"[\w+#./&() \-]+")
+
+
+def _is_skill_name(text: str | None) -> bool:
+    return bool(text) and len(text) <= MAX_SKILL_TEXT and bool(_SKILL_NAME.fullmatch(text))
+
+
 async def _classify_via_llm(raw_strings: list[str]) -> dict[str, tuple[str | None, bool]]:
     """One batched LLM call for every raw string not already known, rather
     than one call per skill — keeps this cheap even for a resume with many
     unfamiliar terms.
     """
     reply = await llm_json(
-        Prompt(CLASSIFICATION_SYSTEM_PROMPT, raw_strings), SkillClassificationBatch,
+        Prompt(CLASSIFICATION_SYSTEM_PROMPT, raw_strings, untrusted="skill names from resumes and job descriptions"),
+        SkillClassificationBatch,
         label="skill_classification", expect=("results",),
     )
     parsed = reply.value
 
+    # What is kept here is saved for every user, so only answers about the
+    # strings asked about count, whatever else the reply (perhaps steered by one
+    # of them) has to say.
+    asked = {raw.strip().lower(): raw for raw in raw_strings}
     output: dict[str, tuple[str | None, bool]] = {}
     for item in parsed.results:
-        output[item.raw] = (item.canonical, item.is_valid_skill)
+        raw = asked.get(item.raw.strip().lower())
+        if raw is None:
+            continue
+        if not item.is_valid_skill:
+            output[raw] = (None, False)
+        elif _is_skill_name(item.canonical):
+            output[raw] = (item.canonical, True)
 
     # Strings the model skipped stay absent, so nothing is remembered about them.
     return output
@@ -207,6 +228,8 @@ async def resolve_skills(
         key = raw.strip().lower()
         if key in CANONICAL_SKILLS:
             results[raw] = CANONICAL_SKILLS[key]
+        elif len(key) > MAX_SKILL_TEXT:
+            results[raw] = None
         else:
             unresolved.add(raw)
 

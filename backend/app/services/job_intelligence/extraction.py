@@ -49,7 +49,8 @@ async def extract_job_and_company(raw_text: str) -> ExtractedJobAndCompany:
     logger.debug("Extracting job+company data from text (length: %d chars)...", len(raw_text))
     try:
         reply = await llm_json(
-            Prompt(JOB_AND_COMPANY_EXTRACTION_SYSTEM_PROMPT, raw_text), ExtractedJobAndCompany,
+            Prompt(JOB_AND_COMPANY_EXTRACTION_SYSTEM_PROMPT, raw_text, untrusted="a job description"),
+            ExtractedJobAndCompany,
             label="job_extraction", prepare=_require_complete,
         )
     except LLMError as e:

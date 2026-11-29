@@ -195,7 +195,7 @@ async def generate_coherence_report(
             "facts": facts.model_dump(),
             "dilution": dilution,
             "claim_risk_project_labels": claim_risk_projects,
-        }),
+        }, untrusted="facts and bullet points from a resume"),
         CoherenceLLMOutput, lambda: _fallback_narrative(facts, dilution),
         label="resume_coherence", temperature=0.3,
         expect=("argued_role", "positioning_statement", "strengths_for_this_story", "weakens_the_story",
