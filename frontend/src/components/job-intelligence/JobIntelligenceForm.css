@@ -93,8 +93,9 @@
   border-radius: var(--radius-sm);
 }
 
-.ji-form-card__footer { display: flex; justify-content: flex-end; }
+.ji-form-card__footer { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: flex-end; }
 
 @media (max-width: 560px) {
   .ji-form-card__row { grid-template-columns: 1fr; }
 }
+.ji-form-card__note { margin-right: auto; align-self: center; font-size: 12.5px; color: var(--text-soft); }

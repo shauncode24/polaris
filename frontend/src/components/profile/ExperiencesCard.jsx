@@ -5,15 +5,9 @@ import {
   EditForm, HiddenItems, ReviewActions, ReviewBadge, SourceBadges,
 } from './evidence/ReviewControls'
 import { useReviewActions } from './evidence/useReviewActions'
+import { EXPERIENCE_FIELDS } from './evidence/fields'
 import './ProfileSectionCard.css'
 import './evidence/EvidenceReview.css'
-
-const EDIT_FIELDS = [
-  { name: 'role', label: 'Role', kind: 'text' },
-  { name: 'company', label: 'Company', kind: 'text' },
-  { name: 'stack', label: 'Technologies (comma separated)', kind: 'comma' },
-  { name: 'bullets', label: 'Highlights (one per line)', kind: 'lines' },
-]
 
 function ExperienceItem({ exp, ctl }) {
   const editing = ctl.editingId === exp.id
@@ -33,7 +27,7 @@ function ExperienceItem({ exp, ctl }) {
 
       {editing ? (
         <EditForm
-          fields={EDIT_FIELDS}
+          fields={EXPERIENCE_FIELDS}
           initial={{ role: exp.title, company: exp.company, stack: exp.skills_used, bullets: exp.bullets }}
           saving={busy}
           error={ctl.error}

@@ -6,7 +6,7 @@ Estimates assume one developer working part-time and are rough. Total: about **1
 
 ## Progress
 
-Updated after step 54a. Step 52 is partly done. Unmarked steps (54b to 71, plus 13) are not started.
+Updated after step 54b. Step 52 is partly done. Unmarked steps (54c to 71, plus 13) are not started.
 
 | Stage | Status | Steps |
 |---|---|---|
@@ -18,11 +18,11 @@ Updated after step 54a. Step 52 is partly done. Unmarked steps (54b to 71, plus 
 | F. Tailored resume | ✅ done | 29 to 37 |
 | G. Interview kit and practice | ✅ done | 38 to 43 |
 | H. Hardening and account basics | ✅ done | 44 to 51 |
-| I. Frontend quality and UI redesign | ◐ in progress | 52 partial; 53, 54, 54a done; 54b to 57 not started |
+| I. Frontend quality and UI redesign | ◐ in progress | 52 partial; 53 to 54b done; 54c to 57 not started |
 | J. Deployment | not started | 58 to 67 |
 | K. Beta and launch | not started | 68 to 71 |
 
-**50 of 74 steps done, 2 partial, 2 skipped, 20 not started** (19 of them in Stages I to K).
+**51 of 74 steps done, 2 partial, 2 skipped, 19 not started** (18 of them in Stages I to K).
 
 Legend: ✅ done and verified as described, ◐ partly done, ⏭ skipped on purpose. Tests: 1350 pass against a throwaway database; the frontend builds and passes lint and unused-code checks.
 
@@ -203,7 +203,8 @@ Includes a redesign of navigation and page layouts (steps 53 to 54c), added afte
 
 ✅ 54a. Consistent loading, empty, error and job-progress states, and a global error boundary.
     - **Status:** Done. Shared components in `components/common`: placeholder blocks for first loads, empty state, "Couldn't load …" with "Try again", failed-action message, progress with elapsed time, and full-screen states ("Loading Polaris…", sign-in unreachable, "Page not found", "Something broke"). Every signed-in page and onboarding use them; failures that used to be ignored or looked like an empty account are now shown; the timed, invented progress lists are removed; a crashed page leaves the navigation usable; unknown addresses are no longer blank; a request that can't reach the server says so; the email notice sits under the page header. Also fixed on the way: a failed re-upload on My profile was silent, a failed job description lost the pasted text, re-picking the current job on My match cleared it, and the Projects buttons pushed the page sideways on a phone. **Verified:** lint, unused-code check and build; headless Chrome against a throwaway database with a new account, forcing loading, failure, retry and offline on the signed-in pages (669 checks at 1440 and 390 px in both appearances for the empty views, with loading and failure at desktop light and phone dark: text contrast of the new states at least 4.5:1, no console errors on empty views in the development build's first pass or the built app). The one failure is the onboarding source cards overflowing on a phone (54b). **Not** checked: pages filled with real data, a real model run, tablet widths, other browsers, a real phone or a screen reader; some progress and error places inside filled pages (project drawer, practice answers, resume review and analysis, identity refresh, planner) were not triggered. Backend tests not run (no backend change). **Left:** toasts and the header's list of running work (blueprint 3.4 and 15; not in this step's wording), the offline, daily-limit and new-version banners, and the shared "out of date" and "simplified result" notices (54c). Progress is not remembered after leaving a page.
-54b. Guided onboarding stepper in the new design: Connect sources → Review profile → Add a JD → Resume and Interview kit.
+✅ 54b. Guided onboarding stepper in the new design: Connect sources → Review profile → Add a JD → Resume and Interview kit.
+    - **Status:** Done. A welcome screen and four steps replace the old six, with the design's header stepper and bottom bar; the step is in the address, and where to take up again is worked out from the server, so it is the same on every device. Connect sources: resume (required), GitHub, LeetCode (with manual counts) and pasted LinkedIn text. Review: each experience, project and education entry with Confirm, Edit and Hide, skills with Hide, and possible GitHub matches. Add a job: becomes the primary target and shows the match and top gaps. Finish: tailored resume and interview kit. Certificates and goal steps are gone. Home's progress card is now "Finish setting up", read from the server and hidden once complete. Signing in with a password goes to Home once a resume and a job exist. **Differs from the design, agreed before the step:** pasted text instead of a LinkedIn address, 10 MB (not 5), name and email only under contact details, per-item review, and no promise that nothing is added until confirmed. **Also differs:** review is one card per section; the job form is the existing one (company and role below the description, with a PDF tab); a GitHub token field (needed on first connection), an appearance switch and "Skip for now" are added. While the email is unconfirmed, resume upload, LinkedIn import and adding a job are off and say why. **Verified:** lint, unused-code check and build; headless Chrome against the real backend on a throwaway database, with the journey test's stand-ins for the model, GitHub and LeetCode: 136 checks of the whole flow (including failures, review actions, resuming and the Home card) with contrast and sideways scrolling at 1440 and 390 px in both appearances; 143 checks of loading, empty and error states on Home, My profile and Jobs. The onboarding phone overflow is fixed. **Not** checked: a real model, GitHub or LeetCode; PDF job upload, saving manual counts, linking a GitHub match; tablet widths, other browsers, a real phone, a screen reader or keyboard focus order. Backend tests not run (no backend change).
 54c. Redesign the other pages one area at a time, one commit per area, starting with the main journey.
 
 55. Accessibility pass (labels, focus order, contrast in both themes) and mobile layout for the sidebar and dashboard.

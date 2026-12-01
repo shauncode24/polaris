@@ -10,7 +10,10 @@ const MODES = [
   { key: 'pdf', label: 'Upload PDF' },
 ]
 
-function JobIntelligenceForm({ onSubmit, loading }) {
+function JobIntelligenceForm({
+  onSubmit, loading, disabled, title = 'Understand a role', note,
+  submitLabel = 'Extract', workingLabel = 'Extracting…',
+}) {
   const [mode, setMode] = useState('text')
   const [text, setText] = useState('')
   const [file, setFile] = useState(null)
@@ -56,7 +59,7 @@ function JobIntelligenceForm({ onSubmit, loading }) {
   return (
     <form className="ji-form-card" onSubmit={handleSubmit}>
       <div className="ji-form-card__header">
-        <h3>Understand a role</h3>
+        {title ? <h3>{title}</h3> : <span />}
         <div className="ji-form-card__tabs" role="tablist">
           {MODES.map((m) => (
             <button
@@ -129,8 +132,9 @@ function JobIntelligenceForm({ onSubmit, loading }) {
       {formError && <p className="ji-form-card__error">{formError}</p>}
 
       <div className="ji-form-card__footer">
-        <Button type="submit" variant="primary" disabled={loading} icon={!loading ? <IconArrowRight size={16} /> : null}>
-          {loading ? 'Extracting…' : 'Extract'}
+        {note && <p className="ji-form-card__note">{note}</p>}
+        <Button type="submit" variant="primary" disabled={loading || disabled} icon={!loading ? <IconArrowRight size={16} /> : null}>
+          {loading ? workingLabel : submitLabel}
         </Button>
       </div>
     </form>

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useProfileData } from '../contexts/ProfileDataContext'
-import { uploadResume, getProfileData, reviewEvidenceItem, setSkillVisibility } from '../api/profile'
-import { confirmProjectLink, unlinkProject } from '../api/projects'
+import { uploadResume } from '../api/profile'
+import { useEvidence } from '../hooks/useEvidence'
 import ProfileCompletenessBar from '../components/profile/ProfileCompletenessBar'
 import BasicInfoCard from '../components/profile/BasicInfoCard'
 import SkillsEvidenceCard from '../components/profile/SkillsEvidenceCard'
@@ -27,55 +27,14 @@ function ProfilePage() {
   const { results, setResult } = useProfileData()
   const reuploadRef = useRef(null)
 
-  // The evidence record as the server holds it: what Polaris knows about
-  // the user and where each item came from. Every card below reads this, not
-  // browser-local state, so it is the same on every device and after every sync.
-  const [evidence, setEvidence] = useState(null)
-  const [profileLoading, setProfileLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  // Every card below reads the server's evidence record, not browser-local state.
+  const {
+    evidence, loading: profileLoading, loadError, load: loadEvidence, refresh: refreshEvidence,
+    review: handleReview, setSkillHidden: handleSkillVisibility,
+    linkProject: handleLinkProject, dismissLink: handleDismissLink,
+  } = useEvidence()
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
-
-  const refreshEvidence = useCallback(async () => {
-    try {
-      setEvidence(await getProfileData(token))
-      setLoadError('')
-    } catch (err) {
-      setLoadError(err.message || 'Could not load your profile.')
-    }
-  }, [token])
-
-  const loadEvidence = useCallback(() => {
-    setProfileLoading(true)
-    setLoadError('')
-    refreshEvidence().finally(() => setProfileLoading(false))
-  }, [refreshEvidence])
-
-  useEffect(() => { loadEvidence() }, [loadEvidence])
-
-  // Confirm / edit / hide one item, then swap the server's version into the page.
-  async function handleReview(kind, id, action, fields) {
-    const updated = await reviewEvidenceItem(token, kind, id, action, fields)
-    setEvidence((current) => ({
-      ...current,
-      [kind]: current[kind].map((item) => (item.id === id ? updated : item)),
-    }))
-  }
-
-  async function handleSkillVisibility(skill, hidden) {
-    await setSkillVisibility(token, skill, hidden)
-    await refreshEvidence()  // hiding or restoring changes confidence readings, so reload them
-  }
-
-  async function handleLinkProject(projectId, repoName) {
-    await confirmProjectLink(token, projectId, repoName)
-    await refreshEvidence()
-  }
-
-  async function handleDismissLink(projectId) {
-    await unlinkProject(token, projectId)
-    await refreshEvidence()
-  }
 
   async function handleReuploadResume(file) {
     if (!file) return

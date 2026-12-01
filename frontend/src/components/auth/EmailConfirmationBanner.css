@@ -12,7 +12,6 @@
   font-size: 14px;
   text-align: left;
 }
-.onb-content > .email-banner { margin-bottom: 24px; }
 .email-banner__text { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
 .email-banner__message { order: 1; width: 100%; font-size: 13px; color: var(--text); }
 .email-banner__message:empty { display: none; }

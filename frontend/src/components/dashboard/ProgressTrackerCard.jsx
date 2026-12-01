@@ -15,7 +15,7 @@ function ProgressTrackerCard() {
         Not enough synced history yet to chart real progress. Sync your sources again in a few
         days once you have a baseline to compare against.
       </p>
-      <button type="button" className="progress-tracker__link" onClick={() => navigate('/build-profile')}>
+      <button type="button" className="progress-tracker__link" onClick={() => navigate('/build-profile?step=sources')}>
         View full snapshot history →
       </button>
     </InfoCard>

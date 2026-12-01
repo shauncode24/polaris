@@ -59,7 +59,7 @@ function LeetCodeSyncCard({ result, onSuccess }) {
       {!result ? (
         <div className="psc__empty">
           <span className="psc__empty-text">No LeetCode account connected.</span>
-          <a href="/build-profile" className="psc__empty-cta">Connect LeetCode →</a>
+          <a href="/build-profile?step=sources" className="psc__empty-cta">Connect LeetCode →</a>
         </div>
       ) : (
         <div className="psc__sync-body">

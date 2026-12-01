@@ -1,0 +1,16 @@
+/* Not `.chip`: the practice coach styles a button of that name. */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-chip--neutral { background: var(--surface); color: var(--ink-soft); }
+.status-chip--success { background: var(--success-soft); color: var(--success); }
+.status-chip--warning { background: var(--warning-soft); color: var(--warning); }
+.status-chip--ai { background: var(--ai-soft); color: var(--ai); }

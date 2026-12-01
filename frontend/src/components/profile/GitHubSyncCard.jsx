@@ -55,7 +55,7 @@ function GitHubSyncCard({ result, onSuccess }) {
       {!result ? (
         <div className="psc__empty">
           <span className="psc__empty-text">No GitHub account connected.</span>
-          <a href="/build-profile" className="psc__empty-cta">Connect GitHub →</a>
+          <a href="/build-profile?step=sources" className="psc__empty-cta">Connect GitHub →</a>
         </div>
       ) : (
         <div className="psc__sync-body">

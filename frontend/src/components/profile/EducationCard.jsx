@@ -5,14 +5,9 @@ import {
   EditForm, HiddenItems, ReviewActions, ReviewBadge, SourceBadges,
 } from './evidence/ReviewControls'
 import { useReviewActions } from './evidence/useReviewActions'
+import { EDUCATION_FIELDS } from './evidence/fields'
 import './ProfileSectionCard.css'
 import './evidence/EvidenceReview.css'
-
-const EDIT_FIELDS = [
-  { name: 'institution', label: 'Institution', kind: 'text' },
-  { name: 'degree', label: 'Degree', kind: 'text' },
-  { name: 'field_of_study', label: 'Field of study', kind: 'text' },
-]
 
 function EducationItem({ edu, ctl }) {
   const editing = ctl.editingId === edu.id
@@ -32,7 +27,7 @@ function EducationItem({ edu, ctl }) {
 
       {editing ? (
         <EditForm
-          fields={EDIT_FIELDS}
+          fields={EDUCATION_FIELDS}
           initial={edu}
           saving={busy}
           error={ctl.error}

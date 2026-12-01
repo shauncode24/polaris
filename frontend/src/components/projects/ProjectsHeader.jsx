@@ -44,7 +44,7 @@ export default function ProjectsHeader({
         <button
           type="button"
           className="projects-header__btn"
-          onClick={() => navigate('/build-profile')}
+          onClick={() => navigate('/build-profile?step=sources')}
         >
           <IconGithub size={13} />
           Import from GitHub

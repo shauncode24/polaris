@@ -1,112 +1,76 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useProfileData } from '../contexts/ProfileDataContext'
-import EmailConfirmationBanner from '../components/auth/EmailConfirmationBanner'
-import OnboardingHeader from '../components/onboarding/OnboardingHeader'
-import WelcomeStep from '../components/onboarding/WelcomeStep'
-import ResumeStep from '../components/onboarding/ResumeStep'
-import GithubStep from '../components/onboarding/GithubStep'
-import LeetCodeStep from '../components/onboarding/LeetCodeStep'
-import CertificatesStep from '../components/onboarding/CertificatesStep'
-import GoalStep from '../components/onboarding/GoalStep'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import Button from '../components/common/Button'
+import StatusScreen from '../components/common/StatusScreen'
+import FinishStep from '../components/onboarding/FinishStep'
+import JobStep from '../components/onboarding/JobStep'
 import ReviewStep from '../components/onboarding/ReviewStep'
-import './BuildProfilePage.css'
+import SourcesStep from '../components/onboarding/SourcesStep'
+import WelcomeStep from '../components/onboarding/WelcomeStep'
+import { useSetup } from '../hooks/useSetup'
 
-const STEP_LABELS = ['', 'Resume', 'GitHub', 'LeetCode', 'Certificates', 'Your goal', 'Review']
+const STEPS = ['welcome', 'sources', 'review', 'job', 'finish']
 
+// Where someone without a step in the address takes up again.
+function startingStep({ resume, github, leetcode, linkedin, evidence }) {
+  if (!resume.has_resume) {
+    return github.has_data || leetcode.has_data || linkedin.has_data ? 'sources' : 'welcome'
+  }
+  const reviewed = [...(evidence.experiences || []), ...(evidence.projects || []), ...(evidence.education || [])]
+    .some((item) => item.is_hidden || item.review_state !== 'auto')
+  return reviewed ? 'job' : 'review'
+}
+
+const to = (step) => ({ search: `?step=${step}` })
+
+// Guided setup. The step is in the address; how far the user has got comes from
+// the server.
 function BuildProfilePage() {
-  const { results, setResult } = useProfileData()
   const navigate = useNavigate()
-  const [step, setStep] = useState(0)
-  const [certificates, setCertificates] = useState(results.certificates || [])
-  const [goal, setGoal] = useState(results.goal || null)
+  const [params, setParams] = useSearchParams()
+  const { setup, error, reload } = useSetup()
+  const step = STEPS.includes(params.get('step')) ? params.get('step') : null
 
-  function saveCertificates(next) {
-    setCertificates(next)
-    setResult('certificates', next)
+  if (!setup) {
+    if (!error) return <StatusScreen busy title="Loading your setup…" />
+    return (
+      <StatusScreen role="alert" title="Couldn't load your setup" text={error}>
+        <Button type="button" onClick={reload}>Try again</Button>
+        <Button as={Link} to="/home" variant="outline">Go to Home</Button>
+      </StatusScreen>
+    )
   }
 
-  function saveGoal(next) {
-    setGoal(next)
-    setResult('goal', next)
+  const hasResume = setup.resume.has_resume
+  if (!step) {
+    // Nothing left to resume, as after signing in once set up.
+    if (hasResume && setup.job) return <Navigate to="/home" replace />
+    return <Navigate to={to(startingStep(setup))} replace />
   }
+  // The later steps build on the resume.
+  if (!hasResume && !['welcome', 'sources'].includes(step)) return <Navigate to={to('sources')} replace />
 
-  function handleSaveExit() {
-    navigate('/home')
-  }
+  const goTo = (next) => setParams({ step: next })
+  const exit = () => navigate('/home')
+  const frame = { current: step, onExit: exit, done: { sources: hasResume, review: hasResume, job: Boolean(setup.job) } }
 
-  function goTo(n) {
-    setStep(n)
-  }
-
-  if (step === 0) {
-    return <WelcomeStep onStart={() => setStep(1)} onSaveExit={handleSaveExit} />
-  }
-
-  return (
-    <div className="onb-page">
-      <OnboardingHeader
-        step={step}
-        stepLabel={STEP_LABELS[step]}
-        onBack={step > 1 ? () => setStep(step - 1) : null}
-        onSaveExit={handleSaveExit}
+  if (step === 'welcome') return <WelcomeStep frame={frame} onStart={() => goTo('sources')} />
+  if (step === 'sources') {
+    return (
+      <SourcesStep
+        frame={frame}
+        setup={setup}
+        setupError={error}
+        reload={reload}
+        onBack={() => goTo('welcome')}
+        onContinue={() => goTo('review')}
       />
-
-      <div className="onb-content">
-        <EmailConfirmationBanner />
-        {step === 1 && (
-          <ResumeStep
-            result={results.resume}
-            onSuccess={(data) => setResult('resume', data)}
-            onContinue={() => goTo(2)}
-          />
-        )}
-        {step === 2 && (
-          <GithubStep
-            result={results.github}
-            onSuccess={(data) => setResult('github', data)}
-            onContinue={() => goTo(3)}
-            onSkip={() => goTo(3)}
-          />
-        )}
-        {step === 3 && (
-          <LeetCodeStep
-            result={results.leetcode}
-            onSuccess={(data) => setResult('leetcode', data)}
-            onContinue={() => goTo(4)}
-            onSkip={() => goTo(4)}
-          />
-        )}
-        {step === 4 && (
-          <CertificatesStep
-            certificates={certificates}
-            onChange={saveCertificates}
-            onContinue={() => goTo(5)}
-            onSkip={() => goTo(5)}
-          />
-        )}
-        {step === 5 && (
-          <GoalStep
-            goal={goal}
-            onSuccess={saveGoal}
-            onContinue={() => goTo(6)}
-            onSkip={() => goTo(6)}
-          />
-        )}
-        {step === 6 && (
-          <ReviewStep
-            resume={results.resume}
-            github={results.github}
-            leetcode={results.leetcode}
-            certificates={certificates}
-            goal={goal}
-            onEditStep={goTo}
-            onFinish={() => navigate('/home')}
-          />
-        )}
-      </div>
-    </div>
-  )
+    )
+  }
+  if (step === 'review') return <ReviewStep frame={frame} onBack={() => goTo('sources')} onContinue={() => goTo('job')} />
+  if (step === 'job') {
+    return <JobStep frame={frame} setup={setup} reload={reload} onBack={() => goTo('review')} onContinue={() => goTo('finish')} />
+  }
+  return <FinishStep frame={frame} setup={setup} onBack={() => goTo('job')} onAddJob={() => goTo('job')} onHome={exit} />
 }
 
 export default BuildProfilePage

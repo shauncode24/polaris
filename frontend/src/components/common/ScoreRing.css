@@ -1,0 +1,6 @@
+.score-ring { flex-shrink: 0; }
+.score-ring circle { fill: none; stroke-width: 8; }
+.score-ring__track { stroke: var(--surface-soft); }
+.score-ring circle.score-ring__track { fill: var(--surface); }
+.score-ring__value { stroke: var(--accent); }
+.score-ring__number { fill: var(--ink); font-size: 24px; font-weight: 700; }

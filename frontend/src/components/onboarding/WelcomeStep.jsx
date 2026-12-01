@@ -1,66 +1,42 @@
-import { IconDocument, IconGithub, IconCode, IconUser } from '../icons/Icons'
-import { IconClose } from '../icons/OnboardingIcons'
+import { useAuth } from '../../contexts/AuthContext'
 import Button from '../common/Button'
-import ThemeToggle from '../auth/ThemeToggle'
-import EmailConfirmationBanner from '../auth/EmailConfirmationBanner'
-import { IconCompass, IconArrowRight } from '../icons/Icons'
-import '../../components/onboarding/onboarding-shared.css'
-import './WelcomeStep.css'
+import Card from '../common/Card'
+import Chip from '../common/Chip'
+import OnboardingFrame from './OnboardingFrame'
 
-const SOURCES = [
-  { icon: IconDocument, title: 'Resume', sub: 'Experience & skills' },
-  { icon: IconGithub, title: 'GitHub', sub: 'Real project evidence' },
-  { icon: IconCode, title: 'LeetCode', sub: 'Problem-solving signal' },
+const PLAN = [
+  { title: 'Connect sources', text: 'Upload your resume and link GitHub, LeetCode and LinkedIn.', time: 'About 3 min' },
+  { title: 'Review your profile', text: 'Confirm, edit or hide what we found.', time: 'About 4 min' },
+  { title: 'Add a job', text: 'Paste a job description to see your match and top gaps.', time: 'About 2 min' },
+  { title: 'Finish', text: 'Generate a tailored resume and an interview kit.', time: 'About 1 min' },
 ]
 
-function WelcomeStep({ onStart, onSaveExit }) {
+function WelcomeStep({ frame, onStart }) {
+  const { user } = useAuth()
+  const name = user?.first_name
+
   return (
-    <div className="onb-page">
-      <header className="onb-header">
-        <span className="onb-header__brand"><IconCompass size={18} /> Polaris</span>
-        <div className="onb-header__actions">
-          <button type="button" className="onb-header__save" onClick={onSaveExit}>
-            <IconClose size={14} /> Save &amp; exit
-          </button>
-          <ThemeToggle />
-        </div>
-      </header>
-
-      <div className="onb-content welcome-step">
-        <EmailConfirmationBanner />
-        <p className="onb-eyebrow">Welcome to Polaris</p>
-        <h1 className="onb-title">Let's build your profile</h1>
-        <p className="onb-lead">
-          Your profile powers everything else — skill gap analysis, job matching, career
-          roadmaps, and interview prep. The more evidence we gather now, the sharper every
-          recommendation gets.
-        </p>
-
-        <div className="onb-card welcome-step__diagram">
-          <div className="welcome-step__sources">
-            {SOURCES.map(({ icon: Icon, title, sub }) => (
-              <div className="welcome-step__source" key={title}>
-                <span className="welcome-step__source-icon"><Icon size={18} /></span>
-                <span className="welcome-step__source-title">{title}</span>
-                <span className="welcome-step__source-sub">{sub}</span>
-              </div>
-            ))}
-          </div>
-          <div className="welcome-step__profile-pill">
-            <IconUser size={16} /> Your career profile
-          </div>
-        </div>
-
-        <div className="welcome-step__actions">
-          <span className="welcome-step__time-note">
-            🕐 Takes about 5 minutes — you can skip most steps and finish later.
-          </span>
-          <Button variant="primary" onClick={onStart} icon={<IconArrowRight size={16} />}>
-            Get started
-          </Button>
-        </div>
+    <OnboardingFrame
+      {...frame}
+      title={`Welcome${name ? `, ${name}` : ''}. Let’s build your verified profile.`}
+      lead="Four short steps. You can save and come back at any point, and hide anything you don’t want used."
+      actions={<Button type="button" onClick={onStart}>Get started</Button>}
+    >
+      <ol className="onb-plan">
+        {PLAN.map((step, i) => (
+          <Card as="li" key={step.title} className="onb-card onb-plan__step">
+            <span className="onb-plan__number" aria-hidden="true">{i + 1}</span>
+            <h2>{step.title}</h2>
+            <p>{step.text}</p>
+            <p>{step.time}</p>
+          </Card>
+        ))}
+      </ol>
+      <div className="onb-note">
+        <Chip tone="ai">AI-assisted</Chip>
+        <span>Polaris never invents claims. Every item on your profile links back to its source.</span>
       </div>
-    </div>
+    </OnboardingFrame>
   )
 }
 

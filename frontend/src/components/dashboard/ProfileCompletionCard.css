@@ -12,22 +12,6 @@
 }
 .completion-card__lead { font-size: 13.5px; color: var(--text-soft); margin-top: 4px; max-width: 480px; }
 
-.completion-card__continue {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background: var(--ink);
-  color: var(--text-on-ink);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.completion-card__continue:hover { background: var(--ink-soft); }
-
 .completion-card__bar { height: 8px; border-radius: var(--radius-pill); background: var(--surface-soft); overflow: hidden; }
 .completion-card__bar-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
 

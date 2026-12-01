@@ -7,9 +7,9 @@ function QuickActionsBar() {
   const navigate = useNavigate()
 
   const actions = [
-    { label: 'Upload resume', icon: IconUpload, onClick: () => navigate('/build-profile') },
-    { label: 'Sync GitHub', icon: IconGitBranch, onClick: () => navigate('/build-profile') },
-    { label: 'Sync LeetCode', icon: IconCode, onClick: () => navigate('/build-profile') },
+    { label: 'Upload resume', icon: IconUpload, onClick: () => navigate('/build-profile?step=sources') },
+    { label: 'Sync GitHub', icon: IconGitBranch, onClick: () => navigate('/build-profile?step=sources') },
+    { label: 'Sync LeetCode', icon: IconCode, onClick: () => navigate('/build-profile?step=sources') },
     { label: 'Analyze a job', icon: IconBriefcase, onClick: () => navigate('/jobs') },
     { label: 'Set or edit goal', icon: IconTarget, onClick: () => navigate('/career-planner') },
     { label: 'Ask an interview question', icon: IconChat, onClick: () => navigate('/interview') },

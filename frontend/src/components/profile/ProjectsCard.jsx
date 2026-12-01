@@ -6,14 +6,9 @@ import {
   EditForm, HiddenItems, ReviewActions, ReviewBadge, SourceBadges,
 } from './evidence/ReviewControls'
 import { useReviewActions } from './evidence/useReviewActions'
+import { PROJECT_FIELDS } from './evidence/fields'
 import './ProfileSectionCard.css'
 import './evidence/EvidenceReview.css'
-
-const EDIT_FIELDS = [
-  { name: 'name', label: 'Name', kind: 'text' },
-  { name: 'description', label: 'Description', kind: 'textarea' },
-  { name: 'stack', label: 'Technologies (comma separated)', kind: 'comma' },
-]
 
 function ProjectItem({ project, ctl }) {
   const editing = ctl.editingId === project.id
@@ -30,7 +25,7 @@ function ProjectItem({ project, ctl }) {
 
       {editing ? (
         <EditForm
-          fields={EDIT_FIELDS}
+          fields={PROJECT_FIELDS}
           initial={{ name: project.name, description: project.description, stack: project.skills_used }}
           saving={busy}
           error={ctl.error}
