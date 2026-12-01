@@ -25,14 +25,18 @@ async function fetchSetup(token, documents) {
   ])
   // The primary target, or the newest job while none is marked.
   const job = jobs.find((item) => item.is_primary) ?? jobs[0] ?? null
-  const setup = { resume, job, github, leetcode, linkedin, evidence, tailored: false, kit: false }
+  const setup = {
+    resume, jobs, job, github, leetcode, linkedin, evidence,
+    tailored: false, tailoredResume: null, kit: false,
+  }
   if (documents && job) {
     // null: it couldn't be checked.
-    const [tailored, kit] = await Promise.all([
-      getTailoredResume(token, job.id).then((view) => Boolean(view.resume)).catch(() => null),
+    const [tailoredResume, kit] = await Promise.all([
+      getTailoredResume(token, job.id).catch(() => null),
       getInterviewKit(token, job.id).then((view) => Boolean(view.kit)).catch(() => null),
     ])
-    Object.assign(setup, { tailored, kit })
+    const tailored = tailoredResume && Boolean(tailoredResume.resume)
+    Object.assign(setup, { tailored, tailoredResume, kit })
   }
   return setup
 }

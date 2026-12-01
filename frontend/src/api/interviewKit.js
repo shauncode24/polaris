@@ -55,6 +55,13 @@ export function submitPracticeAnswer(token, questionId, answer) {
   }).then(handle)
 }
 
+// How much of the newest kit has been practised.
+export function getPracticeProgress(token, jobId) {
+  return authFetch(`${API_BASE_URL}/interview/kits/${jobId}/progress`, {
+    headers: authHeaders(token),
+  }).then(handle)
+}
+
 export function getStudyPlan(token, jobId) {
   return authFetch(`${API_BASE_URL}/interview/study-plan/${jobId}`, {
     headers: authHeaders(token),

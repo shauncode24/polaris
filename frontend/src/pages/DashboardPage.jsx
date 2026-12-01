@@ -1,166 +1,95 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
-import { useProfileData } from '../contexts/ProfileDataContext'
-import { listParsedJobs } from '../api/skillGap'
+import { useCallback } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { getPracticeProgress } from '../api/interviewKit'
+import { getSkillGapForJob } from '../api/skillGap'
 import Button from '../components/common/Button'
-import InfoCard from '../components/common/InfoCard'
-import EmptyState from '../components/common/EmptyState'
 import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
-import ProfileCompletionCard from '../components/dashboard/ProfileCompletionCard'
-import StatCard from '../components/dashboard/StatCard'
-import DecisionEngineCard from '../components/dashboard/DecisionEngineCard'
-import SkillConfidenceCard from '../components/dashboard/SkillConfidenceCard'
-import ProgressTrackerCard from '../components/dashboard/ProgressTrackerCard'
-import NudgesCard from '../components/dashboard/NudgesCard'
-import QuickActionsBar from '../components/dashboard/QuickActionsBar'
-import ProjectIntelligenceCard from '../components/dashboard/ProjectIntelligenceCard'
-import { IconBriefcase, IconTarget, IconFlag, IconChat, IconWorkflow } from '../components/icons/Icons'
 import PageHeader from '../components/common/PageHeader'
+import GoalCard from '../components/dashboard/GoalCard'
+import { nextStep } from '../components/dashboard/nextStep'
+import NextStepCard from '../components/dashboard/NextStepCard'
+import PracticeCard from '../components/dashboard/PracticeCard'
+import PrimaryJobCard from '../components/dashboard/PrimaryJobCard'
+import RecentJobsCard from '../components/dashboard/RecentJobsCard'
+import ResumeHealthCard from '../components/dashboard/ResumeHealthCard'
+import { setupChecklist } from '../components/dashboard/setupChecklist'
+import SetupCard from '../components/dashboard/SetupCard'
+import SkillsCard from '../components/dashboard/SkillsCard'
+import SummaryFigures from '../components/dashboard/SummaryFigures'
+import TopProjectsCard from '../components/dashboard/TopProjectsCard'
+import { useAuth } from '../contexts/AuthContext'
+import { useLoad } from '../hooks/useLoad'
+import { useSetup } from '../hooks/useSetup'
 import './DashboardPage.css'
 
 function DashboardPage() {
   const navigate = useNavigate()
   const { token, user } = useAuth()
-  const { results } = useProfileData()
+  const { setup, error, reload } = useSetup({ documents: true })
 
-  const [jobAnalyses, setJobAnalyses] = useState([])
-  const [jobsLoading, setJobsLoading] = useState(true)
-  // A failed fetch is shown as such: "no jobs yet" would look the same as for a
-  // user who has none.
-  const [jobsError, setJobsError] = useState('')
-  const [attempt, setAttempt] = useState(0)
+  const job = setup?.job
+  const jobId = job?.id
+  // Only a current comparison is read: see PrimaryJobCard.
+  const matched = job?.overall_match_percentage != null
+  const loadMatch = useCallback(() => getSkillGapForJob(token, jobId), [token, jobId])
+  const match = useLoad(matched ? loadMatch : null)
+  const loadProgress = useCallback(() => getPracticeProgress(token, jobId), [token, jobId])
+  const progress = useLoad(setup?.kit ? loadProgress : null)
 
-  useEffect(() => {
-    let cancelled = false
-    setJobsError('')
-    setJobsLoading(true)
-    listParsedJobs(token)
-      .then((items) => { if (!cancelled) setJobAnalyses(items) })
-      .catch((err) => { if (!cancelled) setJobsError(err.message) })
-      .finally(() => { if (!cancelled) setJobsLoading(false) })
-    return () => { cancelled = true }
-  }, [token, attempt])
+  const items = setup ? setupChecklist(setup) : []
+  const unfinished = items.find((item) => !item.done)
+  // The next step can depend on the practice progress, so it waits for it.
+  const waiting = setup?.kit && !progress.data && !progress.error
+  const step = setup && !waiting ? nextStep(setup, progress.data) : null
 
-  const skillsProcessed = results.resume?.skills_processed
-  const skillsHigh = results.resume?.skills_high_confidence
-  const skillsMedium = results.resume?.skills_medium_confidence
-  const skillsLow = results.resume?.skills_low_confidence
-
-  const projectsCreated = results.resume?.projects_created
-  const reposSynced = results.github?.summary?.repos_synced
-  const experiencesCreated = results.resume?.experiences_created
-  const educationCreated = results.resume?.education_created
-
-  // Heuristic readiness: latest analyzed job's overall match %, until a
-  // real /readiness endpoint exists.
-  const latestAnalysis = jobAnalyses.find((j) => j.overall_match_percentage != null)
-  const readiness = latestAnalysis?.overall_match_percentage
-
-  const resumeProjects = (results.github?.repositories || [])
-    .slice()
-    .sort((a, b) => (b.project_score?.overall || 0) - (a.project_score?.overall || 0))
-    .slice(0, 2)
-    .map((r) => ({ name: r.name, description: r.description || 'No description synced yet.' }))
+  const addJob = { label: 'Add a job', onClick: () => navigate('/job-intelligence') }
+  const practise = {
+    label: 'Practise a question',
+    onClick: () => navigate(setup?.kit ? `/interview-kit?jobId=${jobId}` : '/interview'),
+  }
 
   return (
     <div className="page">
       <PageHeader
         title="Home"
-        description={`Welcome back, ${user?.first_name || 'You'}. Your career, at a glance.`}
-        secondary={[{ label: 'Analyze a job', onClick: () => navigate('/jobs') }]}
-        primary={<Button onClick={() => navigate('/career-planner')}>Set a goal</Button>}
+        description={[
+          `Welcome back, ${user?.first_name || 'there'}.`,
+          job?.role && `Your next steps toward the ${job.role} role.`,
+        ].filter(Boolean).join(' ')}
+        secondary={unfinished ? [addJob, practise] : [practise]}
+        primary={unfinished
+          ? <Button as={Link} to={`/build-profile?step=${unfinished.step}`}>Continue setup</Button>
+          : <Button onClick={addJob.onClick}>{addJob.label}</Button>}
       />
 
-      <ProfileCompletionCard />
+      {!setup && (error
+        ? <LoadError what="your home page" reason={error} onRetry={reload} />
+        : <Loading what="your home page" />)}
 
-      <div className="dashboard-stats-grid">
-        <StatCard
-          icon={IconTarget}
-          label="Skills tracked"
-          value={skillsProcessed ?? '—'}
-          subLabel={skillsProcessed != null ? `${skillsHigh ?? 0} high · ${skillsMedium ?? 0} medium · ${skillsLow ?? 0} low` : 'Upload a resume to start tracking'}
-        />
-        <StatCard
-          icon={IconWorkflow}
-          label="Projects"
-          value={projectsCreated ?? '—'}
-          subLabel={reposSynced != null ? `${reposSynced} repos synced` : 'No GitHub sync yet'}
-        />
-        <StatCard
-          icon={IconFlag}
-          label="Experience"
-          value={experiencesCreated ?? '—'}
-          subLabel={educationCreated != null ? `${educationCreated} education record${educationCreated === 1 ? '' : 's'}` : 'From your resume'}
-        />
-        <StatCard
-          icon={IconChat}
-          label="Readiness score"
-          value={readiness != null ? `${Math.round(readiness)}%` : '—'}
-          subLabel={readiness != null ? latestAnalysis.role || 'Latest job analysis' : 'Set a goal, then analyze a job'}
-        />
-      </div>
+      {setup && (
+        <>
+          {unfinished && <SetupCard items={items} />}
 
-      <div className="dashboard-columns">
-        <div className="dashboard-col dashboard-col--main">
-          <InfoCard icon={IconTarget} iconTone="accent" title="Active goal">
-            <EmptyState
-              compact
-              message="No active goal yet — set one to unlock your roadmap."
-              ctaLabel="Set a goal"
-              onCta={() => navigate('/career-planner')}
-            />
-          </InfoCard>
+          <div className="home-columns">
+            {step && <NextStepCard step={step} />}
+            <PrimaryJobCard job={job} match={match} />
+          </div>
 
-          <InfoCard icon={IconWorkflow} iconTone="accent" title="Today's focus" badge={<span className="dashboard-subtitle">From your Career Planner</span>}>
-            <EmptyState
-              compact
-              message="No active plan generated yet — set a goal to shape your first day."
-              ctaLabel="Open planner"
-              onCta={() => navigate('/career-planner')}
-            />
-          </InfoCard>
+          {setup.evidence.error
+            ? <LoadError what="your profile" reason={setup.evidence.error} onRetry={reload} />
+            : <SummaryFigures evidence={setup.evidence} jobs={setup.jobs} />}
 
-          <SkillConfidenceCard />
-          <ProgressTrackerCard />
-        </div>
-
-        <div className="dashboard-col dashboard-col--side">
-          <DecisionEngineCard />
-          <NudgesCard />
-
-          <InfoCard icon={IconBriefcase} iconTone="accent" title="Recent job analyses">
-            {jobsLoading ? (
-              <Loading compact what="your recent job analyses" />
-            ) : jobsError ? (
-              <LoadError compact what="your recent job analyses" reason={jobsError} onRetry={() => setAttempt((n) => n + 1)} />
-            ) : jobAnalyses.length === 0 ? (
-              <EmptyState compact message="No jobs analyzed yet." ctaLabel="Analyze a new job" onCta={() => navigate('/job-intelligence')} />
-            ) : (
-              <ul className="dashboard-recent-jobs">
-                {jobAnalyses.slice(0, 3).map((j) => (
-                  <li key={j.id} onClick={() => navigate(`/jobs`)}>
-                    <span>{j.role || 'Untitled role'}{j.company ? ` · ${j.company}` : ''}</span>
-                    {j.overall_match_percentage != null && <strong>{Math.round(j.overall_match_percentage)}%</strong>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </InfoCard>
-
-          <InfoCard icon={IconWorkflow} iconTone="accent" title="Resume health">
-            <EmptyState compact message="Run your first resume review to get a score and one highest-leverage fix." ctaLabel="View full resume review" ctaTo="/resume" />
-          </InfoCard>
-
-          <InfoCard icon={IconChat} iconTone="accent" title="Interview prep">
-            <EmptyState compact message="You haven't practiced any questions yet." ctaLabel="Continue practicing" onCta={() => navigate('/interview')} />
-          </InfoCard>
-        </div>
-      </div>
-
-      <QuickActionsBar />
-      <ProjectIntelligenceCard projects={resumeProjects} />
+          <div className="home-columns">
+            {!setup.evidence.error && <SkillsCard skills={setup.evidence.skills} />}
+            <GoalCard />
+            <RecentJobsCard jobs={setup.jobs} />
+            <ResumeHealthCard resume={setup.resume} />
+            <PracticeCard job={job} kit={setup.kit} progress={progress} onRetry={reload} />
+            <TopProjectsCard />
+          </div>
+        </>
+      )}
     </div>
   )
 }

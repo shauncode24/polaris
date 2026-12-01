@@ -44,7 +44,9 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [x] **Commit step 54.** Done.
 - [x] **Commit the design file update.** Done, with step 54a.
 - [x] **Commit step 54a.** Done.
-- [ ] **Commit step 54b.** Run `git add -A` first: it adds and removes files.
+- [x] **Commit step 54b.** Done.
+- [ ] **Commit the Home area** (step 54c). Run `git add -A` first: it adds and removes files.
+- [ ] **Look at Home with your own data** (after migrating). Check that the figures match My profile, that the next step is sensible, and open a few skills to see whether their sources are right. After any profile change Home says a job has no up-to-date match until you open that match; tell me if that happens too often to be useful.
 - [ ] **Try the setup with your own data** (after migrating), from Home's "Finish setting up" or `/build-profile?step=welcome`: upload your resume, connect GitHub and LeetCode, review the items, add a job and generate both documents. In particular, check that the match score and top gaps look right: with the made-up test data the match was 0% and Python was listed as missing although it was on the test resume and in a test repository. The setup shows the same figure as My match and no backend code changed, but I didn't look into it.
 - [ ] **Click through the app with your own data** after step 54, in light and dark and in a narrow window. Pages with real content are what I couldn't check: look for text that is hard to read and boxes that look wrong. Page contents keep their old arrangement until step 54c. Names have changed: Dashboard is now Home, Skill Gap is Jobs → My match, Job & Company Intel is Jobs → Your jobs, Career Planner is Goals and plan, and Settings is in the account menu at the bottom of the sidebar.
 - [ ] **Change colours** if you want to: they are all in `frontend/src/theme.css`.
@@ -75,7 +77,8 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 
 - [x] **Design items that need backend work** (step 53). Decided: all nine are left out of the redesign.
 - [x] **Jobs page designs** (needed before step 54c). Settled: they are in the updated design file.
-- [ ] **Should GitHub and LeetCode count towards "Finish setting up"?** They do, as the blueprint says, so the card stays on Home for someone who never connects them. Recommended: count only resume, job, tailored resume and interview kit, and list the other two as optional.
+- [x] **Should GitHub and LeetCode count towards "Finish setting up"?** Decided with the Home area: yes, all six items count, so the card stays until each is done.
+- [x] **Today's tasks on Home.** Decided: the goal only. Showing a saved plan's tasks needs a new read-only backend route; ask if you want it later.
 - [ ] **Toasts and the list of running work** (blueprint 3.4 and 15; not built in step 54a). Neither is drawn in the design, and neither needs backend work. Recommended: add toasts in step 54c with the first page that needs one, and leave out the header list of running work for launch. Until then, leaving a page while something runs hides its progress, and the result appears when you come back and the page reloads it.
 - [ ] **Favicon and `public/icons.svg`.** The favicon is still the old purple shape; I can replace it with the new star. Nothing uses `icons.svg`; I can delete it.
 - [ ] **Secondary pages in the redesign** (dashboard nudges, weekly brief, planner, Identity page). The plan froze them ("only unbreak or delete"). Recommended: they take the new shared components but no new layouts; any you don't want can be deleted in step 52.

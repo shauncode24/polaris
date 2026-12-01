@@ -1,40 +1,135 @@
-.dashboard-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
+/* Home. Its cards are in components/dashboard. */
 
-.dashboard-columns {
+.home-columns {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 20px;
-  align-items: start;
 }
-.dashboard-col { display: flex; flex-direction: column; gap: 20px; }
+.home-columns > * { min-width: 0; }
 
-.dashboard-subtitle { font-size: 12px; color: var(--text-soft); white-space: nowrap; }
-
-.dashboard-recent-jobs { display: flex; flex-direction: column; gap: 8px; }
-.dashboard-recent-jobs li {
+.home-panel { display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
+.home-panel__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  font-size: 12.5px;
-  color: var(--ink);
+  gap: 4px 16px;
 }
-.dashboard-recent-jobs li:hover { border-color: var(--accent); }
-.dashboard-recent-jobs li strong { color: var(--accent-strong); font-size: 12px; }
+.home-panel h2 { font-size: 17px; }
+.home-panel h3 { font-size: 14px; }
 
-@media (max-width: 1080px) {
-  .dashboard-columns { grid-template-columns: 1fr; }
-  .dashboard-stats-grid { grid-template-columns: repeat(2, 1fr); }
+.home-note { font-size: 13px; color: var(--ink-soft); }
+.home-link { font-size: 13px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.home-link:hover { color: var(--accent-strong); }
+.home-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.home-actions--end { margin-top: auto; }
+
+.home-bar { height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-soft); }
+.home-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+.home-setup {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 10px 20px;
+  font-size: 13px;
 }
-@media (max-width: 720px) {
-  .dashboard-stats-grid { grid-template-columns: 1fr; }
+.home-setup li { display: flex; align-items: center; gap: 10px; }
+
+.home-next {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--selected);
+  background: var(--selected);
+  overflow-wrap: anywhere;
+}
+.home-next__eyebrow { font-size: 13px; }
+.home-next h2 { font-size: 21px; line-height: 1.3; }
+
+.home-job-name { font-size: 18px; font-weight: 600; }
+.home-score { display: flex; align-items: center; gap: 24px; }
+.home-score__detail { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 6px; }
+.home-score__detail ul { display: flex; flex-direction: column; gap: 6px; }
+
+.home-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.home-figures li { display: flex; }
+.home-figure {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.home-figure:hover { border-color: var(--accent); }
+.home-figure strong { font-size: 28px; line-height: 1.2; }
+
+.home-level { display: flex; flex-direction: column; gap: 6px; }
+.home-level--high .home-bar i { background: var(--success); }
+.home-level--low .home-bar i { background: var(--warning); }
+.home-skills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.home-skills button {
+  min-height: 28px;
+  padding: 2px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.home-skills button:hover { background: var(--selected); }
+
+.home-goal { font-weight: 600; }
+.home-subheading { margin-bottom: 4px; }
+
+.home-rows li + li { border-top: 1px solid var(--border); }
+.home-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.home-row:hover strong { color: var(--accent); text-decoration: underline; }
+.home-row__text { display: flex; min-width: 0; flex-direction: column; }
+.home-row__project { font-family: var(--font-mono); font-size: 14px; }
+
+/* The skill's evidence, as a panel on the right. */
+.home-drawer {
+  width: min(420px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.home-drawer::backdrop { background: var(--overlay); }
+.home-drawer__body {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.home-drawer h3 { margin-top: 8px; font-size: 14px; }
+.home-drawer ul { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.home-drawer__warnings { color: var(--warning); }
+
+@media (max-width: 1100px) {
+  .home-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .home-columns { gap: 16px; }
+  .home-figures { gap: 12px; }
+  .home-figure { padding: 14px 16px; }
+  .home-score { gap: 16px; }
+  /* Large enough to tap. */
+  .home-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .home-skills button { min-height: 44px; }
 }

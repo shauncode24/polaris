@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { listParsedJobs, getSkillGapForJob } from '../api/skillGap'
 import SkillGapJobSelector from '../components/jobs/SkillGapJobSelector'
@@ -16,7 +17,10 @@ function JobAnalyzerPage() {
   const [jobs, setJobs] = useState([])
   const [jobsLoading, setJobsLoading] = useState(true)
   const [jobsError, setJobsError] = useState('')
-  const [selectedId, setSelectedId] = useState(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('jobId')
+  // The list puts the primary target first.
+  const selectedId = jobs.find((job) => job.id === requested)?.id ?? jobs[0]?.id ?? null
   // So that a late reply about another job is dropped.
   const selectedRef = useRef(null)
   selectedRef.current = selectedId
@@ -30,11 +34,7 @@ function JobAnalyzerPage() {
     setJobsLoading(true)
     setJobsError('')
     try {
-      const items = await listParsedJobs(token)
-      setJobs(items)
-      if (items.length > 0) {
-        setSelectedId((id) => id ?? items[0].id)
-      }
+      setJobs(await listParsedJobs(token))
     } catch (err) {
       setJobsError(err.message)
     } finally {
@@ -50,6 +50,7 @@ function JobAnalyzerPage() {
 
     async function loadResults() {
       setResultsLoading(true)
+      setResults(null)
       setError('')
       try {
         const data = await getSkillGapForJob(token, selectedId)
@@ -90,7 +91,7 @@ function JobAnalyzerPage() {
 
   function handleSelect(id) {
     if (id === selectedId) return
-    setSelectedId(id)
+    setSearchParams({ jobId: id }, { replace: true })
     setResults(null)
   }
 
