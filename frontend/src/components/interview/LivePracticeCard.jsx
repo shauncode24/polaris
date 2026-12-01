@@ -1,6 +1,7 @@
 // frontend/src/components/interview/LivePracticeCard.jsx
 import ChatMessage from './ChatMessage'
 import ChatInput from './ChatInput'
+import Working from '../common/Working'
 import './LivePracticeCard.css'
 
 function LivePracticeCard({ targetRole, targetCompany, messages, pending, onSubmitAnswer, bottomRef }) {
@@ -20,7 +21,7 @@ function LivePracticeCard({ targetRole, targetCompany, messages, pending, onSubm
         {messages.map((m) => (
           <ChatMessage key={m.id} message={m} />
         ))}
-        {pending && <div className="live-practice__typing">Coaching your answer…</div>}
+        {pending && <Working title="Coaching your answer" />}
         <div ref={bottomRef} />
       </div>
 

@@ -284,7 +284,7 @@ function NextSteps({ job }) {
 // ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
-function SkillGapResults({ data, onRegenerate }) {
+function SkillGapResults({ data, onRegenerate, busy }) {
   const {
     job_intelligence: job,
     report,
@@ -349,7 +349,9 @@ function SkillGapResults({ data, onRegenerate }) {
         </div>
         <div className="sg-header__actions">
           {quality.label && <span className="sg-header__meta">{quality.label}-confidence extraction</span>}
-          <button type="button" className="sg-action-btn" onClick={onRegenerate}>↻ Re-analyze</button>
+          <button type="button" className="sg-action-btn" onClick={onRegenerate} disabled={busy}>
+            {busy ? 'Re-analyzing…' : '↻ Re-analyze'}
+          </button>
         </div>
       </div>
 

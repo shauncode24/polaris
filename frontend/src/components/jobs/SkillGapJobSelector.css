@@ -5,38 +5,6 @@
   gap: 8px;
 }
 
-.sgsel--loading {
-  font-size: 13px;
-  color: var(--text-soft);
-  padding: 4px 2px;
-}
-
-.sgsel--empty {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 18px 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
-.sgsel__empty-text strong { font-size: 14.5px; color: var(--ink); }
-.sgsel__empty-text p { font-size: 13px; color: var(--text-soft); margin-top: 4px; max-width: 480px; }
-.sgsel__cta {
-  flex-shrink: 0;
-  padding: 9px 16px;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--text-on-accent);
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.sgsel__cta:hover { background: var(--accent-strong); }
-
 .sgsel__label { font-size: 12.5px; font-weight: 600; color: var(--text-soft); }
 
 .sgsel__trigger {

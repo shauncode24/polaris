@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { fetchResumePdf } from '../../api/resume'
+import Loading from '../common/Loading'
+import LoadError from '../common/LoadError'
 import './ResumePdfViewer.css'
 
 export default function ResumePdfViewer({ hasPdf }) {
   const { token } = useAuth()
   const [pdfUrl, setPdfUrl] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   // An <embed> can't send an Authorization header, so fetch the PDF with the
   // header and show it from a temporary object URL instead of putting the
@@ -19,14 +23,17 @@ export default function ResumePdfViewer({ hasPdf }) {
     let cancelled = false
     let objectUrl = null
     setLoading(true)
+    setError('')
     fetchResumePdf(token)
       .then((blob) => {
         if (cancelled) return
         objectUrl = URL.createObjectURL(blob)
         setPdfUrl(objectUrl)
       })
-      .catch(() => {
-        if (!cancelled) setPdfUrl(null)
+      .catch((err) => {
+        if (cancelled) return
+        setPdfUrl(null)
+        setError(err.message)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -35,7 +42,7 @@ export default function ResumePdfViewer({ hasPdf }) {
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [hasPdf, token])
+  }, [hasPdf, token, attempt])
 
   const actions = pdfUrl ? (
     <div className="rpv__actions">
@@ -68,7 +75,11 @@ export default function ResumePdfViewer({ hasPdf }) {
           />
         ) : loading ? (
           <div className="rpv__no-pdf">
-            <p>Loading preview…</p>
+            <Loading compact what="the preview" />
+          </div>
+        ) : error ? (
+          <div className="rpv__no-pdf">
+            <LoadError compact what="the preview" reason={error} onRetry={() => setAttempt((n) => n + 1)} />
           </div>
         ) : (
           <div className="rpv__no-pdf">

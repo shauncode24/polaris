@@ -4,6 +4,7 @@ import { AuthProvider } from './contexts/AuthContext'
 import { ProfileDataProvider } from './contexts/ProfileDataContext'
 import ProtectedRoute from './components/auth/routing/ProtectedRoute'
 import AppShell from './components/layout/AppShell'
+import ErrorBoundary from './components/common/ErrorBoundary'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
@@ -25,42 +26,46 @@ import IdentityPage from './pages/IdentityPage'
 import JobIntelligencePage from './pages/JobIntelligencePage'
 import TailoredResumePage from './pages/TailoredResumePage'
 import InterviewKitPage from './pages/InterviewKitPage'
+import NotFoundPage from './pages/NotFoundPage'
 
 function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <ProfileDataProvider>
-          <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/confirm-email" element={<ConfirmEmailPage />} />
-            <Route path="/build-profile" element={<ProtectedRoute><BuildProfilePage /></ProtectedRoute>} />
-            <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
-              <Route path="/home" element={<DashboardPage />} />
-              <Route path="/account" element={<AccountPage />} />
-              <Route path="/jobs" element={<JobAnalyzerPage />} />
-              <Route path="/career-planner" element={<CareerPlannerPage />} />
-              <Route path="/interview" element={<InterviewPrepPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/resume" element={<ResumePage />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/github" element={<GitHubPage />} />
-              <Route path="/leetcode" element={<LeetCodePage />} />
-              <Route path="/identity" element={<IdentityPage />} />
-              <Route path="/job-intelligence" element={<JobIntelligencePage />} />
-              <Route path="/tailored-resume" element={<TailoredResumePage />} />
-              <Route path="/interview-kit" element={<InterviewKitPage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-        </ProfileDataProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <ProfileDataProvider>
+            <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+              <Route path="/build-profile" element={<ProtectedRoute><BuildProfilePage /></ProtectedRoute>} />
+              <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
+                <Route path="/home" element={<DashboardPage />} />
+                <Route path="/account" element={<AccountPage />} />
+                <Route path="/jobs" element={<JobAnalyzerPage />} />
+                <Route path="/career-planner" element={<CareerPlannerPage />} />
+                <Route path="/interview" element={<InterviewPrepPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/resume" element={<ResumePage />} />
+                <Route path="/projects" element={<ProjectsPage />} />
+                <Route path="/github" element={<GitHubPage />} />
+                <Route path="/leetcode" element={<LeetCodePage />} />
+                <Route path="/identity" element={<IdentityPage />} />
+                <Route path="/job-intelligence" element={<JobIntelligencePage />} />
+                <Route path="/tailored-resume" element={<TailoredResumePage />} />
+                <Route path="/interview-kit" element={<InterviewKitPage />} />
+              </Route>
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </BrowserRouter>
+          </ProfileDataProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   )
 }
 

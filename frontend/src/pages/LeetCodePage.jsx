@@ -3,6 +3,10 @@ import { useAuth } from '../contexts/AuthContext'
 import { useProfileData } from '../contexts/ProfileDataContext'
 import { syncLeetcode, submitLeetcodeManual, getLeetcodeWorkspace, runLeetcodePortfolioReview } from '../api/profile'
 import EmptyState from '../components/common/EmptyState'
+import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import CollapsibleSection from '../components/common/CollapsibleSection'
 
 import LeetCodeHeader from '../components/leetcode/LeetCodeHeader'
@@ -36,24 +40,32 @@ function LeetCodePage() {
   const [error, setError] = useState('')
   const [showManual, setShowManual] = useState(false)
   const [reviewLoading, setReviewLoading] = useState(false)
+  const [fetching, setFetching] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   const username = leetcode?.username || user?.leetcode_username || ''
 
   useEffect(() => {
     let cancelled = false
+    setFetching(true)
+    setLoadError('')
     getLeetcodeWorkspace(token)
       .then((data) => {
         if (!cancelled && data && data.has_data) {
           setResult('leetcode', data)
         }
       })
-      .catch(() => {})
+      .catch((err) => { if (!cancelled) setLoadError(err.message) })
+      .finally(() => { if (!cancelled) setFetching(false) })
     return () => {
       cancelled = true
     }
     // setResult is a new function on every render, so listing it would loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token])
+  }, [token, attempt])
+
+  const retryLoad = () => setAttempt((n) => n + 1)
 
   async function handleSync() {
     if (!username) {
@@ -118,27 +130,40 @@ function LeetCodePage() {
           description="How robust is your data structures and algorithms practice?"
         />
 
-        <LeetCodeHeader
-          username={username}
-          syncedAt={leetcode?.synced_at}
-          connected={Boolean(leetcode)}
-          onSync={handleSync}
-          onManualEntry={() => setShowManual(true)}
-          onDisconnect={handleDisconnect}
-          onRunReview={handleRunReview}
-          syncing={syncing}
-          reviewLoading={reviewLoading}
-          totalSolved={summary?.total_solved}
-          contestRating={summary?.contest_rating}
-        />
+        {/* Not before the answer is in: it would say "Not connected". */}
+        {(leetcode || (!fetching && !loadError)) && (
+          <LeetCodeHeader
+            username={username}
+            syncedAt={leetcode?.synced_at}
+            connected={Boolean(leetcode)}
+            onSync={handleSync}
+            onManualEntry={() => setShowManual(true)}
+            onDisconnect={handleDisconnect}
+            onRunReview={handleRunReview}
+            syncing={syncing}
+            reviewLoading={reviewLoading}
+            totalSolved={summary?.total_solved}
+            contestRating={summary?.contest_rating}
+          />
+        )}
 
-        {error && <p className="leetcode-error">{error}</p>}
+        {syncing && <Working title="Syncing your LeetCode progress" />}
+        {reviewLoading && <Working title="Writing your coaching feedback" />}
+        <ErrorMessage>{error}</ErrorMessage>
+        {leetcode && (
+          <ErrorMessage onRetry={retryLoad}>{loadError && `Couldn't refresh your LeetCode data. ${loadError}`}</ErrorMessage>
+        )}
 
-        {!leetcode ? (
+        {!leetcode && fetching ? (
+          <Loading what="your LeetCode data" />
+        ) : !leetcode && loadError ? (
+          <LoadError what="your LeetCode data" reason={loadError} onRetry={retryLoad} />
+        ) : !leetcode ? (
           <EmptyState
             message="No LeetCode data yet — sync your account or add counts manually to generate interview-readiness evidence."
-            ctaLabel="Sync now"
-            onCta={handleSync}
+            ctaLabel={username ? 'Sync now' : 'Enter counts manually'}
+            onCta={username ? handleSync : () => setShowManual(true)}
+            disabled={syncing}
           />
         ) : (
           <>

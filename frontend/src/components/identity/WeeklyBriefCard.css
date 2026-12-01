@@ -34,8 +34,6 @@
 .weekly-brief__refresh:hover { color: var(--accent-strong); }
 .weekly-brief__refresh:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.weekly-brief__error { font-size: 12.5px; color: var(--danger); }
-
 .weekly-brief__list { display: flex; flex-direction: column; gap: 6px; padding-left: 18px; }
 .weekly-brief__list li { font-size: 13px; color: var(--text); line-height: 1.5; list-style: disc; }
 

@@ -1,11 +1,3 @@
-.leetcode-error {
-  font-size: 13px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-}
 
 .leetcode-columns {
   display: grid;
@@ -32,4 +24,3 @@
 }
 
 /* ── Page Hero ───────────────────────────────── */
-

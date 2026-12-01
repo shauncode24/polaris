@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { listJobIntelligenceProfiles } from '../api/jobIntelligence'
 import {
@@ -10,6 +10,11 @@ import DownloadCard from '../components/resume/tailored/DownloadCard'
 import ResumeSections from '../components/resume/tailored/ResumeSections'
 import ScorePanel from '../components/resume/tailored/ScorePanel'
 import PageHeader from '../components/common/PageHeader'
+import EmptyState from '../components/common/EmptyState'
+import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import JobTabs from '../components/layout/JobTabs'
 import './TailoredResumePage.css'
 
@@ -32,7 +37,9 @@ export default function TailoredResumePage() {
   const [loading, setLoading] = useState(false)
   const [generatingFor, setGeneratingFor] = useState(null) // job ids being generated
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [jobsError, setJobsError] = useState('')
+  const [loadError, setLoadError] = useState(null) // { message, version }
+  const [error, setError] = useState(null) // a failed action: { message, retry?, retryLabel? }
   const [lineError, setLineError] = useState(null) // { id, message }
 
   const requested = searchParams.get('jobId')
@@ -43,29 +50,27 @@ export default function TailoredResumePage() {
   const openJob = useRef(null)
   openJob.current = jobId
 
-  useEffect(() => {
-    let cancelled = false
+  const loadJobs = useCallback(() => {
+    setJobsError('')
     listJobIntelligenceProfiles(token)
-      .then((items) => { if (!cancelled) setJobs(items) })
-      .catch((err) => {
-        if (cancelled) return
-        setError(err.message || 'Could not load your saved jobs.')
-        setJobs([])
-      })
-    return () => { cancelled = true }
+      .then(setJobs)
+      .catch((err) => setJobsError(err.message))
   }, [token])
+
+  useEffect(() => { loadJobs() }, [loadJobs])
 
   async function load(id, version = null) {
     const request = ++shown.current
     setLoading(true)
-    setError('')
+    setError(null)
+    setLoadError(null)
     setLineError(null)
     try {
       const data = await getTailoredResume(token, id, version)
       if (request === shown.current) setView(data)
     } catch (err) {
       if (request === shown.current) {
-        setError(err.message)
+        setLoadError({ message: err.message, version })
         setView(null)
       }
     } finally {
@@ -82,16 +87,17 @@ export default function TailoredResumePage() {
   async function generate() {
     const target = jobId
     setGeneratingFor(target)
-    setError('')
+    setError(null)
     try {
       const data = await generateTailoredResume(token, target)
       if (openJob.current === target) {
         shown.current += 1 // anything still loading is older than this
         setView(data)
         setLoading(false)
+        setLoadError(null)
       }
     } catch (err) {
-      if (openJob.current === target) setError(err.message)
+      if (openJob.current === target) setError({ message: err.message, retry: generate })
     } finally {
       setGeneratingFor(null)
     }
@@ -102,7 +108,7 @@ export default function TailoredResumePage() {
   async function save(changes, lineId = null) {
     const request = shown.current
     setSaving(true)
-    setError('')
+    setError(null)
     setLineError(null)
     try {
       const data = await changeTailoredResume(token, view.job.id, view.resume.version, changes)
@@ -111,7 +117,7 @@ export default function TailoredResumePage() {
     } catch (err) {
       if (request === shown.current) {
         if (lineId) setLineError({ id: lineId, message: err.message })
-        else setError(err.message)
+        else setError({ message: err.message })
       }
       return false
     } finally {
@@ -148,15 +154,16 @@ export default function TailoredResumePage() {
       />
       <JobTabs />
 
-      {error && <div className="tr-banner tr-banner--error" role="alert">{error}</div>}
+      {jobsError && <LoadError what="your saved jobs" reason={jobsError} onRetry={loadJobs} />}
+      {jobs === null && !jobsError && <Loading what="your jobs" />}
 
-      {jobs === null && <p className="tr-hint">Loading your jobs…</p>}
-
-      {jobs?.length === 0 && !error && (
-        <div className="tr-card">
-          <p>Add a job description first: the resume is tailored to it.</p>
-          <Link to="/job-intelligence" className="tr-btn tr-btn--primary">Add a job</Link>
-        </div>
+      {jobs?.length === 0 && (
+        <EmptyState
+          title="No jobs saved yet"
+          message="Add a job description first: the resume is tailored to it."
+          ctaLabel="Add a job"
+          ctaTo="/job-intelligence"
+        />
       )}
 
       {jobId && (
@@ -193,14 +200,21 @@ export default function TailoredResumePage() {
       )}
 
       {generatingFor === jobId && jobId && (
-        <p className="tr-hint" role="status">Choosing your evidence and writing suggestions. This can take a minute.</p>
+        <Working title="Choosing your evidence and writing suggestions" />
       )}
-      {loading && <p className="tr-hint">Loading…</p>}
+      {loading && <Loading what="this resume" />}
+      {!loading && loadError && (
+        <LoadError what="this resume" reason={loadError.message} onRetry={() => load(jobId, loadError.version)} />
+      )}
+      <ErrorMessage onRetry={error?.retry} retryLabel={error?.retryLabel}>{error?.message}</ErrorMessage>
 
       {current && !resume && !loading && !generating && (
-        <div className="tr-card">
-          <p>No resume for this job yet. Generate one to choose your most relevant work and get suggested wording.</p>
-        </div>
+        <EmptyState
+          message="No resume for this job yet. Generate one to choose your most relevant work and get suggested wording."
+          ctaLabel="Generate resume"
+          onCta={generate}
+          disabled={saving}
+        />
       )}
 
       {resume && !loading && (

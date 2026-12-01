@@ -14,6 +14,10 @@ import ArchitectureMaturityCard from '../components/github/ArchitectureMaturityC
 import TechnologyExpertiseCard from '../components/github/TechnologyExpertiseCard'
 import PortfolioProfileCard from '../components/github/PortfolioProfileCard'
 import PageHeader from '../components/common/PageHeader'
+import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import './GitHubPage.css'
 
 function scoreLabel(score) {
@@ -43,7 +47,8 @@ function GitHubPage() {
 
   const [workspace, setWorkspace] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [error, setError] = useState('') // a failed re-sync
 
   const [syncing, setSyncing] = useState(false)
   const [connectError, setConnectError] = useState('')
@@ -56,7 +61,7 @@ function GitHubPage() {
       const data = await getGithubWorkspace(token)
       setWorkspace(data)
     } catch (e) {
-      setError(e.message || 'Could not load your GitHub data.')
+      setLoadError(e.message)
     } finally {
       setLoading(false)
     }
@@ -65,6 +70,12 @@ function GitHubPage() {
   useEffect(() => {
     loadWorkspace()
   }, [loadWorkspace])
+
+  function retryLoad() {
+    setLoading(true)
+    setLoadError('')
+    loadWorkspace()
+  }
 
   function applySyncResult(username, data) {
     const normalized = {
@@ -121,7 +132,7 @@ function GitHubPage() {
     }
   }
 
-  if (loading) {
+  if (loading || !workspace) {
     return (
       <div className="page">
         <PageHeader
@@ -130,7 +141,9 @@ function GitHubPage() {
           description="How strong is your open source footprint?"
         />
 
-        <p className="github-loading">Loading your GitHub data…</p>
+        {loading
+          ? <Loading what="your GitHub data" />
+          : <LoadError what="your GitHub data" reason={loadError} onRetry={retryLoad} />}
       </div>
     )
   }
@@ -174,7 +187,8 @@ function GitHubPage() {
         commits30d={summary.total_commits_last_30_days ?? 0}
       />
 
-      {error && <p className="github-error">{error}</p>}
+      {hasData && syncing && <Working title="Syncing your GitHub repositories" />}
+      <ErrorMessage onRetry={handleSync}>{error}</ErrorMessage>
 
       {!hasData ? (
         <GitHubConnectPanel
@@ -227,7 +241,8 @@ function GitHubPage() {
 
           {/* ── 2. AI PORTFOLIO REVIEW ───────────────── */}
           <CollapsibleSection title="AI Portfolio Review" subtitle="Summary · strengths · role fit · next steps" defaultOpen={true}>
-            {reviewError && <p className="github-error">{reviewError}</p>}
+            {reviewLoading && <Working title="Reviewing your portfolio" />}
+            <ErrorMessage onRetry={handleRunReview}>{reviewError}</ErrorMessage>
             <PortfolioReviewPanel
               review={workspace?.portfolio_review}
               onRun={handleRunReview}

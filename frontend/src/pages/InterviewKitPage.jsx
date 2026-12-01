@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { listJobIntelligenceProfiles } from '../api/jobIntelligence'
 import { generateInterviewKit, getInterviewKit, matchKitEvidence } from '../api/interviewKit'
@@ -8,6 +8,11 @@ import QuestionCard from '../components/interview/kit/QuestionCard'
 import StudyPlanPanel from '../components/interview/kit/StudyPlanPanel'
 import { CATEGORY_LABELS } from '../components/interview/kit/labels'
 import PageHeader from '../components/common/PageHeader'
+import EmptyState from '../components/common/EmptyState'
+import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import JobTabs from '../components/layout/JobTabs'
 import './InterviewKitPage.css'
 
@@ -28,7 +33,9 @@ export default function InterviewKitPage() {
   const [working, setWorking] = useState(null) // { jobId, message } while a kit is made or matched
   const [tab, setTab] = useState(null)
   const [revision, setRevision] = useState(0) // bumped when practice or the kit changes
-  const [error, setError] = useState('')
+  const [jobsError, setJobsError] = useState('')
+  const [loadError, setLoadError] = useState(null) // { message, version }
+  const [error, setError] = useState(null) // a failed action: { message, retry?, retryLabel? }
 
   const requested = searchParams.get('jobId')
   // The list puts the primary target first.
@@ -38,28 +45,26 @@ export default function InterviewKitPage() {
   const openJob = useRef(null)
   openJob.current = jobId
 
-  useEffect(() => {
-    let cancelled = false
+  const loadJobs = useCallback(() => {
+    setJobsError('')
     listJobIntelligenceProfiles(token)
-      .then((items) => { if (!cancelled) setJobs(items) })
-      .catch((err) => {
-        if (cancelled) return
-        setError(err.message || 'Could not load your saved jobs.')
-        setJobs([])
-      })
-    return () => { cancelled = true }
+      .then(setJobs)
+      .catch((err) => setJobsError(err.message))
   }, [token])
+
+  useEffect(() => { loadJobs() }, [loadJobs])
 
   async function load(id, version = null) {
     const request = ++shown.current
     setLoading(true)
-    setError('')
+    setError(null)
+    setLoadError(null)
     try {
       const data = await getInterviewKit(token, id, version)
       if (request === shown.current) setPage(data)
     } catch (err) {
       if (request === shown.current) {
-        setError(err.message)
+        setLoadError({ message: err.message, version })
         setPage(null)
       }
     } finally {
@@ -78,17 +83,18 @@ export default function InterviewKitPage() {
   async function change(message, request) {
     const target = jobId
     setWorking({ jobId: target, message })
-    setError('')
+    setError(null)
     try {
       const data = await request(target)
       if (openJob.current === target) {
         shown.current += 1 // anything still loading is older than this
         setPage(data)
         setLoading(false)
+        setLoadError(null)
         setRevision((number) => number + 1)
       }
     } catch (err) {
-      if (openJob.current === target) setError(err.message)
+      if (openJob.current === target) setError({ message: err.message, retry: () => change(message, request) })
     } finally {
       setWorking(null)
     }
@@ -98,15 +104,27 @@ export default function InterviewKitPage() {
   const current = page && page.job.id === jobId ? page : null
   const kit = current?.kit
 
+  const generate = () => change(
+    'Choosing questions and matching them to your work',
+    (id) => generateInterviewKit(token, id),
+  )
+
   // Reloads scores and progress without disturbing what is open on screen.
   async function refresh() {
     const request = shown.current
     setRevision((number) => number + 1)
+    setError(null)
     try {
       const data = await getInterviewKit(token, current.job.id, kit.version)
       if (request === shown.current) setPage(data)
     } catch (err) {
-      if (request === shown.current) setError(`Your answer is saved, but progress didn't refresh. ${err.message}`)
+      if (request === shown.current) {
+        setError({
+          message: `Your answer is saved, but progress didn't refresh. ${err.message}`,
+          retry: refresh,
+          retryLabel: 'Refresh',
+        })
+      }
     }
   }
 
@@ -133,15 +151,16 @@ export default function InterviewKitPage() {
       />
       <JobTabs />
 
-      {error && <div className="ik-banner ik-banner--error" role="alert">{error}</div>}
+      {jobsError && <LoadError what="your saved jobs" reason={jobsError} onRetry={loadJobs} />}
+      {jobs === null && !jobsError && <Loading what="your jobs" />}
 
-      {jobs === null && <p className="ik-hint">Loading your jobs…</p>}
-
-      {jobs?.length === 0 && !error && (
-        <div className="ik-card">
-          <p>Add a job description first: the questions come from it.</p>
-          <Link to="/job-intelligence" className="ik-btn ik-btn--primary">Add a job</Link>
-        </div>
+      {jobs?.length === 0 && (
+        <EmptyState
+          title="No jobs saved yet"
+          message="Add a job description first: the questions come from it."
+          ctaLabel="Add a job"
+          ctaTo="/job-intelligence"
+        />
       )}
 
       {jobId && (
@@ -170,23 +189,26 @@ export default function InterviewKitPage() {
             type="button"
             className="ik-btn ik-btn--primary"
             disabled={!current || loading || busy}
-            onClick={() => change(
-              'Choosing questions and matching them to your work. This can take a minute.',
-              (id) => generateInterviewKit(token, id),
-            )}
+            onClick={generate}
           >
             {kit ? 'Generate new version' : 'Generate kit'}
           </button>
         </div>
       )}
 
-      {working && working.jobId === jobId && <p className="ik-hint" role="status">{working.message}</p>}
-      {loading && <p className="ik-hint">Loading…</p>}
+      {working && working.jobId === jobId && <Working title={working.message} />}
+      {loading && <Loading what="this interview kit" />}
+      {!loading && loadError && (
+        <LoadError what="this interview kit" reason={loadError.message} onRetry={() => load(jobId, loadError.version)} />
+      )}
+      <ErrorMessage onRetry={error?.retry} retryLabel={error?.retryLabel}>{error?.message}</ErrorMessage>
 
       {current && !kit && !loading && !busy && (
-        <div className="ik-card">
-          <p>No kit for this job yet. Generate one to get questions matched to your projects and experience.</p>
-        </div>
+        <EmptyState
+          message="No kit for this job yet. Generate one to get questions matched to your projects and experience."
+          ctaLabel="Generate kit"
+          onCta={generate}
+        />
       )}
 
       {kit && !loading && (
@@ -199,7 +221,7 @@ export default function InterviewKitPage() {
                 className="ik-btn"
                 disabled={busy}
                 onClick={() => change(
-                  'Matching your work to the questions…',
+                  'Matching your work to the questions',
                   (id) => matchKitEvidence(token, id, kit.version),
                 )}
               >

@@ -37,11 +37,6 @@
   font-size: 13px;
 }
 
-.ik-banner--error {
-  background: var(--danger-soft);
-  border-left-color: var(--danger);
-}
-
 /* Controls */
 .ik-btn {
   font-size: 12px;
@@ -301,4 +296,3 @@
 .ik-verdict__mark { font-weight: 700; width: 14px; flex-shrink: 0; }
 .ik-verdict--true .ik-verdict__mark { color: var(--success); }
 .ik-verdict--false .ik-verdict__mark { color: var(--danger); }
-

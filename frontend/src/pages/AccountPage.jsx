@@ -5,6 +5,7 @@ import PasswordField from '../components/auth/PasswordField'
 import { useAuth } from '../contexts/AuthContext'
 import { forgetProfileData } from '../contexts/ProfileDataContext'
 import PageHeader from '../components/common/PageHeader'
+import ErrorMessage from '../components/common/ErrorMessage'
 import './AccountPage.css'
 
 function DownloadCard() {
@@ -31,7 +32,7 @@ function DownloadCard() {
         A .zip file with what Polaris holds about you: your records as <code>data.json</code> and
         the PDF resumes you uploaded. Passwords and access tokens are left out.
       </p>
-      {error && <p className="account-error" role="alert">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
       <button type="button" className="account-button" onClick={handleDownload} disabled={busy}>
         {busy ? 'Preparing…' : 'Download my data'}
       </button>
@@ -103,7 +104,7 @@ function DeleteCard() {
               required
             />
           )}
-          {error && <p className="account-error" role="alert">{error}</p>}
+          <ErrorMessage>{error}</ErrorMessage>
           <div className="account-confirm__actions">
             <button type="submit" className="account-button account-button--danger" disabled={busy || !typed}>
               {busy ? 'Deleting…' : 'Permanently delete'}

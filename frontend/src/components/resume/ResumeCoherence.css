@@ -18,18 +18,6 @@
   gap: 14px;
 }
 
-.rcoh__loading,
-.rcoh__error {
-  padding: 20px 18px;
-  font-size: 13px;
-  color: var(--text-soft);
-  text-align: center;
-}
-
-.rcoh__error {
-  color: var(--danger);
-}
-
 .rcoh__argued-role {
   display: flex;
   align-items: center;

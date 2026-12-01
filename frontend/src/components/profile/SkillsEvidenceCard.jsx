@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Card from '../common/Card'
+import ErrorMessage from '../common/ErrorMessage'
+import Loading from '../common/Loading'
 import { IconTarget } from '../icons/Icons'
 import { HiddenItems } from './evidence/ReviewControls'
 import './ProfileSectionCard.css'
@@ -78,10 +80,10 @@ function SkillsEvidenceCard({ skills = [], loading, onSetVisibility }) {
         </div>
       )}
 
-      {error && <p className="psc__error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
 
       {loading ? (
-        <div className="psc__empty"><span className="psc__empty-text">Loading…</span></div>
+        <Loading compact what="your skills" />
       ) : visible.length === 0 ? (
         <div className="psc__empty">
           <span className="psc__empty-text">No skills detected yet — upload a resume or sync a source to get started.</span>

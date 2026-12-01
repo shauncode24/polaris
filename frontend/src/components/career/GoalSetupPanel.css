@@ -144,15 +144,6 @@
   margin-top: 2px;
 }
 
-.goal-panel__error {
-  font-size: 13px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 15%, transparent);
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-}
-
 .goal-panel__submit-row {
   display: flex;
   justify-content: flex-end;

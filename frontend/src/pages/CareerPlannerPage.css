@@ -1,11 +1,1 @@
 /* frontend/src/pages/CareerPlannerPage.css */
-
-.career-planner-page__error {
-  font-size: 13px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-}
-.career-planner-page__loading { font-size: 13px; color: var(--text-soft); }

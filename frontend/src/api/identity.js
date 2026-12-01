@@ -19,8 +19,7 @@ export async function getEngineeringIdentity(token) {
     headers: authHeaders(token),
   })
   if (response.status === 404) return null
-  if (!response.ok) return null
-  return response.json().catch(() => null)
+  return handle(response)
 }
 
 export function refreshEngineeringIdentity(token) {
@@ -36,8 +35,10 @@ export function getIdentityHistory(token, limit = 10) {
   }).then(handle)
 }
 
-export function getWeeklyBrief(token) {
-  return authFetch(`${API_BASE_URL}/identity/weekly-brief`, { headers: authHeaders(token) }).then(handle)
+export async function getWeeklyBrief(token) {
+  const response = await authFetch(`${API_BASE_URL}/identity/weekly-brief`, { headers: authHeaders(token) })
+  if (response.status === 404) return null
+  return handle(response)
 }
 
 export function refreshWeeklyBrief(token) {

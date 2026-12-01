@@ -4,6 +4,8 @@ import { syncGithub } from '../../api/profile'
 import { IconGithub } from '../icons/Icons'
 import { IconRefresh } from '../icons/OnboardingIcons'
 import Card from '../common/Card'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import './ProfileSectionCard.css'
 
 function GitHubSyncCard({ result, onSuccess }) {
@@ -47,7 +49,8 @@ function GitHubSyncCard({ result, onSuccess }) {
         )}
       </div>
 
-      {error && <p className="psc__error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
+      {syncing && <Working title="Syncing your GitHub repositories" />}
 
       {!result ? (
         <div className="psc__empty">

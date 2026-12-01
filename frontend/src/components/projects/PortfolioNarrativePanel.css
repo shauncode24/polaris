@@ -1,5 +1,4 @@
-.pnp__loading, .pnp__error, .pnp__ineligible { font-size: 13px; color: var(--text-soft); }
-.pnp__error { color: var(--danger); }
+.pnp__ineligible { font-size: 13px; color: var(--text-soft); }
 
 .pnp__body { display: flex; flex-direction: column; gap: 12px; }
 .pnp__narrative { font-size: 13.5px; color: var(--ink); line-height: 1.55; }

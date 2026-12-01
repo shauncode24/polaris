@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorMessage from '../../common/ErrorMessage'
 
 function linkedinOf(header) {
   return header.links.find((link) => link.label === 'LinkedIn')?.url ?? ''
@@ -52,7 +53,7 @@ export default function ContactHeader({ header, busy, error, onChange }) {
               onChange={set('linkedin_url')}
             />
           </label>
-          {error && <p className="tr-line__error" role="alert">{error}</p>}
+          <ErrorMessage>{error}</ErrorMessage>
           <p className="tr-hint">Saved to this version and used for the ones you generate next.</p>
           <div className="tr-actions">
             <button type="submit" className="tr-btn tr-btn--primary" disabled={busy}>Save contact details</button>

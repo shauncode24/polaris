@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { getPracticeAttempts, submitPracticeAnswer } from '../../../api/interviewKit'
 import AttemptFeedback from './AttemptFeedback'
 import { percent } from './labels'
+import ErrorMessage from '../../common/ErrorMessage'
+import LoadError from '../../common/LoadError'
+import Working from '../../common/Working'
 
 // The server's limits on an answer.
 const MIN_LENGTH = 20
@@ -13,9 +16,12 @@ export default function PracticePanel({ token, questionId, onPractised }) {
   const [openId, setOpenId] = useState(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [loadAttempt, setLoadAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
+    setLoadError('')
     getPracticeAttempts(token, questionId)
       .then((items) => {
         if (cancelled) return
@@ -23,9 +29,9 @@ export default function PracticePanel({ token, questionId, onPractised }) {
         setAttempts((current) => current ?? items)
         setOpenId((current) => current ?? items[0]?.id ?? null)
       })
-      .catch((err) => { if (!cancelled) setError(err.message) })
+      .catch((err) => { if (!cancelled) setLoadError(err.message) })
     return () => { cancelled = true }
-  }, [token, questionId])
+  }, [token, questionId, loadAttempt])
 
   async function submit(event) {
     event.preventDefault()
@@ -68,7 +74,11 @@ export default function PracticePanel({ token, questionId, onPractised }) {
         </div>
       </form>
 
-      {error && <p className="ik-banner ik-banner--error" role="alert">{error}</p>}
+      {sending && <Working title="Reviewing your answer" />}
+      <ErrorMessage>{error}</ErrorMessage>
+      {loadError && (
+        <LoadError compact what="your earlier attempts" reason={loadError} onRetry={() => setLoadAttempt((n) => n + 1)} />
+      )}
 
       {attempts?.length > 1 && (
         <label className="ik-history">

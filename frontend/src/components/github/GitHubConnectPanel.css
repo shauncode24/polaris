@@ -20,14 +20,6 @@
 }
 .gh-connect h2 { font-size: 19px; }
 .gh-connect p { font-size: 13.5px; color: var(--text-soft); margin-bottom: 12px; }
-.gh-connect__error {
-  font-size: 12.5px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  width: 100%;
-}
 .gh-connect__form { display: flex; flex-direction: column; gap: 14px; width: 100%; text-align: left; }
 .gh-connect__form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .gh-connect__form input {

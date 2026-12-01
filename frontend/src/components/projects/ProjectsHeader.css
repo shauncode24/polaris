@@ -133,3 +133,8 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* The buttons wrap rather than push the page sideways on a phone. */
+@media (max-width: 600px) {
+  .projects-header__right { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
+}

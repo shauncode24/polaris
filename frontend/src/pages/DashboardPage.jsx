@@ -6,6 +6,8 @@ import { listParsedJobs } from '../api/skillGap'
 import Button from '../components/common/Button'
 import InfoCard from '../components/common/InfoCard'
 import EmptyState from '../components/common/EmptyState'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
 import ProfileCompletionCard from '../components/dashboard/ProfileCompletionCard'
 import StatCard from '../components/dashboard/StatCard'
 import DecisionEngineCard from '../components/dashboard/DecisionEngineCard'
@@ -25,24 +27,21 @@ function DashboardPage() {
 
   const [jobAnalyses, setJobAnalyses] = useState([])
   const [jobsLoading, setJobsLoading] = useState(true)
-  // A failed fetch is logged and shown as such: "no jobs yet" would look the same
-  // as for a user who has none.
-  const [jobsError, setJobsError] = useState(false)
+  // A failed fetch is shown as such: "no jobs yet" would look the same as for a
+  // user who has none.
+  const [jobsError, setJobsError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
-    setJobsError(false)
+    setJobsError('')
+    setJobsLoading(true)
     listParsedJobs(token)
       .then((items) => { if (!cancelled) setJobAnalyses(items) })
-      .catch((err) => {
-        if (!cancelled) {
-          console.error('Failed to load recent job analyses:', err)
-          setJobsError(true)
-        }
-      })
+      .catch((err) => { if (!cancelled) setJobsError(err.message) })
       .finally(() => { if (!cancelled) setJobsLoading(false) })
     return () => { cancelled = true }
-  }, [token])
+  }, [token, attempt])
 
   const skillsProcessed = results.resume?.skills_processed
   const skillsHigh = results.resume?.skills_high_confidence
@@ -107,6 +106,7 @@ function DashboardPage() {
         <div className="dashboard-col dashboard-col--main">
           <InfoCard icon={IconTarget} iconTone="accent" title="Active goal">
             <EmptyState
+              compact
               message="No active goal yet — set one to unlock your roadmap."
               ctaLabel="Set a goal"
               onCta={() => navigate('/career-planner')}
@@ -115,6 +115,7 @@ function DashboardPage() {
 
           <InfoCard icon={IconWorkflow} iconTone="accent" title="Today's focus" badge={<span className="dashboard-subtitle">From your Career Planner</span>}>
             <EmptyState
+              compact
               message="No active plan generated yet — set a goal to shape your first day."
               ctaLabel="Open planner"
               onCta={() => navigate('/career-planner')}
@@ -131,11 +132,11 @@ function DashboardPage() {
 
           <InfoCard icon={IconBriefcase} iconTone="accent" title="Recent job analyses">
             {jobsLoading ? (
-              <p className="dashboard-side-loading">Loading…</p>
+              <Loading compact what="your recent job analyses" />
             ) : jobsError ? (
-              <p className="dashboard-side-loading">Couldn't load your recent job analyses — try again shortly.</p>
+              <LoadError compact what="your recent job analyses" reason={jobsError} onRetry={() => setAttempt((n) => n + 1)} />
             ) : jobAnalyses.length === 0 ? (
-              <EmptyState message="No jobs analyzed yet." ctaLabel="Analyze a new job" onCta={() => navigate('/jobs')} />
+              <EmptyState compact message="No jobs analyzed yet." ctaLabel="Analyze a new job" onCta={() => navigate('/job-intelligence')} />
             ) : (
               <ul className="dashboard-recent-jobs">
                 {jobAnalyses.slice(0, 3).map((j) => (
@@ -149,11 +150,11 @@ function DashboardPage() {
           </InfoCard>
 
           <InfoCard icon={IconWorkflow} iconTone="accent" title="Resume health">
-            <EmptyState message="Run your first resume review to get a score and one highest-leverage fix." ctaLabel="View full resume review" />
+            <EmptyState compact message="Run your first resume review to get a score and one highest-leverage fix." ctaLabel="View full resume review" ctaTo="/resume" />
           </InfoCard>
 
           <InfoCard icon={IconChat} iconTone="accent" title="Interview prep">
-            <EmptyState message="You haven't practiced any questions yet." ctaLabel="Continue practicing" onCta={() => navigate('/interview')} />
+            <EmptyState compact message="You haven't practiced any questions yet." ctaLabel="Continue practicing" onCta={() => navigate('/interview')} />
           </InfoCard>
         </div>
       </div>

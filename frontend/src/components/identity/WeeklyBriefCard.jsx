@@ -1,5 +1,7 @@
 // frontend/src/components/identity/WeeklyBriefCard.jsx
 import CollapsibleSection from '../common/CollapsibleSection'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import './WeeklyBriefCard.css'
 
 function formatDelta(n, unit = '') {
@@ -24,7 +26,7 @@ function SkillDeltaList({ title, items, tone }) {
   )
 }
 
-function WeeklyBriefCard({ brief, onRefresh, loading, error }) {
+function WeeklyBriefCard({ brief, onRefresh, loading, error, onRetry }) {
   const narrative = brief?.narrative
   const facts = brief?.facts
 
@@ -38,7 +40,8 @@ function WeeklyBriefCard({ brief, onRefresh, loading, error }) {
           </button>
         </div>
 
-        {error && <p className="weekly-brief__error">{error}</p>}
+        {loading && <Working title="Writing your weekly brief" />}
+        <ErrorMessage onRetry={onRetry}>{error}</ErrorMessage>
 
         {!brief && !loading && !error && (
           <p className="identity-empty-text">No weekly brief yet — click refresh to generate one.</p>

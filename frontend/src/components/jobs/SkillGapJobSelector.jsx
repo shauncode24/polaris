@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import EmptyState from '../common/EmptyState'
+import Loading from '../common/Loading'
 import './SkillGapJobSelector.css'
 
 const SENIORITY_LABELS = {
@@ -34,18 +36,17 @@ function SkillGapJobSelector({ jobs, selectedId, onSelect, loading }) {
   }, [])
 
   if (loading) {
-    return <div className="sgsel sgsel--loading">Loading your parsed roles…</div>
+    return <Loading compact what="your saved jobs" />
   }
 
   if (!jobs || jobs.length === 0) {
     return (
-      <div className="sgsel sgsel--empty">
-        <div className="sgsel__empty-text">
-          <strong>No parsed job descriptions yet.</strong>
-          <p>Analyze a role in Job Intelligence first — Skill Gap compares your profile against roles that are already parsed.</p>
-        </div>
-        <Link to="/job-intelligence" className="sgsel__cta">Go to Job Intelligence →</Link>
-      </div>
+      <EmptyState
+        title="No jobs saved yet"
+        message="Add a job description first: your profile is compared with it."
+        ctaLabel="Add a job"
+        ctaTo="/job-intelligence"
+      />
     )
   }
 

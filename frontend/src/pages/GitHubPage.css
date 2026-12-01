@@ -5,19 +5,9 @@
   align-items: start;
 }
 .github-col-stack { display: flex; flex-direction: column; gap: 20px; }
-.github-loading { font-size: 14px; color: var(--text-soft); padding: 60px 0; text-align: center; }
-.github-error {
-  font-size: 13px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 20%, transparent);
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-}
 
 @media (max-width: 980px) {
   .github-columns { grid-template-columns: 1fr; }
 }
 
 /* ── Page Hero ───────────────────────────────── */
-

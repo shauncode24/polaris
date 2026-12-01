@@ -1,35 +1,4 @@
-.identity-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 12px;
-  padding: 80px;
-  color: var(--text-soft);
-  font-size: 14px;
-}
-.identity-spinner {
-  width: 28px; height: 28px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
 
-.identity-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
-  padding: 80px 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-.identity-empty-state h2 { font-size: 18px; color: var(--ink); }
-.identity-empty-state p { font-size: 13.5px; color: var(--text-soft); max-width: 420px; }
 
 .identity-empty-text { font-size: 13px; color: var(--text-soft); padding: 8px 0; }
 
@@ -39,4 +8,3 @@
   border-radius: var(--radius-lg);
   padding: 16px 18px;
 }
-

@@ -12,6 +12,9 @@ import TopicSignalsPanel from '../components/career/TopicSignalsPanel'
 import GoalManagementPanel from '../components/career/GoalManagementPanel'
 import PageHeader from '../components/common/PageHeader'
 import Button from '../components/common/Button'
+import ErrorMessage from '../components/common/ErrorMessage'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import './CareerPlannerPage.css'
 
 function CareerPlannerPage() {
@@ -24,6 +27,10 @@ function CareerPlannerPage() {
   const [jobsLoading, setJobsLoading] = useState(true)
   const [goals, setGoals] = useState([])
   const [goalsLoading, setGoalsLoading] = useState(true)
+  const [jobsError, setJobsError] = useState('')
+  const [goalsError, setGoalsError] = useState('')
+  const [jobsAttempt, setJobsAttempt] = useState(0)
+  const [goalsAttempt, setGoalsAttempt] = useState(0)
 
   const [view, setView] = useState('setup') // 'setup' | 'plan'
   const [currentGoal, setCurrentGoal] = useState(null)
@@ -33,15 +40,19 @@ function CareerPlannerPage() {
 
   useEffect(() => {
     let cancelled = false
+    setJobsLoading(true)
+    setJobsError('')
     listParsedJobs(token)
       .then((items) => { if (!cancelled) setJobs(items) })
-      .catch(() => {})
+      .catch((err) => { if (!cancelled) setJobsError(err.message) })
       .finally(() => { if (!cancelled) setJobsLoading(false) })
     return () => { cancelled = true }
-  }, [token])
+  }, [token, jobsAttempt])
 
   useEffect(() => {
     let cancelled = false
+    setGoalsLoading(true)
+    setGoalsError('')
     listGoals(token)
       .then(async (items) => {
         if (cancelled) return
@@ -54,11 +65,11 @@ function CareerPlannerPage() {
           setView('setup')
         }
       })
-      .catch(() => {})
+      .catch((err) => { if (!cancelled) setGoalsError(err.message) })
       .finally(() => { if (!cancelled) setGoalsLoading(false) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token])
+  }, [token, goalsAttempt])
 
   const loadPlanForGoal = useCallback(async (goal) => {
     setGenerating(true)
@@ -124,6 +135,13 @@ function CareerPlannerPage() {
         primary={view === 'plan' && <Button onClick={() => setView('setup')}>New goal</Button>}
       />
 
+      {jobsError && (
+        <LoadError compact what="your saved jobs" reason={jobsError} onRetry={() => setJobsAttempt((n) => n + 1)} />
+      )}
+      {goalsError && (
+        <LoadError compact what="your goals" reason={goalsError} onRetry={() => setGoalsAttempt((n) => n + 1)} />
+      )}
+
       {view === 'setup' || !currentGoal ? (
         <>
           <GoalSetupPanel
@@ -138,13 +156,14 @@ function CareerPlannerPage() {
             busy={generating}
           />
 
-          {error && <p className="career-planner-page__error">{error}</p>}
+          {generating && <Working title="Building your roadmap" />}
+          <ErrorMessage>{error}</ErrorMessage>
         </>
       ) : (
         <>
-          {generating && !plan ? (
-            <p className="career-planner-page__loading">Building your roadmap…</p>
-          ) : plan && (
+          {generating && <Working title="Building your roadmap" />}
+          <ErrorMessage>{error}</ErrorMessage>
+          {plan && (
             <>
               <PlanSummaryCard goal={currentGoal} plan={plan} onRegenerate={handleRegenerate} busy={generating} />
               <DailyPlanTimeline dailyPlan={plan.daily_plan} />
@@ -152,11 +171,10 @@ function CareerPlannerPage() {
               <TopicSignalsPanel topicSignals={plan.topic_signals} />
             </>
           )}
-          {error && <p className="career-planner-page__error">{error}</p>}
         </>
       )}
 
-      {!goalsLoading && (
+      {!goalsLoading && !goalsError && (
         <GoalManagementPanel
           goals={goals}
           activeGoalId={currentGoal?.id}

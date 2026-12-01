@@ -1,6 +1,8 @@
 // frontend/src/components/career/GoalSetupPanel.jsx
 import { useEffect, useState } from 'react'
 import Button from '../common/Button'
+import ErrorMessage from '../common/ErrorMessage'
+import Loading from '../common/Loading'
 import './GoalSetupPanel.css'
 
 const PRIORITIES = ['High', 'Medium', 'Low']
@@ -141,7 +143,7 @@ function GoalSetupPanel({
 
           {source === 'job' ? (
             jobsLoading ? (
-              <p className="goal-panel__hint">Loading your analyzed jobs…</p>
+              <Loading compact what="your analyzed jobs" />
             ) : jobs.length === 0 ? (
               <p className="goal-panel__hint">
                 You haven't analyzed a job yet — switch to manual entry, or <a href="/jobs">analyze one first</a>.
@@ -198,7 +200,7 @@ function GoalSetupPanel({
             </label>
           </div>
 
-          {formError && <p className="goal-panel__error">{formError}</p>}
+          <ErrorMessage>{formError}</ErrorMessage>
 
           <div className="goal-panel__submit-row">
             <Button type="submit" variant="primary" disabled={busy}>
@@ -209,7 +211,7 @@ function GoalSetupPanel({
       ) : (
         <form className="goal-panel__form" onSubmit={handleSubmitExisting}>
           {goalsLoading ? (
-            <p className="goal-panel__hint">Loading your goals…</p>
+            <Loading compact what="your goals" />
           ) : goals.length === 0 ? (
             <p className="goal-panel__hint">No goals yet — create a new one instead.</p>
           ) : (
@@ -226,7 +228,7 @@ function GoalSetupPanel({
             </label>
           )}
 
-          {formError && <p className="goal-panel__error">{formError}</p>}
+          <ErrorMessage>{formError}</ErrorMessage>
 
           <div className="goal-panel__submit-row">
             <Button type="submit" variant="primary" disabled={busy}>

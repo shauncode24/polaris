@@ -1,5 +1,6 @@
 // frontend/src/components/leetcode/ManualEntryModal.jsx
 import { useState } from 'react'
+import ErrorMessage from '../common/ErrorMessage'
 import './ManualEntryModal.css'
 
 function parseTagLine(line) {
@@ -52,7 +53,7 @@ function ManualEntryModal({ onClose, onSubmit }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        {error && <p className="lc-modal__error">{error}</p>}
+        <ErrorMessage>{error}</ErrorMessage>
         <div className="lc-modal__actions">
           <button type="button" className="lc-modal__cancel" onClick={onClose}>Cancel</button>
           <button type="button" className="lc-modal__save" onClick={handleSubmit} disabled={saving}>

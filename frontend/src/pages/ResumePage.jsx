@@ -14,6 +14,11 @@ import ResumeVsJobsPanel from '../components/resume/ResumeVsJobsPanel'
 import ResumeEvolution from '../components/resume/ResumeEvolution'
 import ResumeCoherence from '../components/resume/ResumeCoherence'
 import PageHeader from '../components/common/PageHeader'
+import EmptyState from '../components/common/EmptyState'
+import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import './ResumePage.css'
 
 export default function ResumePage() {
@@ -23,9 +28,12 @@ export default function ResumePage() {
   const [workspace, setWorkspace] = useState(null)
   const [loading, setLoading] = useState(true)
   const [uploadLoading, setUploadLoading] = useState(false)
-  const [reviewLoading, setReviewLoading] = useState(false)
-  const [analyzeLoading, setAnalyzeLoading] = useState(false)
-  const [error, setError] = useState(null)
+  // Where a review or analysis was started ('top' or its own panel), while it
+  // runs, so that progress and errors show beside it.
+  const [reviewing, setReviewing] = useState(null)
+  const [analyzing, setAnalyzing] = useState(null)
+  const [loadError, setLoadError] = useState('')
+  const [actionError, setActionError] = useState(null) // { place, message, retry, retryLabel? }
   const [showPreview, setShowPreview] = useState(false)
 
   // Evolution
@@ -40,8 +48,9 @@ export default function ResumePage() {
     try {
       const data = await getResumeWorkspace(token)
       setWorkspace(data)
+      setLoadError('')
     } catch (e) {
-      setError(e.message)
+      setLoadError(e.message)
     } finally {
       setLoading(false)
     }
@@ -56,6 +65,13 @@ export default function ResumePage() {
     }
   }
 
+  function retryLoad() {
+    setLoading(true)
+    setLoadError('')
+    loadWorkspace()
+    loadEvolution()
+  }
+
   useEffect(() => {
     loadWorkspace()
     loadEvolution()
@@ -64,41 +80,48 @@ export default function ResumePage() {
 
   async function handleUpload(file) {
     if (!file) return
+    uploadInputRef.current.value = '' // so the same file can be chosen again
     setUploadLoading(true)
+    setActionError(null)
     try {
       await uploadResume(file, token)
-      setLoading(true)
       await loadWorkspace()
       await loadEvolution()
     } catch (e) {
-      setError(e.message)
+      setActionError({
+        place: 'top',
+        message: e.message,
+        retry: () => uploadInputRef.current?.click(),
+        retryLabel: 'Choose a file',
+      })
     } finally {
       setUploadLoading(false)
     }
   }
 
-  async function handleRunReview() {
-    setReviewLoading(true)
+  async function handleRunReview(place) {
+    setReviewing(place)
+    setActionError(null)
     try {
       await runResumeReview(token)
       await loadWorkspace()
     } catch (e) {
-      setError(e.message)
+      setActionError({ place, message: e.message, retry: () => handleRunReview(place) })
     } finally {
-      setReviewLoading(false)
+      setReviewing(null)
     }
   }
 
-  async function handleRunAnalysis(jobId = null) {
-    const actualJobId = typeof jobId === 'string' ? jobId : null
-    setAnalyzeLoading(true)
+  async function handleRunAnalysis(place, jobId = null) {
+    setAnalyzing(place)
+    setActionError(null)
     try {
-      await runResumeAnalysis(token, actualJobId)
+      await runResumeAnalysis(token, jobId)
       await loadWorkspace()
     } catch (e) {
-      setError(e.message)
+      setActionError({ place, message: e.message, retry: () => handleRunAnalysis(place, jobId) })
     } finally {
-      setAnalyzeLoading(false)
+      setAnalyzing(null)
     }
   }
 
@@ -120,6 +143,21 @@ export default function ResumePage() {
   const review = workspace?.latest_review
   const evidenceModule = analysis?.modules?.evidence
 
+  function actionStatus(place) {
+    return (
+      <>
+        {place === 'top' && uploadLoading && <Working title="Processing your resume" />}
+        {reviewing === place && <Working title="Reviewing your resume" />}
+        {analyzing === place && <Working title="Analysing your resume" />}
+        {actionError?.place === place && (
+          <ErrorMessage onRetry={actionError.retry} retryLabel={actionError.retryLabel}>
+            {actionError.message}
+          </ErrorMessage>
+        )}
+      </>
+    )
+  }
+
   return (
     <div className="page">
       <PageHeader
@@ -128,41 +166,17 @@ export default function ResumePage() {
         description="How are you presenting yourself to recruiters?"
       />
 
-      {/* Loading */}
-      {loading && (
-        <div className="resume-loading">
-          <div className="resume-spinner" />
-          <span>Loading resume workspace…</span>
-        </div>
-      )}
+      {loading && <Loading what="your resume" />}
 
-      {/* Error */}
-      {!loading && error && (
-        <div className="resume-empty">
-          <div className="resume-empty__icon" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </div>
-          <div className="resume-empty__title">Something went wrong</div>
-          <div className="resume-empty__sub">{error}</div>
-        </div>
+      {!loading && !workspace && <LoadError what="your resume" reason={loadError} onRetry={retryLoad} />}
+
+      {!loading && workspace && (
+        <ErrorMessage onRetry={loadWorkspace}>{loadError && `Couldn't refresh your resume. ${loadError}`}</ErrorMessage>
       )}
 
       {/* Empty state — no resume */}
-      {!loading && !error && !hasResume && (
-        <div className="resume-empty">
-          <div className="resume-empty__icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="12" y1="18" x2="12" y2="12" /><line x1="9" y1="15" x2="15" y2="15" />
-            </svg>
-          </div>
-          <div className="resume-empty__title">No resume uploaded yet</div>
-          <div className="resume-empty__sub">
-            Upload your resume to unlock ATS checks, version history, skill analysis, and job matching.
-          </div>
+      {!loading && workspace && !hasResume && (
+        <>
           <input
             ref={uploadInputRef}
             type="file"
@@ -170,31 +184,34 @@ export default function ResumePage() {
             hidden
             onChange={(e) => handleUpload(e.target.files?.[0])}
           />
-          <button
-            className="resume-hero__btn resume-hero__btn--primary"
-            onClick={() => uploadInputRef.current?.click()}
+          <EmptyState
+            title="No resume uploaded yet"
+            message="Upload your resume to unlock ATS checks, version history, skill analysis, and job matching."
+            ctaLabel={uploadLoading ? 'Uploading…' : 'Upload resume'}
+            onCta={() => uploadInputRef.current?.click()}
             disabled={uploadLoading}
-          >
-            {uploadLoading ? 'Uploading…' : 'Upload Resume'}
-          </button>
-        </div>
+          />
+          {actionStatus('top')}
+        </>
       )}
 
       {/* Main workspace */}
-      {!loading && !error && hasResume && (
+      {!loading && hasResume && (
         <div className="resume-flow">
           <ResumeHeader
             workspace={workspace}
             onUpload={handleUpload}
             uploadLoading={uploadLoading}
-            onReview={handleRunReview}
-            reviewLoading={reviewLoading}
-            onAnalyze={handleRunAnalysis}
-            analyzeLoading={analyzeLoading}
+            onReview={() => handleRunReview('top')}
+            reviewLoading={reviewing !== null}
+            onAnalyze={() => handleRunAnalysis('top')}
+            analyzeLoading={analyzing !== null}
             uploadInputRef={uploadInputRef}
             showPreview={showPreview}
             onTogglePreview={() => setShowPreview(!showPreview)}
           />
+
+          {actionStatus('top')}
 
           {showPreview && (
             <ResumePdfViewer hasPdf={workspace.current_resume?.has_pdf} />
@@ -208,10 +225,11 @@ export default function ResumePage() {
           </div>
 
           {/* Tier 2 — improve & strengthen */}
+          {actionStatus('review')}
           <ResumeReviewPanel
             review={review}
-            onRunReview={handleRunReview}
-            reviewLoading={reviewLoading}
+            onRunReview={() => handleRunReview('review')}
+            reviewLoading={reviewing !== null}
           />
 
           <SkillsCoveragePanel
@@ -234,10 +252,11 @@ export default function ResumePage() {
 
           {/* Tier 3 — advanced / on-demand intelligence */}
           <div className="resume-advanced">
+            {actionStatus('analysis')}
             <ResumeAnalysisPanel
               analysis={analysis}
-              onRunAnalysis={handleRunAnalysis}
-              analysisLoading={analyzeLoading}
+              onRunAnalysis={() => handleRunAnalysis('analysis')}
+              analysisLoading={analyzing !== null}
             />
 
             <ResumeCoherence

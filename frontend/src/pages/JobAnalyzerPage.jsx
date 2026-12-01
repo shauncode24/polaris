@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { listParsedJobs, getSkillGapForJob } from '../api/skillGap'
 import SkillGapJobSelector from '../components/jobs/SkillGapJobSelector'
 import SkillGapResults from '../components/jobs/SkillGapResults'
 import PageHeader from '../components/common/PageHeader'
+import ErrorMessage from '../components/common/ErrorMessage'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import JobTabs from '../components/layout/JobTabs'
 import './JobAnalyzerPage.css'
 
@@ -12,34 +15,34 @@ function JobAnalyzerPage() {
 
   const [jobs, setJobs] = useState([])
   const [jobsLoading, setJobsLoading] = useState(true)
+  const [jobsError, setJobsError] = useState('')
   const [selectedId, setSelectedId] = useState(null)
+  // So that a late reply about another job is dropped.
+  const selectedRef = useRef(null)
+  selectedRef.current = selectedId
+  const [attempt, setAttempt] = useState(0)
 
   const [results, setResults] = useState(null)
   const [resultsLoading, setResultsLoading] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadJobs() {
-      setJobsLoading(true)
-      try {
-        const items = await listParsedJobs(token)
-        if (cancelled) return
-        setJobs(items)
-        if (items.length > 0) {
-          setSelectedId(items[0].id)
-        }
-      } catch (err) {
-        if (!cancelled) setError(err.message || 'Could not load your parsed roles.')
-      } finally {
-        if (!cancelled) setJobsLoading(false)
+  const loadJobs = useCallback(async () => {
+    setJobsLoading(true)
+    setJobsError('')
+    try {
+      const items = await listParsedJobs(token)
+      setJobs(items)
+      if (items.length > 0) {
+        setSelectedId((id) => id ?? items[0].id)
       }
+    } catch (err) {
+      setJobsError(err.message)
+    } finally {
+      setJobsLoading(false)
     }
-
-    loadJobs()
-    return () => { cancelled = true }
   }, [token])
+
+  useEffect(() => { loadJobs() }, [loadJobs])
 
   useEffect(() => {
     if (!selectedId) return
@@ -68,23 +71,25 @@ function JobAnalyzerPage() {
 
     loadResults()
     return () => { cancelled = true }
-  }, [selectedId, token])
+  }, [selectedId, token, attempt])
 
   async function handleRegenerate() {
-    if (!selectedId) return
+    const target = selectedId
+    if (!target) return
     setResultsLoading(true)
     setError('')
     try {
-      const data = await getSkillGapForJob(token, selectedId, { regenerate: true })
-      setResults(data)
+      const data = await getSkillGapForJob(token, target, { regenerate: true })
+      if (selectedRef.current === target) setResults(data)
     } catch (err) {
-      setError(err.message || 'Something went wrong re-analyzing this match.')
+      if (selectedRef.current === target) setError(err.message)
     } finally {
-      setResultsLoading(false)
+      if (selectedRef.current === target) setResultsLoading(false)
     }
   }
 
   function handleSelect(id) {
+    if (id === selectedId) return
     setSelectedId(id)
     setResults(null)
   }
@@ -98,23 +103,25 @@ function JobAnalyzerPage() {
       />
       <JobTabs />
 
-      <SkillGapJobSelector jobs={jobs} selectedId={selectedId} onSelect={handleSelect} loading={jobsLoading} />
-
-      {error && <p className="job-analyzer-error">{error}</p>}
+      {jobsError ? (
+        <LoadError what="your saved jobs" reason={jobsError} onRetry={loadJobs} />
+      ) : (
+        <SkillGapJobSelector jobs={jobs} selectedId={selectedId} onSelect={handleSelect} loading={jobsLoading} />
+      )}
 
       {!jobsLoading && jobs.length > 0 && !selectedId && (
         <p className="job-analyzer-loading-results">Select a role above to see your match.</p>
       )}
 
-      {selectedId && resultsLoading && (
-        <div className="sg-loading-card">
-          <span className="sg-loading-spinner" />
-          <p>Comparing your Engineering Identity against this role…</p>
-        </div>
+      {selectedId && resultsLoading && <Working title="Comparing your profile with this role" />}
+
+      {results && <ErrorMessage onRetry={handleRegenerate}>{error}</ErrorMessage>}
+      {selectedId && !results && !resultsLoading && error && (
+        <LoadError what="your match" reason={error} onRetry={() => setAttempt((n) => n + 1)} />
       )}
 
-      {selectedId && !resultsLoading && results && (
-        <SkillGapResults data={results} onRegenerate={handleRegenerate} />
+      {selectedId && results && (
+        <SkillGapResults data={results} onRegenerate={handleRegenerate} busy={resultsLoading} />
       )}
     </div>
   )

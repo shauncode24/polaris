@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { IconGithub } from '../icons/Icons'
 import Button from '../common/Button'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import './GitHubConnectPanel.css'
 
 function GitHubConnectPanel({ defaultUsername, onConnect, connecting, error }) {
@@ -19,7 +21,8 @@ function GitHubConnectPanel({ defaultUsername, onConnect, connecting, error }) {
       <h2>Connect your GitHub</h2>
       <p>Turn your repositories into evidence-backed portfolio insights.</p>
 
-      {error && <p className="gh-connect__error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
+      {connecting && <Working title="Syncing your GitHub repositories" />}
 
       <form className="gh-connect__form" onSubmit={handleSubmit}>
         <label>

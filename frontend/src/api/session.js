@@ -7,6 +7,7 @@ import { API_BASE_URL } from './config'
 // even if the server couldn't be told to end it.
 const SIGNED_OUT_KEY = 'polaris-signed-out'
 const UNREACHABLE = "Couldn't check your sign-in. Try again shortly."
+const NO_CONNECTION = "Can't reach Polaris. Check your connection and try again."
 
 let current = null // { access_token, user } while signed in
 let renewal = null
@@ -36,9 +37,17 @@ function inTurn(task) {
   return result
 }
 
+async function send(url, options) {
+  try {
+    return await fetch(url, options)
+  } catch {
+    throw new Error(NO_CONNECTION)
+  }
+}
+
 // A POST to /auth/ that may read or set the cookie.
 export function postAuth(path, body) {
-  return fetch(`${API_BASE_URL}/auth/${path}`, {
+  return send(`${API_BASE_URL}/auth/${path}`, {
     method: 'POST',
     credentials: 'include',
     headers: body ? { 'Content-Type': 'application/json' } : {},
@@ -124,10 +133,10 @@ function withToken(options, token) {
 // renewed once the server stops accepting it.
 export async function authFetch(url, options = {}) {
   const userId = current?.user.id
-  if (!options.headers?.Authorization || !userId) return fetch(url, options)
+  if (!options.headers?.Authorization || !userId) return send(url, options)
 
   const sent = current.access_token
-  const response = await fetch(url, withToken(options, sent))
+  const response = await send(url, withToken(options, sent))
   if (response.status !== 401) return response
 
   // Another request may have renewed it already.
@@ -135,5 +144,5 @@ export async function authFetch(url, options = {}) {
   // Not sent again if the session ended, or is someone else's now.
   if (session?.user.id !== userId) return response
   // The refused request did nothing, so sending it again is safe.
-  return fetch(url, withToken(options, session.access_token))
+  return send(url, withToken(options, session.access_token))
 }

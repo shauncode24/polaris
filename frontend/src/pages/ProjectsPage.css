@@ -1,17 +1,7 @@
 /* One vertical column, capped in width so that long panels stay readable. */
 
-.projects-page__error {
-  font-size: 13px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-}
-
 .projects-page__section { display: flex; flex-direction: column; gap: 4px; }
 .projects-page__section-title { font-size: 18px; font-weight: 700; color: var(--ink); }
 .projects-page__section-lead { font-size: 13px; color: var(--text-soft); margin-bottom: 10px; }
 
 /* ── Page Hero ───────────────────────────────── */
-

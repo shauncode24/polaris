@@ -10,7 +10,7 @@ const FILTERS = [
   { key: 'completed', label: 'Completed' },
 ]
 
-function ProjectGallery({ projects, loading, leadProjectId, onOpenProject, onAddProject, onViewDetails }) {
+function ProjectGallery({ projects, leadProjectId, onOpenProject, onAddProject, onViewDetails }) {
   const [filter, setFilter] = useState('all')
 
   const filtered = useMemo(() => {
@@ -36,18 +36,14 @@ function ProjectGallery({ projects, loading, leadProjectId, onOpenProject, onAdd
         ))}
       </div>
 
-      {loading ? (
-        <p className="project-gallery__loading">Loading your projects…</p>
-      ) : filtered.length === 0 ? (
+      {projects.length === 0 ? (
         <EmptyState
-          message={
-            projects.length === 0
-              ? 'No projects yet — upload a resume or sync GitHub to populate this page.'
-              : 'No projects match this filter.'
-          }
-          ctaLabel={projects.length === 0 ? 'Add a project' : undefined}
-          onCta={projects.length === 0 ? onAddProject : undefined}
+          message="No projects yet — upload a resume or sync GitHub to populate this page."
+          ctaLabel="Add a project"
+          onCta={onAddProject}
         />
+      ) : filtered.length === 0 ? (
+        <EmptyState message="Nothing matches these filters." ctaLabel="Clear filters" onCta={() => setFilter('all')} />
       ) : (
         <div className="project-gallery__list">
           {filtered.map((project) => (

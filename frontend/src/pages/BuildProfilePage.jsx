@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useProfileData } from '../contexts/ProfileDataContext'
+import EmailConfirmationBanner from '../components/auth/EmailConfirmationBanner'
 import OnboardingHeader from '../components/onboarding/OnboardingHeader'
 import WelcomeStep from '../components/onboarding/WelcomeStep'
 import ResumeStep from '../components/onboarding/ResumeStep'
@@ -52,6 +53,7 @@ function BuildProfilePage() {
       />
 
       <div className="onb-content">
+        <EmailConfirmationBanner />
         {step === 1 && (
           <ResumeStep
             result={results.resume}

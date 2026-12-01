@@ -21,8 +21,6 @@
 }
 .project-gallery__tab--active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 
-.project-gallery__loading { font-size: 13px; color: var(--text-soft); }
-
 /* Single column, one project per row — never a grid. */
 .project-gallery__list {
   display: flex;

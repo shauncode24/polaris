@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { syncLeetcode, submitLeetcodeManual } from '../../api/profile'
-import SimulatedProgressList from './SimulatedProgressList'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import StepFooterNav from './StepFooterNav'
 import './onboarding-shared.css'
-
-const PIPELINE_STEPS = ['Looking up public profile', 'Reading solved problems', 'Grouping by topic']
 
 function parseTagLine(line) {
   const [tag, count] = line.split(':').map((s) => s.trim())
@@ -70,7 +69,7 @@ function LeetCodeStep({ result, onSuccess, onContinue, onSkip }) {
         recommendations. No login needed.
       </p>
 
-      {error && <p className="onb-error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
 
       <div className="onb-card">
         {!result && !syncing && !showManualForm && (
@@ -92,7 +91,7 @@ function LeetCodeStep({ result, onSuccess, onContinue, onSkip }) {
           </div>
         )}
 
-        {syncing && <SimulatedProgressList title={`Syncing ${username}`} steps={PIPELINE_STEPS} running={syncing} />}
+        {syncing && <Working title={`Syncing ${username}`} />}
 
         {result && !syncing && (
           <>

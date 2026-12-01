@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorMessage from '../../common/ErrorMessage'
 
 const FORMATS = [
   { key: 'pdf', label: 'Download PDF' },
@@ -49,7 +50,7 @@ export default function DownloadCard({ waiting, evidence, busy, onDownload }) {
           version, before sending it.
         </p>
       )}
-      {error && <p className="tr-line__error" role="alert">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
     </section>
   )
 }

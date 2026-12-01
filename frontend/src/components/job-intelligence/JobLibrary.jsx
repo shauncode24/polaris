@@ -1,5 +1,9 @@
 // frontend/src/components/job-intelligence/JobLibrary.jsx
 import { useState } from 'react'
+import EmptyState from '../common/EmptyState'
+import ErrorMessage from '../common/ErrorMessage'
+import Loading from '../common/Loading'
+import LoadError from '../common/LoadError'
 import './JobLibrary.css'
 
 const MAX_COMPARED = 4
@@ -20,7 +24,7 @@ function jobName(job) {
   return `${job.role || 'Untitled role'}${job.company ? ` at ${job.company}` : ''}`
 }
 
-function JobLibrary({ items, loading, busy, onOpen, onSetPrimary, onDelete, onCompare }) {
+function JobLibrary({ items, loading, loadError, onRetry, error, busy, onOpen, onSetPrimary, onDelete, onCompare }) {
   const [checked, setChecked] = useState([])
   // Ignore ticks left over from jobs that have since been deleted.
   const selected = checked.filter((id) => items.some((job) => job.id === id))
@@ -53,10 +57,14 @@ function JobLibrary({ items, loading, busy, onOpen, onSetPrimary, onDelete, onCo
         </button>
       </div>
 
+      <ErrorMessage>{error}</ErrorMessage>
+
       {loading ? (
-        <p className="job-library__empty">Loading your jobs…</p>
+        <Loading compact what="your jobs" />
+      ) : loadError ? (
+        <LoadError compact what="your jobs" reason={loadError} onRetry={onRetry} />
       ) : items.length === 0 ? (
-        <p className="job-library__empty">No jobs saved yet. Add a job description to get started.</p>
+        <EmptyState compact message="No jobs saved yet. Add a job description to get started." />
       ) : (
         <>
           <p className="job-library__hint">Tick two to {MAX_COMPARED} jobs to compare them.</p>

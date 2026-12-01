@@ -1,6 +1,8 @@
 // frontend/src/components/career/GoalManagementPanel.jsx
 import { useState } from 'react'
 import Button from '../common/Button'
+import EmptyState from '../common/EmptyState'
+import ErrorMessage from '../common/ErrorMessage'
 import './GoalManagementPanel.css'
 
 function EditGoalForm({ goal, onCancel, onSave }) {
@@ -8,11 +10,15 @@ function EditGoalForm({ goal, onCancel, onSave }) {
   const [deadline, setDeadline] = useState(goal.deadline || '')
   const [priority, setPriority] = useState(goal.priority || '')
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   async function handleSave() {
     setSaving(true)
+    setError('')
     try {
       await onSave({ title, deadline: deadline || null, priority: priority || null })
+    } catch (err) {
+      setError(`Couldn't save the goal. ${err.message}`)
     } finally {
       setSaving(false)
     }
@@ -30,6 +36,7 @@ function EditGoalForm({ goal, onCancel, onSave }) {
           <option value="Low">Low</option>
         </select>
       </div>
+      <ErrorMessage>{error}</ErrorMessage>
       <div className="goal-mgmt__edit-actions">
         <button type="button" className="goal-mgmt__cancel" onClick={onCancel}>Cancel</button>
         <button type="button" className="goal-mgmt__confirm" disabled={saving || !title.trim()} onClick={handleSave}>
@@ -43,12 +50,16 @@ function EditGoalForm({ goal, onCancel, onSave }) {
 function GoalManagementPanel({ goals, activeGoalId, onViewPlan, onUpdateGoal, onDeleteGoal, onNewGoal }) {
   const [editingId, setEditingId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
+  const [error, setError] = useState('')
 
   async function handleDelete(id) {
     if (!window.confirm('Delete this goal? This cannot be undone.')) return
     setDeletingId(id)
+    setError('')
     try {
       await onDeleteGoal(id)
+    } catch (err) {
+      setError(`Couldn't delete the goal. ${err.message}`)
     } finally {
       setDeletingId(null)
     }
@@ -64,8 +75,10 @@ function GoalManagementPanel({ goals, activeGoalId, onViewPlan, onUpdateGoal, on
         <Button variant="outline" size="sm" onClick={onNewGoal}>+ New goal</Button>
       </div>
 
+      <ErrorMessage>{error}</ErrorMessage>
+
       {goals.length === 0 ? (
-        <p className="goal-mgmt__empty">No goals yet.</p>
+        <EmptyState compact message="No goals yet." />
       ) : (
         <ul className="goal-mgmt__list">
           {goals.map((g) => (

@@ -1,5 +1,5 @@
 // frontend/src/pages/IdentityPage.jsx
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import {
   getEngineeringIdentity,
@@ -24,6 +24,11 @@ import IdentityHistoryPanel from '../components/identity/IdentityHistoryPanel'
 import WeeklyBriefCard from '../components/identity/WeeklyBriefCard'
 import PortfolioNarrativePanel from '../components/identity/PortfolioNarrativePanel'
 import PageHeader from '../components/common/PageHeader'
+import EmptyState from '../components/common/EmptyState'
+import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import './IdentityPage.css'
 
 export default function IdentityPage() {
@@ -32,45 +37,51 @@ export default function IdentityPage() {
   const [identity, setIdentity] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [error, setError] = useState(null)
 
   const [history, setHistory] = useState([])
+  const [historyError, setHistoryError] = useState('')
 
   const [brief, setBrief] = useState(null)
   const [briefLoading, setBriefLoading] = useState(false)
-  const [briefError, setBriefError] = useState(null)
+  const [briefError, setBriefError] = useState(null) // { message, retry }
+
+  const loadIdentity = useCallback(async () => {
+    setLoading(true)
+    setLoadError('')
+    try {
+      setIdentity(await getEngineeringIdentity(token))
+    } catch (e) {
+      setLoadError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  const loadHistory = useCallback(async () => {
+    setHistoryError('')
+    try {
+      setHistory(await getIdentityHistory(token, 10))
+    } catch (e) {
+      setHistoryError(e.message)
+    }
+  }, [token])
+
+  const loadBrief = useCallback(async function load() {
+    setBriefError(null)
+    try {
+      setBrief(await getWeeklyBrief(token))
+    } catch (e) {
+      setBriefError({ message: `Couldn't load your weekly brief. ${e.message}`, retry: load })
+    }
+  }, [token])
 
   useEffect(() => {
-    let cancelled = false
-
-    async function load() {
-      try {
-        const data = await getEngineeringIdentity(token)
-        if (!cancelled) setIdentity(data)
-      } catch {
-        // 404 = never generated yet — leave identity null, empty state handles it
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-
-      try {
-        const historyData = await getIdentityHistory(token, 10)
-        if (!cancelled) setHistory(historyData)
-      } catch {
-        // no history yet — non-fatal
-      }
-
-      try {
-        const briefData = await getWeeklyBrief(token)
-        if (!cancelled) setBrief(briefData)
-      } catch {
-        // 404 = never generated yet — fine, empty state handles it
-      }
-    }
-
-    load()
-    return () => { cancelled = true }
-  }, [token])
+    loadIdentity()
+    loadHistory()
+    loadBrief()
+  }, [loadIdentity, loadHistory, loadBrief])
 
   async function handleRefreshIdentity() {
     setRefreshing(true)
@@ -78,12 +89,7 @@ export default function IdentityPage() {
     try {
       const data = await refreshEngineeringIdentity(token)
       setIdentity(data)
-      try {
-        const historyData = await getIdentityHistory(token, 10)
-        setHistory(historyData)
-      } catch {
-        // non-fatal
-      }
+      await loadHistory()
     } catch (e) {
       setError(e.message)
     } finally {
@@ -98,7 +104,7 @@ export default function IdentityPage() {
       const data = await refreshWeeklyBrief(token)
       setBrief(data)
     } catch (e) {
-      setBriefError(e.message)
+      setBriefError({ message: e.message, retry: handleRefreshBrief })
     } finally {
       setBriefLoading(false)
     }
@@ -115,35 +121,30 @@ export default function IdentityPage() {
         description="Your resume, GitHub and LeetCode evidence, brought together."
       />
 
-      {loading && (
-        <div className="identity-loading">
-          <div className="identity-spinner" />
-          <span>Loading your engineering identity…</span>
-        </div>
+      {loading && <Loading what="your engineering identity" />}
+
+      {!loading && !identity && loadError && (
+        <LoadError what="your engineering identity" reason={loadError} onRetry={loadIdentity} />
       )}
 
-      {!loading && !identity && (
-        <div className="identity-empty-state">
-          <h2>No Engineering Identity yet</h2>
-          <p>
-            This reconciles your Resume, GitHub, and LeetCode evidence into one synthesized view —
-            generate it once you've synced at least one of those sources.
-          </p>
-          <button
-            type="button"
-            className="identity-hero__btn"
-            onClick={handleRefreshIdentity}
+      {!loading && !identity && !loadError && (
+        <>
+          <EmptyState
+            title="No engineering identity yet"
+            message="This reconciles your resume, GitHub and LeetCode evidence into one view. Generate it once you've synced at least one of those sources."
+            ctaLabel={refreshing ? 'Synthesising…' : 'Generate identity'}
+            onCta={handleRefreshIdentity}
             disabled={refreshing}
-          >
-            {refreshing ? 'Synthesizing…' : 'Generate Identity'}
-          </button>
-          {error && <p className="weekly-brief__error">{error}</p>}
-        </div>
+          />
+          {refreshing && <Working title="Building your engineering identity" />}
+          <ErrorMessage onRetry={handleRefreshIdentity}>{error}</ErrorMessage>
+        </>
       )}
 
       {!loading && identity && (
         <>
-          {error && <p className="weekly-brief__error">{error}</p>}
+          {refreshing && <Working title="Updating your engineering identity" />}
+          <ErrorMessage onRetry={handleRefreshIdentity}>{error}</ErrorMessage>
 
           {/* Level 1 — the one conclusion the page exists to deliver */}
           <IdentityHero
@@ -201,7 +202,8 @@ export default function IdentityPage() {
             brief={brief}
             onRefresh={handleRefreshBrief}
             loading={briefLoading}
-            error={briefError}
+            error={briefError?.message}
+            onRetry={briefError?.retry}
           />
 
           {/* Level 4 — history, least important, most compact */}
@@ -215,7 +217,11 @@ export default function IdentityPage() {
             </div>
           )}
 
-          <IdentityHistoryPanel history={history} />
+          {historyError ? (
+            <LoadError compact what="your identity history" reason={historyError} onRetry={loadHistory} />
+          ) : (
+            <IdentityHistoryPanel history={history} />
+          )}
         </>
       )}
     </div>

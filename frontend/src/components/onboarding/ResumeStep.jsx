@@ -3,16 +3,10 @@ import { useAuth } from '../../contexts/AuthContext'
 import { uploadResume } from '../../api/profile'
 import { IconCloudUpload } from '../icons/OnboardingIcons'
 import { IconDocument } from '../icons/Icons'
-import SimulatedProgressList from './SimulatedProgressList'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import Button from '../common/Button'
 import './onboarding-shared.css'
-
-const PIPELINE_STEPS = [
-  'Reading document',
-  'Extracting experience & projects',
-  'Detecting skills',
-  'Scoring confidence',
-]
 
 function ResumeStep({ result, onSuccess, onContinue }) {
   const { token } = useAuth()
@@ -52,7 +46,7 @@ function ResumeStep({ result, onSuccess, onContinue }) {
         Everything after this is optional.
       </p>
 
-      {error && <p className="onb-error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
 
       <div className="onb-card">
         <input
@@ -83,14 +77,11 @@ function ResumeStep({ result, onSuccess, onContinue }) {
         {uploading && (
           <div className="onb-file-row" style={{ marginBottom: 20 }}>
             <span className="onb-file-icon"><IconDocument size={18} /></span>
-            <div>
-              <div className="onb-file-name">{fileName}</div>
-              <div className="onb-file-sub">Extracting your profile…</div>
-            </div>
+            <div className="onb-file-name">{fileName}</div>
           </div>
         )}
 
-        {uploading && <SimulatedProgressList steps={PIPELINE_STEPS} running={uploading} />}
+        {uploading && <Working title="Reading your resume" />}
 
         {result && !uploading && (
           <div className="onb-file-row" style={{ justifyContent: 'space-between' }}>

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { getLinkedInWorkspace, ingestLinkedInProfile } from '../../api/linkedin'
+import ErrorMessage from '../common/ErrorMessage'
+import LoadError from '../common/LoadError'
+import Working from '../common/Working'
 import './LinkedInImportPanel.css'
 
 function LinkedInImportPanel({ onImported }) {
@@ -10,9 +13,11 @@ function LinkedInImportPanel({ onImported }) {
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const [workspace, setWorkspace] = useState(null)
+  const [workspaceError, setWorkspaceError] = useState('')
 
   const loadWorkspace = useCallback(() => {
-    getLinkedInWorkspace(token).then(setWorkspace).catch(() => setWorkspace(null))
+    setWorkspaceError('')
+    getLinkedInWorkspace(token).then(setWorkspace).catch((err) => setWorkspaceError(err.message))
   }, [token])
 
   useEffect(() => { loadWorkspace() }, [loadWorkspace])
@@ -48,6 +53,10 @@ function LinkedInImportPanel({ onImported }) {
         </p>
       </div>
 
+      {workspaceError && (
+        <LoadError compact what="your last LinkedIn import" reason={workspaceError} onRetry={loadWorkspace} />
+      )}
+
       {workspace?.has_data && (
         <p className="li-import__lead">
           Last imported {new Date(workspace.created_at).toLocaleDateString()}
@@ -67,7 +76,8 @@ function LinkedInImportPanel({ onImported }) {
         disabled={loading}
       />
 
-      {error && <p className="li-import__error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
+      {loading && <Working title="Importing your LinkedIn profile" />}
 
       {result && (
         <div className="li-import__result">

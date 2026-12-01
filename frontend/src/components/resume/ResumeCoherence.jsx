@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import CollapsibleSection from '../common/CollapsibleSection'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import './ResumeCoherence.css'
 
 export default function ResumeCoherence({ onFetch, data, loading, error }) {
@@ -44,8 +46,8 @@ export default function ResumeCoherence({ onFetch, data, loading, error }) {
           </div>
         </div>
 
-        {loading && <div className="rcoh__loading">Analyzing narrative coherence…</div>}
-        {error && <div className="rcoh__error">{error}</div>}
+        {loading && <Working title="Analysing your resume's story" />}
+        <ErrorMessage onRetry={handleRun}>{error}</ErrorMessage>
 
         {hasData && !loading && (
           <>

@@ -113,16 +113,6 @@
 }
 .onb-footer__skip:hover { color: var(--ink); }
 
-.onb-error {
-  font-size: 13px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-  padding: 9px 13px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 16px;
-}
-
 .onb-badge {
   font-size: 11.5px;
   font-weight: 700;

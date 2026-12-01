@@ -39,5 +39,3 @@
 }
 .account-confirm .form-field__label { overflow-wrap: anywhere; }
 .account-confirm__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.account-card .account-error { color: var(--danger); font-size: 13px; }

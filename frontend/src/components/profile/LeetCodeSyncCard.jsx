@@ -4,6 +4,8 @@ import { syncLeetcode } from '../../api/profile'
 import { IconCode } from '../icons/Icons'
 import { IconRefresh } from '../icons/OnboardingIcons'
 import Card from '../common/Card'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import './ProfileSectionCard.css'
 
 function LeetCodeSyncCard({ result, onSuccess }) {
@@ -51,7 +53,8 @@ function LeetCodeSyncCard({ result, onSuccess }) {
         )}
       </div>
 
-      {error && <p className="psc__error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
+      {syncing && <Working title="Syncing your LeetCode progress" />}
 
       {!result ? (
         <div className="psc__empty">

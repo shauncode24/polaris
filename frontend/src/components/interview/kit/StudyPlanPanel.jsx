@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getStudyPlan } from '../../../api/interviewKit'
 import { CATEGORY_LABELS, percent } from './labels'
+import Loading from '../../common/Loading'
+import LoadError from '../../common/LoadError'
 
 function Questions({ title, questions }) {
   if (questions.length === 0) return null
@@ -48,6 +50,7 @@ function Gap({ gap }) {
 export default function StudyPlanPanel({ token, jobId, revision }) {
   const [loaded, setLoaded] = useState(null) // { jobId, plan }
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -56,11 +59,13 @@ export default function StudyPlanPanel({ token, jobId, revision }) {
       .then((plan) => { if (!cancelled) setLoaded({ jobId, plan }) })
       .catch((err) => { if (!cancelled) setError(err.message) })
     return () => { cancelled = true }
-  }, [token, jobId, revision])
+  }, [token, jobId, revision, attempt])
 
-  if (error) return <p className="ik-banner ik-banner--error" role="alert">{error}</p>
+  if (error) {
+    return <LoadError what="your study plan" reason={error} onRetry={() => setAttempt((n) => n + 1)} />
+  }
   // Nothing from another job stays on screen while this one loads.
-  if (loaded?.jobId !== jobId) return <p className="ik-hint">Working out your study plan…</p>
+  if (loaded?.jobId !== jobId) return <Loading what="your study plan" />
   const { plan } = loaded
 
   return (

@@ -1,5 +1,5 @@
 // frontend/src/pages/JobIntelligencePage.jsx
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import {
   analyzeJobIntelligenceText,
@@ -14,61 +14,51 @@ import JobIntelligenceForm from '../components/job-intelligence/JobIntelligenceF
 import JobIntelligenceResults from '../components/job-intelligence/JobIntelligenceResults'
 import JobLibrary from '../components/job-intelligence/JobLibrary'
 import JobComparison from '../components/job-intelligence/JobComparison'
-import AnalyzingJobIntelligence from '../components/job-intelligence/AnalyzingJobIntelligence'
+import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
+import Working from '../components/common/Working'
 import PageHeader from '../components/common/PageHeader'
 import JobTabs from '../components/layout/JobTabs'
 import Button from '../components/common/Button'
 import './JobIntelligencePage.css'
-
-const STAGES = [
-  'Reading job description',
-  'Running the combined extraction',
-  'Normalizing role skills',
-  'Determining seniority',
-  'Deriving resume keywords & interview focus',
-]
 
 function JobIntelligencePage() {
   const { token } = useAuth()
 
   const [jobs, setJobs] = useState([])
   const [jobsLoading, setJobsLoading] = useState(true)
+  const [jobsError, setJobsError] = useState('')
   const [jobsBusy, setJobsBusy] = useState(false)
+  const [libraryError, setLibraryError] = useState('')
   const [comparison, setComparison] = useState(null)
 
   const [loading, setLoading] = useState(false)
   const [resultsLoading, setResultsLoading] = useState(false)
   const [error, setError] = useState('')
   const [results, setResults] = useState(null)
-  const [stageIndex, setStageIndex] = useState(0)
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadJobs() {
-      setJobsLoading(true)
-      try {
-        const items = await listJobIntelligenceProfiles(token)
-        if (!cancelled) setJobs(items)
-      } catch (err) {
-        if (!cancelled) setError(err.message || 'Could not load your saved jobs.')
-      } finally {
-        if (!cancelled) setJobsLoading(false)
-      }
+  const loadJobs = useCallback(async () => {
+    setJobsLoading(true)
+    setJobsError('')
+    try {
+      setJobs(await listJobIntelligenceProfiles(token))
+    } catch (err) {
+      setJobsError(err.message)
+    } finally {
+      setJobsLoading(false)
     }
-
-    loadJobs()
-    return () => { cancelled = true }
   }, [token])
+
+  useEffect(() => { loadJobs() }, [loadJobs])
 
   // One library action at a time; the list is re-read after a change.
   async function runLibraryAction(action, failure) {
     setJobsBusy(true)
-    setError('')
+    setLibraryError('')
     try {
       await action()
     } catch (err) {
-      setError(err.message || failure)
+      setLibraryError(`${failure} ${err.message}`)
     } finally {
       setJobsBusy(false)
     }
@@ -78,30 +68,31 @@ function JobIntelligencePage() {
     runLibraryAction(async () => {
       await setPrimaryJob(token, id, primary)
       setJobs(await listJobIntelligenceProfiles(token))
-    }, 'Could not change the primary target.')
+    }, "Couldn't change the primary target.")
   }
 
   function handleDelete(id) {
     runLibraryAction(async () => {
       await deleteJob(token, id)
       setJobs(await listJobIntelligenceProfiles(token))
-    }, 'Could not delete this job.')
+    }, "Couldn't delete this job.")
   }
 
   function handleCompare(ids) {
     runLibraryAction(async () => {
       setComparison(await compareJobs(token, ids))
-    }, 'Could not compare these jobs.')
+    }, "Couldn't compare these jobs.")
   }
 
   async function openJob(jobIntelligenceId) {
     setResultsLoading(true)
     setError('')
+    setLibraryError('')
     try {
       const data = await getJobIntelligenceProfile(token, jobIntelligenceId)
       setResults(data)
     } catch (err) {
-      setError(err.message || 'Could not load this role.')
+      setLibraryError(`Couldn't load this job. ${err.message}`)
     } finally {
       setResultsLoading(false)
     }
@@ -111,11 +102,6 @@ function JobIntelligencePage() {
     setLoading(true)
     setError('')
     setResults(null)
-    setStageIndex(0)
-
-    const ticker = setInterval(() => {
-      setStageIndex((i) => (i < STAGES.length - 1 ? i + 1 : i))
-    }, 900)
 
     try {
       const data =
@@ -132,7 +118,6 @@ function JobIntelligencePage() {
     } catch (err) {
       setError(err.message || 'Something went wrong extracting this role.')
     } finally {
-      clearInterval(ticker)
       setLoading(false)
     }
   }
@@ -141,6 +126,7 @@ function JobIntelligencePage() {
     setResults(null)
     setComparison(null)
     setError('')
+    setLibraryError('')
   }
 
   const showingDetail = results || comparison || resultsLoading
@@ -160,6 +146,9 @@ function JobIntelligencePage() {
             <JobLibrary
               items={jobs}
               loading={jobsLoading}
+              loadError={jobsError}
+              onRetry={loadJobs}
+              error={libraryError}
               busy={jobsBusy}
               onOpen={openJob}
               onSetPrimary={handleSetPrimary}
@@ -167,27 +156,26 @@ function JobIntelligencePage() {
               onCompare={handleCompare}
             />
 
-            {loading ? (
-              <AnalyzingJobIntelligence stages={STAGES} activeIndex={stageIndex} />
-            ) : (
+            {/* The form stays, so that what was typed survives a failure. */}
+            <div className="ji-page-add">
+              {loading && <Working title="Understanding this role" />}
+              <ErrorMessage>{error}</ErrorMessage>
               <JobIntelligenceForm onSubmit={handleSubmit} loading={loading} />
-            )}
+            </div>
           </div>
-
-          {error && <p className="ji-page-error">{error}</p>}
         </>
       )}
 
       {showingDetail && (
         <>
           {resultsLoading ? (
-            <p className="ji-page-loading-results">Loading role…</p>
+            <Loading what="this role" />
           ) : comparison ? (
             <JobComparison data={comparison} />
           ) : (
             <JobIntelligenceResults data={results} />
           )}
-          {error && <p className="ji-page-error">{error}</p>}
+          <ErrorMessage>{error}</ErrorMessage>
         </>
       )}
     </div>

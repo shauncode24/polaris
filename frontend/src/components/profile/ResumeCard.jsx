@@ -3,6 +3,8 @@ import { useAuth } from '../../contexts/AuthContext'
 import { uploadResume } from '../../api/profile'
 import { IconDocument } from '../icons/Icons'
 import Card from '../common/Card'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import './ProfileSectionCard.css'
 
 function ResumeCard({ result, onSuccess }) {
@@ -55,7 +57,7 @@ function ResumeCard({ result, onSuccess }) {
         </div>
       </div>
 
-      {error && <p className="psc__error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
 
       {!result && !uploading && (
         <div
@@ -87,7 +89,7 @@ function ResumeCard({ result, onSuccess }) {
       )}
 
       {uploading && (
-        <div className="psc__loading">Processing your resume…</div>
+        <Working title="Processing your resume" />
       )}
     </Card>
   )

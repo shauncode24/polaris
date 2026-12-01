@@ -6,7 +6,7 @@ Estimates assume one developer working part-time and are rough. Total: about **1
 
 ## Progress
 
-Updated after step 52, which is partly done. Unmarked steps (53 to 71, plus 13) are not started.
+Updated after step 54a. Step 52 is partly done. Unmarked steps (54b to 71, plus 13) are not started.
 
 | Stage | Status | Steps |
 |---|---|---|
@@ -18,11 +18,11 @@ Updated after step 52, which is partly done. Unmarked steps (53 to 71, plus 13) 
 | F. Tailored resume | ✅ done | 29 to 37 |
 | G. Interview kit and practice | ✅ done | 38 to 43 |
 | H. Hardening and account basics | ✅ done | 44 to 51 |
-| I. Frontend quality and UI redesign | ◐ in progress | 52 partial; 53 to 57, including 54a to 54c |
+| I. Frontend quality and UI redesign | ◐ in progress | 52 partial; 53, 54, 54a done; 54b to 57 not started |
 | J. Deployment | not started | 58 to 67 |
 | K. Beta and launch | not started | 68 to 71 |
 
-**47 of 74 steps done, 2 partial, 2 skipped, 23 not started** (22 of them in Stages I to K).
+**50 of 74 steps done, 2 partial, 2 skipped, 20 not started** (19 of them in Stages I to K).
 
 Legend: ✅ done and verified as described, ◐ partly done, ⏭ skipped on purpose. Tests: 1350 pass against a throwaway database; the frontend builds and passes lint and unused-code checks.
 
@@ -201,7 +201,8 @@ Includes a redesign of navigation and page layouts (steps 53 to 54c), added afte
 ✅ 54. Design foundation: theme variables in `index.css` (moving hardcoded colours into them), shared components in `components/common`, and the new navigation and page shell.
     - **Status:** Done. Every colour for both appearances is in `frontend/src/theme.css` (asked for during the step), with the design's palette and IBM Plex; no other stylesheet or component holds a colour value. All 14 signed-in pages share one shell (`components/layout/AppShell.jsx`): grouped sidebar that collapses to icons, drawer below 900 px, account menu, skip link, and one page header (breadcrumb, title, description, actions, appearance switch, browser tab title). The four job pages sit under "Jobs" with tabs; their addresses are unchanged. Button and Card are restyled; page header, icon button and popup behaviour are new. Removed from the headers: the search box, notification bell, "Edit profile" and the invented "just now" time. **Verified:** lint, unused-code check and build; against a throwaway database with a new, empty account, 76 page views in both appearances at 1440 and 390 px (no console errors or sideways scrolling; text contrast at least 4.5:1 except a decorative dot in the landing footer) and 43 checks of the menus, drawer, tabs and sign-out. **Not** checked: pages filled with data, tablet widths, other browsers, a real phone or a screen reader; backend tests not run (no backend change). **Left:** page contents keep their old layouts until 54c; badges, tabs, score rings and other shared pieces get built when a page first uses them; the email notice stays floating until 54a; moving focus to the title on navigation is for 55; the "system" appearance choice, source "needs attention" dots, and Terms and Privacy links are not built; the onboarding source cards overflow on a phone (54b); the favicon keeps its old purple, as a static file can't read the theme.
 
-54a. Consistent loading, empty, error and job-progress states, and a global error boundary.
+✅ 54a. Consistent loading, empty, error and job-progress states, and a global error boundary.
+    - **Status:** Done. Shared components in `components/common`: placeholder blocks for first loads, empty state, "Couldn't load …" with "Try again", failed-action message, progress with elapsed time, and full-screen states ("Loading Polaris…", sign-in unreachable, "Page not found", "Something broke"). Every signed-in page and onboarding use them; failures that used to be ignored or looked like an empty account are now shown; the timed, invented progress lists are removed; a crashed page leaves the navigation usable; unknown addresses are no longer blank; a request that can't reach the server says so; the email notice sits under the page header. Also fixed on the way: a failed re-upload on My profile was silent, a failed job description lost the pasted text, re-picking the current job on My match cleared it, and the Projects buttons pushed the page sideways on a phone. **Verified:** lint, unused-code check and build; headless Chrome against a throwaway database with a new account, forcing loading, failure, retry and offline on the signed-in pages (669 checks at 1440 and 390 px in both appearances for the empty views, with loading and failure at desktop light and phone dark: text contrast of the new states at least 4.5:1, no console errors on empty views in the development build's first pass or the built app). The one failure is the onboarding source cards overflowing on a phone (54b). **Not** checked: pages filled with real data, a real model run, tablet widths, other browsers, a real phone or a screen reader; some progress and error places inside filled pages (project drawer, practice answers, resume review and analysis, identity refresh, planner) were not triggered. Backend tests not run (no backend change). **Left:** toasts and the header's list of running work (blueprint 3.4 and 15; not in this step's wording), the offline, daily-limit and new-version banners, and the shared "out of date" and "simplified result" notices (54c). Progress is not remembered after leaving a page.
 54b. Guided onboarding stepper in the new design: Connect sources → Review profile → Add a JD → Resume and Interview kit.
 54c. Redesign the other pages one area at a time, one commit per area, starting with the main journey.
 

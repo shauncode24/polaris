@@ -72,12 +72,6 @@
 }
 .psc__add-btn:hover { color: var(--ink); }
 
-.psc__error {
-  font-size: 13px;
-  color: var(--danger);
-  padding: 10px 20px 0;
-}
-
 .psc__body {
   padding: 16px 20px;
   display: flex;
@@ -162,12 +156,6 @@
 
 .psc__muted {
   font-size: 12.5px;
-  color: var(--text-soft);
-}
-
-.psc__loading {
-  padding: 16px 20px;
-  font-size: 13px;
   color: var(--text-soft);
 }
 

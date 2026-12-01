@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { syncGithub } from '../../api/profile'
-import SimulatedProgressList from './SimulatedProgressList'
+import ErrorMessage from '../common/ErrorMessage'
+import Working from '../common/Working'
 import StepFooterNav from './StepFooterNav'
 import './onboarding-shared.css'
-
-const PIPELINE_STEPS = ['Fetching repositories', 'Detecting languages', 'Reading commit history', 'Scoring projects']
 
 function topProjectName(repositories = []) {
   if (repositories.length === 0) return '—'
@@ -43,7 +42,7 @@ function GithubStep({ result, onSuccess, onContinue, onSkip }) {
         and an activity signal. Your target-role matching gets noticeably sharper.
       </p>
 
-      {error && <p className="onb-error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
 
       <div className="onb-card">
         {!result && !syncing && (
@@ -67,7 +66,7 @@ function GithubStep({ result, onSuccess, onContinue, onSkip }) {
           </>
         )}
 
-        {syncing && <SimulatedProgressList title={`Syncing @${username}`} steps={PIPELINE_STEPS} running={syncing} />}
+        {syncing && <Working title={`Syncing @${username}`} />}
 
         {result && !syncing && (
           <>

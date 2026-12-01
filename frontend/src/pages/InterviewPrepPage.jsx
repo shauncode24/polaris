@@ -17,6 +17,8 @@ import PastSessionsPanel from '../components/interview/PastSessionsPanel'
 import CompanyNotesPanel from '../components/interview/CompanyNotesPanel'
 import PageHeader from '../components/common/PageHeader'
 import Button from '../components/common/Button'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
 import './InterviewPrepPage.css'
 
 let idCounter = 0
@@ -30,6 +32,11 @@ function InterviewPrepPage() {
   const [searchParams] = useSearchParams()
 
   const [jobs, setJobs] = useState([])
+  const [jobsError, setJobsError] = useState('')
+  const [jobsAttempt, setJobsAttempt] = useState(0)
+  const [sessionsError, setSessionsError] = useState('')
+  const [notesError, setNotesError] = useState('')
+  const [notesAttempt, setNotesAttempt] = useState(0)
   const [sessions, setSessions] = useState([])
   const [sessionsLoading, setSessionsLoading] = useState(true)
   const [activeSessionId, setActiveSessionId] = useState(null)
@@ -56,6 +63,7 @@ function InterviewPrepPage() {
 
   useEffect(() => {
     let cancelled = false
+    setJobsError('')
     listParsedJobs(token)
       .then((items) => {
         if (cancelled) return
@@ -67,9 +75,10 @@ function InterviewPrepPage() {
           handleSelectJob(linked || items[0])
         }
       })
-      .catch(() => {})
+      .catch((err) => { if (!cancelled) setJobsError(err.message) })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token])
+  }, [token, jobsAttempt])
 
   useEffect(() => {
     let cancelled = false
@@ -104,9 +113,10 @@ function InterviewPrepPage() {
 
   function refreshSessions() {
     setSessionsLoading(true)
+    setSessionsError('')
     listInterviewSessions(token)
       .then(setSessions)
-      .catch(() => {})
+      .catch((err) => setSessionsError(err.message))
       .finally(() => setSessionsLoading(false))
   }
 
@@ -116,18 +126,17 @@ function InterviewPrepPage() {
   }, [token])
 
   useEffect(() => {
-    if (!targetCompany) {
-      setCompanyNotes([])
-      return
-    }
+    setCompanyNotes([])
+    setNotesError('')
+    if (!targetCompany) return
     let cancelled = false
     setNotesLoading(true)
     listCompanyNotes(token, targetCompany)
       .then((items) => { if (!cancelled) setCompanyNotes(items) })
-      .catch(() => {})
+      .catch((err) => { if (!cancelled) setNotesError(err.message) })
       .finally(() => { if (!cancelled) setNotesLoading(false) })
     return () => { cancelled = true }
-  }, [token, targetCompany])
+  }, [token, targetCompany, notesAttempt])
 
   function startSession(intro) {
     setActiveSessionId(null)
@@ -311,6 +320,11 @@ function InterviewPrepPage() {
         identityBadges={identityBadges}
       />
 
+      {jobsError && (
+        <LoadError compact what="your saved jobs" reason={jobsError} onRetry={() => setJobsAttempt((n) => n + 1)} />
+      )}
+      {sessionLoadPending && <Loading compact what="that session" />}
+
       <div className="interview-page__columns">
         <LivePracticeCard
           targetRole={targetRole}
@@ -325,6 +339,8 @@ function InterviewPrepPage() {
           <PastSessionsPanel
             sessions={sessions}
             loading={sessionsLoading}
+            error={sessionsError}
+            onRetry={refreshSessions}
             activeSessionId={activeSessionId}
             onSelect={handleSelectSession}
           />
@@ -332,6 +348,8 @@ function InterviewPrepPage() {
             company={targetCompany}
             notes={companyNotes}
             loading={notesLoading}
+            loadError={notesError}
+            onRetry={() => setNotesAttempt((n) => n + 1)}
             onAdd={handleAddCompanyNote}
           />
         </div>

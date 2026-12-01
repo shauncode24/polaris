@@ -6,17 +6,10 @@
   align-items: flex-start;
 }
 
-.ji-page-error {
-  font-size: 13px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-}
-
-.ji-page-loading-results { font-size: 13px; color: var(--text-soft); }
+/* Progress and errors sit above the form. */
+.ji-page-add { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; }
 
 @media (max-width: 900px) {
   .ji-page-columns { flex-direction: column; }
+  .ji-page-add { align-self: stretch; }
 }

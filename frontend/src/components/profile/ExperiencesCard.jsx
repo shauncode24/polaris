@@ -1,4 +1,6 @@
 import Card from '../common/Card'
+import ErrorMessage from '../common/ErrorMessage'
+import Loading from '../common/Loading'
 import {
   EditForm, HiddenItems, ReviewActions, ReviewBadge, SourceBadges,
 } from './evidence/ReviewControls'
@@ -77,10 +79,10 @@ function ExperiencesCard({ experiences = [], loading, onReview }) {
         </div>
       </div>
 
-      {ctl.error && ctl.editingId === null && <p className="psc__error">{ctl.error}</p>}
+      <ErrorMessage>{ctl.editingId === null && ctl.error}</ErrorMessage>
 
       {loading ? (
-        <div className="psc__empty"><span className="psc__empty-text">Loading…</span></div>
+        <Loading compact what="your experience" />
       ) : visible.length === 0 ? (
         <div className="psc__empty">
           <span className="psc__empty-text">No experiences yet — upload a resume or import LinkedIn to get started.</span>

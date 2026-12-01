@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import ThemeToggle from '../auth/ThemeToggle'
+import ErrorBoundary from '../common/ErrorBoundary'
 import { IconMenu } from '../icons/DashboardIcons'
 import Logo from './Logo'
 import Sidebar from './Sidebar'
@@ -9,8 +10,9 @@ import './AppShell.css'
 const COLLAPSED_KEY = 'sidebar-collapsed'
 
 // The frame around every signed-in page: navigation, and on narrow screens a
-// top bar that opens it as a drawer.
-function AppShell() {
+// top bar that opens it as a drawer. The page is the current route's, or
+// `children` when given.
+function AppShell({ children }) {
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === 'true')
@@ -72,7 +74,8 @@ function AppShell() {
           <ThemeToggle />
         </div>
         <main className="app__main" id="main" tabIndex={-1}>
-          <Outlet />
+          {/* A page that crashes leaves the navigation usable; the next one starts clean. */}
+          <ErrorBoundary key={pathname} inFrame>{children ?? <Outlet />}</ErrorBoundary>
         </main>
       </div>
     </div>

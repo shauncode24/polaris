@@ -1,4 +1,7 @@
 // frontend/src/components/interview/PastSessionsPanel.jsx
+import EmptyState from '../common/EmptyState'
+import Loading from '../common/Loading'
+import LoadError from '../common/LoadError'
 import './PastSessionsPanel.css'
 
 function formatWhen(iso) {
@@ -24,16 +27,18 @@ function SessionCard({ session, active, onClick }) {
   )
 }
 
-function PastSessionsPanel({ sessions, loading, activeSessionId, onSelect }) {
+function PastSessionsPanel({ sessions, loading, error, onRetry, activeSessionId, onSelect }) {
   return (
     <section className="past-sessions">
       <h3>Past sessions</h3>
       <p className="past-sessions__lead">Review what you practiced</p>
 
-      {loading ? (
-        <p className="past-sessions__empty">Loading…</p>
+      {error && <LoadError compact what="your past sessions" reason={error} onRetry={onRetry} />}
+
+      {loading && sessions.length === 0 ? (
+        <Loading compact what="your past sessions" />
       ) : sessions.length === 0 ? (
-        <p className="past-sessions__empty">No sessions yet — your first practice round will show up here.</p>
+        !error && <EmptyState compact message="No sessions yet — your first practice round will show up here." />
       ) : (
         <div className="past-sessions__list">
           {sessions.slice(0, 3).map((s) => (

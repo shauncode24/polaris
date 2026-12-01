@@ -2,6 +2,7 @@ import { IconDocument, IconGithub, IconCode, IconUser } from '../icons/Icons'
 import { IconClose } from '../icons/OnboardingIcons'
 import Button from '../common/Button'
 import ThemeToggle from '../auth/ThemeToggle'
+import EmailConfirmationBanner from '../auth/EmailConfirmationBanner'
 import { IconCompass, IconArrowRight } from '../icons/Icons'
 import '../../components/onboarding/onboarding-shared.css'
 import './WelcomeStep.css'
@@ -26,6 +27,7 @@ function WelcomeStep({ onStart, onSaveExit }) {
       </header>
 
       <div className="onb-content welcome-step">
+        <EmailConfirmationBanner />
         <p className="onb-eyebrow">Welcome to Polaris</p>
         <h1 className="onb-title">Let's build your profile</h1>
         <p className="onb-lead">

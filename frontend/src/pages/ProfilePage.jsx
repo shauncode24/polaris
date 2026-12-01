@@ -17,6 +17,9 @@ import LinkedInImportPanel from '../components/profile/LinkedInImportPanel'
 import NotesCard from '../components/profile/NotesCard'
 import PageHeader from '../components/common/PageHeader'
 import Button from '../components/common/Button'
+import ErrorMessage from '../components/common/ErrorMessage'
+import LoadError from '../components/common/LoadError'
+import Working from '../components/common/Working'
 import './ProfilePage.css'
 
 function ProfilePage() {
@@ -30,6 +33,8 @@ function ProfilePage() {
   const [evidence, setEvidence] = useState(null)
   const [profileLoading, setProfileLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
 
   const refreshEvidence = useCallback(async () => {
     try {
@@ -40,12 +45,13 @@ function ProfilePage() {
     }
   }, [token])
 
-  useEffect(() => {
-    let cancelled = false
+  const loadEvidence = useCallback(() => {
     setProfileLoading(true)
-    refreshEvidence().finally(() => { if (!cancelled) setProfileLoading(false) })
-    return () => { cancelled = true }
+    setLoadError('')
+    refreshEvidence().finally(() => setProfileLoading(false))
   }, [refreshEvidence])
+
+  useEffect(() => { loadEvidence() }, [loadEvidence])
 
   // Confirm / edit / hide one item, then swap the server's version into the page.
   async function handleReview(kind, id, action, fields) {
@@ -73,14 +79,21 @@ function ProfilePage() {
 
   async function handleReuploadResume(file) {
     if (!file) return
+    setUploading(true)
+    setUploadError('')
     try {
       const data = await uploadResume(file, token)
       setResult('resume', { ...data, filename: file.name })
       await refreshEvidence()
-    } catch {
-      // Errors handled within ResumeCard
+    } catch (err) {
+      setUploadError(err.message || "Couldn't process this resume. Use a text-based PDF or a .docx file.")
+    } finally {
+      setUploading(false)
     }
   }
+
+  // Nothing to show: say so, rather than four cards that look empty.
+  const unavailable = !profileLoading && !evidence && Boolean(loadError)
 
   return (
     <div className="page">
@@ -95,12 +108,20 @@ function ProfilePage() {
               type="file"
               accept=".pdf,.docx"
               hidden
-              onChange={(e) => handleReuploadResume(e.target.files?.[0])}
+              onChange={(e) => {
+                handleReuploadResume(e.target.files?.[0])
+                e.target.value = '' // so the same file can be chosen again
+              }}
             />
-            <Button onClick={() => reuploadRef.current?.click()}>Re-upload resume</Button>
+            <Button onClick={() => reuploadRef.current?.click()} disabled={uploading}>
+              {uploading ? 'Uploading…' : 'Re-upload resume'}
+            </Button>
           </>
         }
       />
+
+      {uploading && <Working title="Processing your resume" />}
+      <ErrorMessage onRetry={() => reuploadRef.current?.click()} retryLabel="Choose a file">{uploadError}</ErrorMessage>
 
       {/* Completeness bar */}
       <ProfileCompletenessBar results={results} />
@@ -117,34 +138,42 @@ function ProfilePage() {
               refreshEvidence()
             }}
           />
-          {loadError && <p className="psc__error">{loadError}</p>}
-          <ExperiencesCard
-            experiences={evidence?.experiences}
-            loading={profileLoading}
-            onReview={handleReview}
-          />
-          <ProjectsCard
-            projects={evidence?.projects}
-            pendingLinks={evidence?.pending_repo_links}
-            loading={profileLoading}
-            onReview={handleReview}
-            onLink={handleLinkProject}
-            onDismissLink={handleDismissLink}
-          />
-          <EducationCard
-            education={evidence?.education}
-            loading={profileLoading}
-            onReview={handleReview}
-          />
+          {unavailable ? (
+            <LoadError what="your profile" reason={loadError} onRetry={loadEvidence} />
+          ) : (
+            <>
+              <ErrorMessage onRetry={loadEvidence}>{loadError && `Couldn't refresh your profile. ${loadError}`}</ErrorMessage>
+              <ExperiencesCard
+                experiences={evidence?.experiences}
+                loading={profileLoading}
+                onReview={handleReview}
+              />
+              <ProjectsCard
+                projects={evidence?.projects}
+                pendingLinks={evidence?.pending_repo_links}
+                loading={profileLoading}
+                onReview={handleReview}
+                onLink={handleLinkProject}
+                onDismissLink={handleDismissLink}
+              />
+              <EducationCard
+                education={evidence?.education}
+                loading={profileLoading}
+                onReview={handleReview}
+              />
+            </>
+          )}
         </div>
 
         {/* Right column */}
         <div className="profile-col profile-col--right">
-          <SkillsEvidenceCard
-            skills={evidence?.skills}
-            loading={profileLoading}
-            onSetVisibility={handleSkillVisibility}
-          />
+          {!unavailable && (
+            <SkillsEvidenceCard
+              skills={evidence?.skills}
+              loading={profileLoading}
+              onSetVisibility={handleSkillVisibility}
+            />
+          )}
           <CertificatesCard
             certificates={results.certificates || []}
             onChange={(certs) => setResult('certificates', certs)}

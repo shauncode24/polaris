@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { createGoal } from '../../api/career'
 import { IconTarget } from '../icons/Icons'
+import ErrorMessage from '../common/ErrorMessage'
 import StepFooterNav from './StepFooterNav'
 import './onboarding-shared.css'
 
@@ -49,7 +50,7 @@ function GoalStep({ goal, onSuccess, onContinue, onSkip }) {
         orient around it. Leave it blank and you can set a goal anytime from your dashboard.
       </p>
 
-      {error && <p className="onb-error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
 
       <div className="onb-card">
         <div className="onb-field">

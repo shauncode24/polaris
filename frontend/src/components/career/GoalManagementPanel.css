@@ -13,8 +13,6 @@
 .goal-mgmt__header h2 { font-size: 17px; }
 .goal-mgmt__header p { font-size: 13px; color: var(--text-soft); margin-top: 2px; }
 
-.goal-mgmt__empty { font-size: 13px; color: var(--text-soft); }
-
 .goal-mgmt__list { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .goal-mgmt__row {
   display: flex;

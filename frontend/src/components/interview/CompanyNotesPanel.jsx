@@ -1,5 +1,9 @@
 // frontend/src/components/interview/CompanyNotesPanel.jsx
 import { useState } from 'react'
+import EmptyState from '../common/EmptyState'
+import ErrorMessage from '../common/ErrorMessage'
+import Loading from '../common/Loading'
+import LoadError from '../common/LoadError'
 import './CompanyNotesPanel.css'
 
 function formatWhen(iso) {
@@ -9,18 +13,22 @@ function formatWhen(iso) {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-function CompanyNotesPanel({ company, notes, loading, onAdd }) {
+function CompanyNotesPanel({ company, notes, loading, loadError, onRetry, onAdd }) {
   const [showForm, setShowForm] = useState(false)
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   async function handleSave() {
     if (!text.trim() || !company) return
     setSaving(true)
+    setSaveError('')
     try {
       await onAdd(text.trim())
       setText('')
       setShowForm(false)
+    } catch (err) {
+      setSaveError(`Couldn't save your note. ${err.message}`)
     } finally {
       setSaving(false)
     }
@@ -52,6 +60,7 @@ function CompanyNotesPanel({ company, notes, loading, onAdd }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
+          <ErrorMessage>{saveError}</ErrorMessage>
           <div className="company-notes__form-actions">
             <button type="button" className="company-notes__cancel" onClick={() => setShowForm(false)}>Cancel</button>
             <button type="button" className="company-notes__save" disabled={!text.trim() || saving} onClick={handleSave}>
@@ -64,9 +73,11 @@ function CompanyNotesPanel({ company, notes, loading, onAdd }) {
       {!company ? (
         <p className="company-notes__empty">Set a target company to attach notes here.</p>
       ) : loading ? (
-        <p className="company-notes__empty">Loading…</p>
+        <Loading compact what="your notes" />
+      ) : loadError ? (
+        <LoadError compact what="your notes" reason={loadError} onRetry={onRetry} />
       ) : notes.length === 0 ? (
-        <p className="company-notes__empty">No notes yet for {company}.</p>
+        <EmptyState compact message={`No notes yet for ${company}.`} />
       ) : (
         <div className="company-notes__list">
           {notes.map((n) => (

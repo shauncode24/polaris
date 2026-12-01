@@ -12,6 +12,9 @@ import EvidenceCoveragePanel from '../components/projects/EvidenceCoveragePanel'
 import PortfolioNarrativePanel from '../components/projects/PortfolioNarrativePanel'
 import ProjectDetailModal from '../components/projects/ProjectDetailModal'
 import PageHeader from '../components/common/PageHeader'
+import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
+import LoadError from '../components/common/LoadError'
 import './ProjectsPage.css'
 
 function ProjectsPage() {
@@ -42,10 +45,12 @@ function ProjectsPage() {
     }
   }, [token])
 
-  useEffect(() => {
+  const firstLoad = useCallback(() => {
     setLoading(true)
     loadAll().finally(() => setLoading(false))
   }, [loadAll])
+
+  useEffect(() => { firstLoad() }, [firstLoad])
 
   async function handleAnalyzeAll() {
     setAnalyzing(true)
@@ -62,6 +67,21 @@ function ProjectsPage() {
     } else {
       navigate('/profile')
     }
+  }
+
+  if (!overview) {
+    return (
+      <div className="page">
+        <PageHeader
+          title="Projects"
+          crumbs={[{ label: 'Profile' }]}
+          description="What proves your hands-on engineering capability?"
+        />
+        {loading || !error
+          ? <Loading what="your projects" />
+          : <LoadError what="your projects" reason={error} onRetry={firstLoad} />}
+      </div>
+    )
   }
 
   const projects = overview?.projects || []
@@ -85,7 +105,7 @@ function ProjectsPage() {
           interviewReadyCount={interviewReadyCount}
         />
 
-        {error && <p className="projects-page__error">{error}</p>}
+        <ErrorMessage onRetry={handleAnalyzeAll}>{error && `Couldn't refresh your projects. ${error}`}</ErrorMessage>
 
         <ProjectsStatsGrid stats={overview?.stats} />
 
@@ -101,7 +121,6 @@ function ProjectsPage() {
           </p>
           <ProjectGallery
             projects={projects}
-            loading={loading}
             leadProjectId={leadProjectId}
             onOpenProject={handleOpenProject}
             onAddProject={() => navigate('/profile')}

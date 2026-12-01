@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { getPortfolioNarrative } from '../../api/projects'
 import InfoCard from '../common/InfoCard'
+import ErrorMessage from '../common/ErrorMessage'
+import LoadError from '../common/LoadError'
+import Working from '../common/Working'
 import { IconSparkle } from '../icons/DashboardIcons'
 import './PortfolioNarrativePanel.css'
 
@@ -31,9 +34,12 @@ function PortfolioNarrativePanel() {
 
   return (
     <InfoCard icon={IconSparkle} iconTone="accent" title="Portfolio Narrative">
-      {loading && <p className="pnp__loading">Reading your verified portfolio…</p>}
-      {error && <p className="pnp__error">{error}</p>}
-      {report && !loading && (
+      {loading && <Working title="Reading your verified portfolio" />}
+      {!report && !loading && error && (
+        <LoadError compact what="your portfolio narrative" reason={error} onRetry={() => load(false)} />
+      )}
+      {report && <ErrorMessage onRetry={() => load(true)}>{error}</ErrorMessage>}
+      {report && (
         report.eligible === false ? (
           <p className="pnp__ineligible">{report.narrative}</p>
         ) : (
@@ -50,7 +56,7 @@ function PortfolioNarrativePanel() {
               </div>
             )}
             <div className="pnp__footer">
-              <button type="button" className="pnp__regenerate" onClick={() => load(true)}>Regenerate</button>
+              <button type="button" className="pnp__regenerate" onClick={() => load(true)} disabled={loading}>Regenerate</button>
               {report.generated_at && (
                 <span className="pnp__generated-at">Generated {new Date(report.generated_at).toLocaleDateString()}</span>
               )}

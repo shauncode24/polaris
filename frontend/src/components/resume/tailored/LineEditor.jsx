@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorMessage from '../../common/ErrorMessage'
 import EvidenceList from './EvidenceList'
 
 const MAX_LENGTH = 2000 // the server's limit
@@ -127,7 +128,7 @@ export default function LineEditor({ line, evidence, busy, error, onChange }) {
 
       {line.rewrite && <Suggestion line={line} busy={busy} onChange={onChange} />}
 
-      {error && <p className="tr-line__error" role="alert">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
 
       <div className="tr-links">
         {draft === null && (

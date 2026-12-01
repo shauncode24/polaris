@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorMessage from '../../common/ErrorMessage'
 import './EvidenceReview.css'
 
 const SOURCE_LABELS = {
@@ -112,7 +113,7 @@ export function EditForm({ fields, initial, saving, error, onSave, onCancel }) {
           )}
         </label>
       ))}
-      {error && <p className="evr__error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
       <div className="evr__actions">
         <button type="submit" className="evr__btn evr__btn--primary" disabled={saving}>
           {saving ? 'Saving…' : 'Save'}

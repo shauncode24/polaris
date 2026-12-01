@@ -41,7 +41,9 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [x] **Commit step 52.** Done.
 - [x] **Approve the design** (step 53). Approved, without the backend items.
 - [x] **Commit step 53.** Done.
-- [ ] **Commit step 54.** Run `git add -A` first: only part of the step is staged.
+- [x] **Commit step 54.** Done.
+- [ ] **Commit the design file update** (`docs/design/Polaris page layouts.html`), separately from step 54a.
+- [ ] **Commit step 54a.** Run `git add -A frontend docs/implementation-plan.md docs/user-actions.md`, which includes the new and deleted files and leaves the design file out.
 - [ ] **Click through the app with your own data** after step 54, in light and dark and in a narrow window. Pages with real content are what I couldn't check: look for text that is hard to read and boxes that look wrong. Page contents keep their old arrangement until step 54c. Names have changed: Dashboard is now Home, Skill Gap is Jobs → My match, Job & Company Intel is Jobs → Your jobs, Career Planner is Goals and plan, and Settings is in the account menu at the bottom of the sidebar.
 - [ ] **Change colours** if you want to: they are all in `frontend/src/theme.css`.
 - [ ] **Format the frontend later** (the rest of step 52): easiest after the redesign (step 54c), which rewrites most of these files. Ask me, or run `npm run format` in `frontend/` and add the format check to CI.
@@ -65,12 +67,13 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [ ] **Open the Skill Gap page for one job** and check that each requirement expands to the right projects and bullets, and that the severity labels read sensibly. Expect some scores to differ from before: re-uploads no longer inflate them, and unsupported resume claims are now discounted here too.
 - [ ] **Click through the My Profile page once** after migrating and syncing. I verified the backend with 212 automated tests and confirmed the frontend builds, but I have not seen the page in a browser: check that projects show their source badges, that Confirm / Edit / Hide / Restore work on a project, an experience and a skill, and that the LinkedIn panel imports. Tell me what looks wrong.
 - [ ] **Decide what to do with `backend/app/scripts/clear_db.py`.** It truncates every table in whatever `DATABASE_URL` points at (currently Neon). I left it. Options: delete it, or make it refuse to run unless the database name contains `test`.
-- [ ] **Remove the throwaway test database when you're done:** `docker rm -f polaris-test-pg`. Docker Desktop was started for it and is still running.
+- [ ] **Remove the throwaway test database when you're done:** `docker rm -f polaris-test-pg`. The container is stopped; Docker Desktop was started for the step 54a check and is still running.
 
 ## Decisions I'm waiting on
 
 - [x] **Design items that need backend work** (step 53). Decided: all nine are left out of the redesign.
-- [ ] **Jobs page designs** (needed before step 54c): draw them in Claude Design, or ask me to design them in the same style.
+- [x] **Jobs page designs** (needed before step 54c). Settled: they are in the updated design file.
+- [ ] **Toasts and the list of running work** (blueprint 3.4 and 15; not built in step 54a). Neither is drawn in the design, and neither needs backend work. Recommended: add toasts in step 54c with the first page that needs one, and leave out the header list of running work for launch. Until then, leaving a page while something runs hides its progress, and the result appears when you come back and the page reloads it.
 - [ ] **Favicon and `public/icons.svg`.** The favicon is still the old purple shape; I can replace it with the new star. Nothing uses `icons.svg`; I can delete it.
 - [ ] **Secondary pages in the redesign** (dashboard nudges, weekly brief, planner, Identity page). The plan froze them ("only unbreak or delete"). Recommended: they take the new shared components but no new layouts; any you don't want can be deleted in step 52.
 - [ ] **Re-run the job extraction check** on the 10 saved postings (`app/scripts/eval_jd_extraction.py`), to confirm that marking off the posting's text hasn't lowered its accuracy. It costs about 70,000 of the free tier's 200,000 daily tokens, so I haven't.

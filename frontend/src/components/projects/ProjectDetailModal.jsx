@@ -9,6 +9,10 @@ import {
   unlinkProject,
 } from '../../api/projects'
 import StarRating from './StarRating'
+import ErrorMessage from '../common/ErrorMessage'
+import Loading from '../common/Loading'
+import LoadError from '../common/LoadError'
+import Working from '../common/Working'
 import './ProjectDetailModal.css'
 
 const RISK_LABEL = { high: 'High risk', medium: 'Medium risk', low: 'Low risk' }
@@ -91,7 +95,7 @@ function EngineeringScoreStrip({ verifiedFacts }) {
 
 /* ───────────────────────── Tab 1 — Overview ───────────────────────── */
 function OverviewTab({ project, claimAudit }) {
-  const { report, loading } = claimAudit
+  const { report, loading, error, reload } = claimAudit
   const verifiedFacts = report?.facts?.verified_facts
 
   return (
@@ -125,7 +129,10 @@ function OverviewTab({ project, claimAudit }) {
         </p>
       )}
 
-      {project.has_repo && loading && <p className="pdm__loading">Loading verified evidence…</p>}
+      {project.has_repo && loading && <Loading compact what="the verified evidence" />}
+      {project.has_repo && !loading && error && (
+        <LoadError compact what="the verified evidence" reason={error} onRetry={() => reload()} />
+      )}
 
       {project.has_repo && verifiedFacts && (
         <div className="pdm__section">
@@ -153,12 +160,15 @@ function LinkRepoPrompt({ project, token, onLinked }) {
   const [selectedRepo, setSelectedRepo] = useState('')
   const [linking, setLinking] = useState(false)
   const [linkError, setLinkError] = useState('')
+  const [optionsError, setOptionsError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    setOptionsError('')
     getLinkOptions(token)
       .then((data) => setAvailableRepos(data.repositories || []))
-      .catch((err) => console.error('Failed to load repo options:', err))
-  }, [token])
+      .catch((err) => setOptionsError(err.message))
+  }, [token, attempt])
 
   async function handleLink() {
     if (!selectedRepo) return
@@ -190,7 +200,10 @@ function LinkRepoPrompt({ project, token, onLinked }) {
             {linking ? 'Linking...' : 'Connect'}
           </button>
         </div>
-        {linkError && <p className="pdm__link-error">{linkError}</p>}
+        {optionsError && (
+          <LoadError compact what="your repositories" reason={optionsError} onRetry={() => setAttempt((n) => n + 1)} />
+        )}
+        <ErrorMessage>{linkError}</ErrorMessage>
       </div>
     </div>
   )
@@ -230,8 +243,14 @@ function AnalysisTab({ project, token, claimAudit, onLinked, onUnlink }) {
     )
   }
 
-  if (loading) return <div className="pdm__tab-body"><p className="pdm__loading">Checking resume claims against verified GitHub evidence…</p></div>
-  if (error) return <div className="pdm__tab-body"><p className="pdm__error">{error}</p></div>
+  if (loading) return <div className="pdm__tab-body"><Working title="Checking resume claims against your GitHub evidence" /></div>
+  if (error) {
+    return (
+      <div className="pdm__tab-body">
+        <LoadError compact what="the claim check" reason={error} onRetry={() => reload()} />
+      </div>
+    )
+  }
   if (!report) return null
 
   const { facts, narrative } = report
@@ -395,7 +414,8 @@ function IntelligenceBlock({ project, token }) {
         {loading ? 'Generating…' : 'Generate'}
       </button>
 
-      {error && <p className="pdm__error">{error}</p>}
+      {loading && <Working title="Writing the explanation" />}
+      <ErrorMessage onRetry={() => generate(false)}>{error}</ErrorMessage>
 
       {report && (
         <div className="pdm__result">
@@ -426,7 +446,7 @@ function IntelligenceBlock({ project, token }) {
                 </div>
               )}
               <div className="pdm__footer-row">
-                <button type="button" className="pdm__regenerate" onClick={() => generate(true)}>Regenerate</button>
+                <button type="button" className="pdm__regenerate" onClick={() => generate(true)} disabled={loading}>Regenerate</button>
                 {report.generated_at && (
                   <span className="pdm__generated-at">Generated {new Date(report.generated_at).toLocaleDateString()}</span>
                 )}
@@ -467,9 +487,12 @@ function InterviewQuestionsBlock({ project, token }) {
   return (
     <div className="pdm__section">
       <span className="pdm__subsection-label">Grounded Interview Questions</span>
-      {loading && <p className="pdm__loading">Generating questions…</p>}
-      {error && <p className="pdm__error">{error}</p>}
-      {report && !loading && (
+      {loading && <Working title="Writing interview questions" />}
+      {!report && !loading && error && (
+        <LoadError compact what="the interview questions" reason={error} onRetry={() => load(false)} />
+      )}
+      {report && <ErrorMessage onRetry={() => load(true)}>{error}</ErrorMessage>}
+      {report && (
         <>
           <ul className="pdm__questions">
             {report.questions.map((q, i) => (
@@ -485,7 +508,7 @@ function InterviewQuestionsBlock({ project, token }) {
             ))}
           </ul>
           <div className="pdm__footer-row">
-            <button type="button" className="pdm__regenerate" onClick={() => load(true)}>Regenerate</button>
+            <button type="button" className="pdm__regenerate" onClick={() => load(true)} disabled={loading}>Regenerate</button>
             {report.generated_at && (
               <span className="pdm__generated-at">Generated {new Date(report.generated_at).toLocaleDateString()}</span>
             )}
@@ -544,8 +567,9 @@ function ProjectDetailModal({ project, recommendations, onClose, onLinkConfirmed
   const { token } = useAuth()
   const [currentProject, setCurrentProject] = useState(project)
   const [activeTab, setActiveTab] = useState('overview')
+  const [unlinkError, setUnlinkError] = useState('')
 
-  useEffect(() => { setCurrentProject(project); setActiveTab('overview') }, [project])
+  useEffect(() => { setCurrentProject(project); setActiveTab('overview'); setUnlinkError('') }, [project])
 
   useEffect(() => {
     function onKeyDown(e) { if (e.key === 'Escape') onClose() }
@@ -561,12 +585,13 @@ function ProjectDetailModal({ project, recommendations, onClose, onLinkConfirmed
   }
 
   async function handleUnlink() {
+    setUnlinkError('')
     try {
       await unlinkProject(token, currentProject.id)
       setCurrentProject((prev) => ({ ...prev, has_repo: false, matched_repo_name: null }))
       onLinkConfirmed?.()
     } catch (err) {
-      console.error('Failed to unlink project:', err)
+      setUnlinkError(err.message)
     }
   }
 
@@ -610,6 +635,7 @@ function ProjectDetailModal({ project, recommendations, onClose, onLinkConfirmed
         </nav>
 
         <div className="pdm__scroll">
+          <ErrorMessage onRetry={handleUnlink}>{unlinkError}</ErrorMessage>
           {activeTab === 'overview' && <OverviewTab project={currentProject} claimAudit={claimAudit} />}
           {activeTab === 'analysis' && (
             <AnalysisTab
