@@ -149,12 +149,7 @@
 .onb-item__text { display: flex; flex: 1 1 320px; flex-direction: column; gap: 4px; min-width: 0; }
 .onb-item__title { font-weight: 600; overflow-wrap: anywhere; }
 .onb-item__detail { font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
-.onb-item .evr__actions { margin-top: 0; }
-.onb-item .evr__btn { min-height: 34px; border: 1.5px solid var(--accent); border-radius: var(--radius-sm); color: var(--accent); font-weight: 600; }
-.onb-item .evr__btn--primary { background: var(--accent); color: var(--text-on-accent); }
-.onb-item .evr__btn--quiet { border-color: transparent; }
 .onb-item .evr__form { flex: 1 0 100%; }
-.onb-skills .evr__hidden-section, .onb-card .evr__hidden-section { padding: 0; }
 .onb-skill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); font-size: 13px; }
 .onb-skill button { min-width: 32px; min-height: 28px; border: none; border-radius: var(--radius-pill); background: none; color: var(--accent); font-size: 12.5px; font-weight: 600; }
 .onb-skill button:disabled { opacity: 0.5; cursor: default; }
@@ -186,5 +181,5 @@
 @media (max-width: 600px) {
   .onb-plan { grid-template-columns: minmax(0, 1fr); }
   .onb__title { font-size: 24px; }
-  .onb-field input, .onb-item .evr__btn, .onb-card .evr__btn, .onb-card .evr__hidden-toggle, .onb-skill button, .onb .ji-form-card__tab { min-height: 44px; }
+  .onb-field input, .onb-skill button, .onb .ji-form-card__tab { min-height: 44px; }
 }

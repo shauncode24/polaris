@@ -40,6 +40,9 @@ def _experience_item(e: Experience) -> dict:
         "company": e.company,
         "start_year": e.start_date.year if e.start_date else None,
         "end_year": e.end_date.year if e.end_date else None,
+        # As the source wrote them ("Jun 2025", "Present").
+        "start_date_text": e.start_date_text,
+        "end_date_text": e.end_date_text,
         "skills_used": e.stack or [],
         "bullets": e.bullets or [],
         "description": (e.bullets[0] if e.bullets else None),

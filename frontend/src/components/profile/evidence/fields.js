@@ -16,4 +16,5 @@ export const EDUCATION_FIELDS = [
   { name: 'institution', label: 'Institution', kind: 'text' },
   { name: 'degree', label: 'Degree', kind: 'text' },
   { name: 'field_of_study', label: 'Field of study', kind: 'text' },
+  { name: 'graduation_year', label: 'Graduation year', kind: 'year' },
 ]

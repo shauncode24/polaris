@@ -1,49 +1,50 @@
 import { useRef, useState } from 'react'
-import { useAuth } from '../contexts/AuthContext'
-import { useProfileData } from '../contexts/ProfileDataContext'
+import { Link, useSearchParams } from 'react-router-dom'
 import { uploadResume } from '../api/profile'
-import { useEvidence } from '../hooks/useEvidence'
-import ProfileCompletenessBar from '../components/profile/ProfileCompletenessBar'
-import BasicInfoCard from '../components/profile/BasicInfoCard'
-import SkillsEvidenceCard from '../components/profile/SkillsEvidenceCard'
-import ResumeCard from '../components/profile/ResumeCard'
-import ExperiencesCard from '../components/profile/ExperiencesCard'
-import ProjectsCard from '../components/profile/ProjectsCard'
-import EducationCard from '../components/profile/EducationCard'
-import CertificatesCard from '../components/profile/CertificatesCard'
-import GitHubSyncCard from '../components/profile/GitHubSyncCard'
-import LeetCodeSyncCard from '../components/profile/LeetCodeSyncCard'
-import LinkedInImportPanel from '../components/profile/LinkedInImportPanel'
-import NotesCard from '../components/profile/NotesCard'
-import PageHeader from '../components/common/PageHeader'
 import Button from '../components/common/Button'
 import ErrorMessage from '../components/common/ErrorMessage'
+import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
+import PageHeader from '../components/common/PageHeader'
 import Working from '../components/common/Working'
+import EvidenceTab from '../components/profile/EvidenceTab'
+import ProfileCompleteness from '../components/profile/ProfileCompleteness'
+import SourcesTab from '../components/profile/SourcesTab'
+import { useAuth } from '../contexts/AuthContext'
+import { useProfileData } from '../contexts/ProfileDataContext'
+import { useEvidence } from '../hooks/useEvidence'
+import { useSetup } from '../hooks/useSetup'
 import './ProfilePage.css'
+
+const TABS = [['evidence', 'Evidence'], ['sources', 'Sources']]
+
+const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
 
 function ProfilePage() {
   const { user, token } = useAuth()
-  const { results, setResult } = useProfileData()
-  const reuploadRef = useRef(null)
-
-  // Every card below reads the server's evidence record, not browser-local state.
-  const {
-    evidence, loading: profileLoading, loadError, load: loadEvidence, refresh: refreshEvidence,
-    review: handleReview, setSkillHidden: handleSkillVisibility,
-    linkProject: handleLinkProject, dismissLink: handleDismissLink,
-  } = useEvidence()
+  const { setResult } = useProfileData()
+  const [searchParams] = useSearchParams()
+  const tab = searchParams.get('tab') === 'sources' ? 'sources' : 'evidence'
+  const inputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
 
-  async function handleReuploadResume(file) {
+  // The record itself, and how far each source has got.
+  const actions = useEvidence()
+  const { evidence, loading, loadError, load, refresh } = actions
+  const { setup, error: setupError, reload: reloadSetup } = useSetup()
+
+  // After a source is read: its card, and what it added to the record.
+  const reload = () => Promise.all([reloadSetup(), refresh()])
+
+  async function upload(file) {
     if (!file) return
     setUploading(true)
     setUploadError('')
     try {
       const data = await uploadResume(file, token)
       setResult('resume', { ...data, filename: file.name })
-      await refreshEvidence()
+      await reload()
     } catch (err) {
       setUploadError(err.message || "Couldn't process this resume. Use a text-based PDF or a .docx file.")
     } finally {
@@ -51,107 +52,74 @@ function ProfilePage() {
     }
   }
 
-  // Nothing to show: say so, rather than four cards that look empty.
-  const unavailable = !profileLoading && !evidence && Boolean(loadError)
+  const updated = evidence?.evidence_updated_at
+  const hasResume = setup?.resume.has_resume
 
   return (
     <div className="page">
       <PageHeader
         title="My profile"
         crumbs={[{ label: 'Profile' }]}
-        description="Everything Polaris knows about you."
+        description={[
+          'Everything Polaris knows about you, with the source behind each item.',
+          updated && `Last updated ${day(updated)}.`,
+        ].filter(Boolean).join(' ')}
         primary={
           <>
             <input
-              ref={reuploadRef}
+              ref={inputRef}
               type="file"
               accept=".pdf,.docx"
               hidden
-              onChange={(e) => {
-                handleReuploadResume(e.target.files?.[0])
-                e.target.value = '' // so the same file can be chosen again
+              onChange={(event) => {
+                upload(event.target.files?.[0])
+                event.target.value = '' // so the same file can be chosen again
               }}
             />
-            <Button onClick={() => reuploadRef.current?.click()} disabled={uploading}>
-              {uploading ? 'Uploading…' : 'Re-upload resume'}
+            <Button
+              onClick={() => inputRef.current?.click()}
+              disabled={uploading || Boolean(user?.needs_email_confirmation)}
+            >
+              {uploading ? 'Uploading…' : hasResume === false ? 'Upload resume' : 'Re-upload resume'}
             </Button>
           </>
         }
       />
 
       {uploading && <Working title="Processing your resume" />}
-      <ErrorMessage onRetry={() => reuploadRef.current?.click()} retryLabel="Choose a file">{uploadError}</ErrorMessage>
+      <ErrorMessage onRetry={() => inputRef.current?.click()} retryLabel="Choose a file">{uploadError}</ErrorMessage>
 
-      {/* Completeness bar */}
-      <ProfileCompletenessBar results={results} />
+      {setup
+        ? <ProfileCompleteness setup={setup} />
+        : setupError
+          ? <LoadError what="your sources" reason={setupError} onRetry={reloadSetup} />
+          : <Loading compact what="your sources" />}
 
-      {/* Two-column layout */}
-      <div className="profile-columns">
-        {/* Left column */}
-        <div className="profile-col profile-col--left">
-          <BasicInfoCard user={user} results={results} />
-          <ResumeCard
-            result={results.resume}
-            onSuccess={(data) => {
-              setResult('resume', data)
-              refreshEvidence()
-            }}
-          />
-          {unavailable ? (
-            <LoadError what="your profile" reason={loadError} onRetry={loadEvidence} />
-          ) : (
-            <>
-              <ErrorMessage onRetry={loadEvidence}>{loadError && `Couldn't refresh your profile. ${loadError}`}</ErrorMessage>
-              <ExperiencesCard
-                experiences={evidence?.experiences}
-                loading={profileLoading}
-                onReview={handleReview}
-              />
-              <ProjectsCard
-                projects={evidence?.projects}
-                pendingLinks={evidence?.pending_repo_links}
-                loading={profileLoading}
-                onReview={handleReview}
-                onLink={handleLinkProject}
-                onDismissLink={handleDismissLink}
-              />
-              <EducationCard
-                education={evidence?.education}
-                loading={profileLoading}
-                onReview={handleReview}
-              />
-            </>
-          )}
-        </div>
+      <nav className="prof-tabs" aria-label="Profile sections">
+        {TABS.map(([value, label]) => (
+          <Link key={value} to={{ search: `?tab=${value}` }} aria-current={tab === value ? 'page' : undefined}>
+            {label}
+          </Link>
+        ))}
+      </nav>
 
-        {/* Right column */}
-        <div className="profile-col profile-col--right">
-          {!unavailable && (
-            <SkillsEvidenceCard
-              skills={evidence?.skills}
-              loading={profileLoading}
-              onSetVisibility={handleSkillVisibility}
-            />
-          )}
-          <CertificatesCard
-            certificates={results.certificates || []}
-            onChange={(certs) => setResult('certificates', certs)}
-          />
-          <GitHubSyncCard
-            result={results.github}
-            onSuccess={(data) => {
-              setResult('github', data)
-              refreshEvidence()  // the sync adds GitHub-only projects
-            }}
-          />
-          <LeetCodeSyncCard
-            result={results.leetcode}
-            onSuccess={(data) => setResult('leetcode', data)}
-          />
-          <LinkedInImportPanel onImported={refreshEvidence} />
-          <NotesCard />
-        </div>
-      </div>
+      {tab === 'sources' ? (
+        setup && (
+          <>
+            <ErrorMessage onRetry={reloadSetup}>{setupError && `Couldn't refresh your sources. ${setupError}`}</ErrorMessage>
+            <SourcesTab setup={setup} evidence={evidence} reload={reload} />
+          </>
+        )
+      ) : !evidence ? (
+        loading || !loadError
+          ? <Loading what="your profile" />
+          : <LoadError what="your profile" reason={loadError} onRetry={load} />
+      ) : (
+        <>
+          <ErrorMessage onRetry={load}>{loadError && `Couldn't refresh your profile. ${loadError}`}</ErrorMessage>
+          <EvidenceTab evidence={evidence} actions={actions} />
+        </>
+      )}
     </div>
   )
 }

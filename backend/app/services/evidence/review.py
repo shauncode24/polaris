@@ -8,7 +8,8 @@ Because a resume re-upload creates fresh rows, the user's decisions on the
 earlier rows are carried over to the matching new ones (matched on
 `dedupe_key`, which edits never change).
 """
-from datetime import datetime, timezone
+import re
+from datetime import date, datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,13 +19,17 @@ from app.models.structure import Skill
 from app.schemas.shared.limits import NAME_LENGTH
 from app.services.evidence.state import touch_evidence
 from app.services.projects.linking import normalize_name
+from app.services.resume.dates import date_columns
 
 # kind -> (model, fields the user may edit)
 KINDS = {
     "projects": (Project, ("name", "description", "stack", "tagline")),
     "experiences": (Experience, ("role", "company", "stack", "bullets")),
-    "education": (Education, ("institution", "degree", "field_of_study")),
+    "education": (Education, ("institution", "degree", "field_of_study", "graduation_year")),
 }
+
+# An editable field that is stored under other names than its own.
+_COLUMNS = {"graduation_year": ("end_date", "end_date_text", "is_current")}
 
 _LIST_FIELDS = {"stack", "bullets"}
 # Competency tags are worked out from these, so changing one clears them.
@@ -51,13 +56,39 @@ def item_key(kind: str, row) -> str:
     return key[:NAME_LENGTH]  # two names put together can outgrow the column
 
 
+def _clean_year(value) -> int | None:
+    """A year, typed or as a number; None for nothing or a blank."""
+    text = "" if value is None else str(value).strip()
+    if not text:
+        return None
+    if re.fullmatch(r"[0-9]{4}", text) and (read := date_columns(None, text)["end_date"]):
+        return read.year
+    raise ReviewError("Graduation year must be a year from 1950 to 2100.")
+
+
+def _set_graduation_year(row, year: int | None) -> None:
+    """Stores a graduation year the user changed. An unchanged one is left
+    alone, so that "May 2027" doesn't become "2027".
+    """
+    if year == (row.end_date.year if row.end_date else None):
+        return
+    if year and row.start_date and year < row.start_date.year:
+        raise ReviewError("Graduation year can't be before the year the course started.")
+    columns = date_columns(None, str(year) if year else None)
+    row.end_date, row.end_date_text = columns["end_date"], columns["end_date_text"]
+    if year and year < date.today().year:
+        row.is_current = False
+
+
 def _clean_fields(kind: str, fields: dict | None) -> dict:
     allowed = KINDS[kind][1]
     cleaned: dict = {}
     for name, value in (fields or {}).items():
         if name not in allowed:
             raise ReviewError(f"'{name}' cannot be edited on {kind}.")
-        if name in _LIST_FIELDS:
+        if name == "graduation_year":
+            cleaned[name] = _clean_year(value)
+        elif name in _LIST_FIELDS:
             if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
                 raise ReviewError(f"'{name}' must be a list of strings.")
             cleaned[name] = [v.strip() for v in value if v.strip()]
@@ -91,7 +122,10 @@ async def apply_review(
             raise ReviewError("No fields to edit.")
         row.dedupe_key = item_key(kind, row)  # pin identity before the name can change
         for name, value in cleaned.items():
-            setattr(row, name, value)
+            if name == "graduation_year":
+                _set_graduation_year(row, value)
+            else:
+                setattr(row, name, value)
         if _TAGGED_FIELDS & cleaned.keys():
             row.competency_tags = None
         row.review_state = "edited"
@@ -163,7 +197,11 @@ async def carry_over_reviews(db: AsyncSession, user_id, resume_id) -> int:
             row.review_state = old.review_state
             if old.review_state == "edited":
                 for name in editable:
-                    setattr(row, name, getattr(old, name))
+                    # An earlier row with no year doesn't remove the one just read.
+                    if name == "graduation_year" and old.end_date is None:
+                        continue
+                    for column in _COLUMNS.get(name, (name,)):
+                        setattr(row, column, getattr(old, column))
             carried += 1
 
     await db.commit()

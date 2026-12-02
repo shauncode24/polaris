@@ -39,7 +39,11 @@ const SECTIONS = [
     empty: 'No education found.',
     name: (e) => join(e.degree, e.field_of_study) || e.institution || 'Education',
     detail: (e) => join(e.degree || e.field_of_study ? e.institution : '', years(e)),
-    initial: (e) => ({ institution: e.institution, degree: e.degree, field_of_study: e.field_of_study }),
+    // Every field of the form: one left out would be saved as empty.
+    initial: (e) => ({
+      institution: e.institution, degree: e.degree, field_of_study: e.field_of_study,
+      graduation_year: e.graduation_year,
+    }),
   },
 ]
 

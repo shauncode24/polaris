@@ -3,7 +3,7 @@ hiding, and staleness of cached reports.
 """
 import asyncio
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
@@ -18,6 +18,7 @@ from app.services.evidence.state import evidence_cutoff, touch_evidence
 from app.services.projects.claim_audit_llm import get_cached_claim_audit_report
 from app.services.projects.linking import link_project, unlink_project
 from app.services.projects.reconcile import reconcile_projects
+from app.services.resume.dates import date_columns
 from tests.api.conftest import _new_engine
 
 
@@ -407,6 +408,111 @@ def test_experiences_and_education_are_carried_over_too(user_id, client):
         edu = (await db.execute(select(Education).where(Education.resume_id == resume.id))).scalar_one()
         return exp.is_hidden, edu.review_state
     assert run(second_upload) == (True, "confirmed")
+
+
+# ------------------------------------------------------------------------- dates
+
+def add_dated(user_id, model, start, end, **columns):
+    """An experience or education row of a new upload, dated as written."""
+    async def go(db):
+        resume = Resume(user_id=user_id, raw_text="r")
+        db.add(resume)
+        await db.flush()
+        dates = date_columns(start, end, lone_date_is_end=model is Education)
+        row = model(user_id=user_id, resume_id=resume.id, **dates, **columns)
+        db.add(row)
+        await db.commit()
+        return row.id, resume.id
+    return run(go)
+
+
+def add_course(user_id, start="Aug 2023", end="May 2027", **columns):
+    return add_dated(user_id, Education, start, end, institution="State U", degree="BSc", **columns)
+
+
+def course(row_id):
+    async def go(db):
+        row = await db.get(Education, row_id)
+        return row.degree, row.end_date, row.end_date_text, row.is_current, row.review_state
+    return run(go)
+
+
+def edit_course(client, user_id, row_id, **fields):
+    return client.patch(f"/profile/education/{row_id}", headers=auth(user_id),
+                        json={"action": "edit", "fields": fields})
+
+
+def test_the_record_gives_a_roles_dates_as_written(user_id, client):
+    add_dated(user_id, Experience, "Jun 2025", "Present", role="Engineer", company="Acme")
+
+    shown, = client.get("/profile/data", headers=auth(user_id)).json()["experiences"]
+
+    assert (shown["start_date_text"], shown["end_date_text"]) == ("Jun 2025", "Present")
+    assert (shown["start_year"], shown["end_year"]) == (2025, None)
+
+
+def test_a_graduation_year_can_be_changed_and_removed(user_id, client):
+    row_id, _ = add_course(user_id, is_current=True)
+
+    # Saving the form with the year as it was keeps the wording.
+    assert edit_course(client, user_id, row_id, degree="BTech", graduation_year="2027").status_code == 200
+    assert course(row_id) == ("BTech", date(2027, 5, 1), "May 2027", True, "edited")
+
+    changed = edit_course(client, user_id, row_id, graduation_year=" 2024 ")
+    assert changed.json()["graduation_year"] == 2024 and changed.json()["is_current"] is False
+    assert course(row_id)[1:3] == (date(2024, 1, 1), "2024")
+
+    removed = edit_course(client, user_id, row_id, graduation_year="")
+    assert removed.status_code == 200 and removed.json()["graduation_year"] is None
+    assert course(row_id)[1:3] == (None, None)
+
+
+def test_a_blank_year_keeps_wording_that_has_no_year(user_id, client):
+    row_id, _ = add_course(user_id, end="Present", is_current=True)
+
+    assert edit_course(client, user_id, row_id, degree="BTech", graduation_year=None).status_code == 200
+
+    assert course(row_id)[1:4] == (None, "Present", True)
+
+
+@pytest.mark.parametrize("value", ["27", "2027.5", "next year", "May 2027", 1949, 2101, True, ["2027"], "2022"])
+def test_a_bad_graduation_year_changes_nothing(user_id, client, value):
+    row_id, _ = add_course(user_id)
+    before = course(row_id)
+
+    response = edit_course(client, user_id, row_id, degree="BTech", graduation_year=value)
+
+    assert response.status_code == 400 and "Graduation year" in response.json()["detail"]
+    assert course(row_id) == before
+
+
+def test_only_education_has_a_graduation_year(user_id, client):
+    project_id = add_resume_project(user_id, "Editable")
+
+    response = client.patch(f"/profile/projects/{project_id}", headers=auth(user_id),
+                            json={"action": "edit", "fields": {"graduation_year": "2027"}})
+
+    assert response.status_code == 400
+
+
+def test_a_reupload_keeps_an_edited_graduation_year(user_id, client):
+    row_id, _ = add_course(user_id)
+    edit_course(client, user_id, row_id, graduation_year="2028")
+
+    new_id, resume_id = add_course(user_id)
+    run(lambda db: carry_over_reviews(db, user_id, resume_id))
+
+    assert course(new_id)[1:] == (date(2028, 1, 1), "2028", False, "edited")
+
+
+def test_an_earlier_row_without_a_year_takes_the_new_uploads_year(user_id, client):
+    row_id, _ = add_course(user_id, start=None, end=None)
+    edit_course(client, user_id, row_id, degree="BTech", graduation_year="")
+
+    new_id, resume_id = add_course(user_id)
+    run(lambda db: carry_over_reviews(db, user_id, resume_id))
+
+    assert course(new_id)[:3] == ("BTech", date(2027, 5, 1), "May 2027")
 
 
 # ----------------------------------------------------------------- cached reports

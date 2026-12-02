@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { uploadResume } from '../../api/profile'
 import { useAuth } from '../../contexts/AuthContext'
 import { useProfileData } from '../../contexts/ProfileDataContext'
@@ -8,6 +9,7 @@ import Working from '../common/Working'
 import ConfirmFirst from './ConfirmFirst'
 import { count } from './count'
 import SourceCard from './SourceCard'
+import { syncedAt } from './syncedAt'
 
 const shown = (items = []) => items.filter((item) => !item.is_hidden).length
 
@@ -22,7 +24,9 @@ function summary(evidence) {
   ].join(' · ')
 }
 
-function ResumeSource({ resume, evidence, reload, onBusy }) {
+// `manage` is for My profile, which has its own notice about an unconfirmed
+// address and where nothing waits for the upload.
+function ResumeSource({ resume, evidence, reload, onBusy, manage = false }) {
   const { token, user } = useAuth()
   const { setResult } = useProfileData()
   const inputRef = useRef(null)
@@ -38,7 +42,7 @@ function ResumeSource({ resume, evidence, reload, onBusy }) {
     if (!file || uploading || blocked) return
     setFileName(file.name)
     setUploading(true)
-    onBusy(true)
+    onBusy?.(true)
     setError('')
     try {
       const data = await uploadResume(file, token)
@@ -48,15 +52,21 @@ function ResumeSource({ resume, evidence, reload, onBusy }) {
       setError(err.message || "Couldn't process this resume. Use a text-based PDF or a .docx file.")
     } finally {
       setUploading(false)
-      onBusy(false)
+      onBusy?.(false)
     }
   }
 
   const choose = () => inputRef.current?.click()
 
   return (
-    <SourceCard title="Resume" required connected={uploaded && 'Uploaded'} aside="PDF or DOCX, up to 10 MB">
-      <ConfirmFirst action="upload your resume" />
+    <SourceCard
+      title="Resume"
+      required
+      connected={uploaded && 'Uploaded'}
+      missing={manage ? 'Not uploaded' : undefined}
+      aside="PDF or DOCX, up to 10 MB"
+    >
+      {!manage && <ConfirmFirst action="upload your resume" />}
       <input
         ref={inputRef}
         type="file"
@@ -77,9 +87,13 @@ function ResumeSource({ resume, evidence, reload, onBusy }) {
         <div className="onb-file">
           <div>
             <p className="onb-file__name">{resume.current_resume.filename}</p>
+            {manage && <p className="onb-hint">Uploaded {syncedAt(resume.current_resume.created_at)}</p>}
             {found && <p className="onb-hint">On your profile: {found}</p>}
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={choose} disabled={blocked}>Re-upload</Button>
+          <div className="onb-actions">
+            <Button type="button" variant="outline" size="sm" onClick={choose} disabled={blocked}>Re-upload</Button>
+            {manage && <Button as={Link} to="/resume" variant="ghost" size="sm">Open resume analysis</Button>}
+          </div>
         </div>
       ) : (
         <div
@@ -99,7 +113,7 @@ function ResumeSource({ resume, evidence, reload, onBusy }) {
       )}
 
       <ErrorMessage>{error}</ErrorMessage>
-      {!uploaded && <p className="onb-hint">A successful upload is needed before you can continue.</p>}
+      {!uploaded && !manage && <p className="onb-hint">A successful upload is needed before you can continue.</p>}
     </SourceCard>
   )
 }

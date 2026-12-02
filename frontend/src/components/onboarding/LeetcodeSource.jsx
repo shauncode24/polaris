@@ -8,14 +8,16 @@ import LoadError from '../common/LoadError'
 import Working from '../common/Working'
 import ManualEntryModal from '../leetcode/ManualEntryModal'
 import SourceCard from './SourceCard'
+import { syncedAt } from './syncedAt'
 
-function LeetcodeSource({ leetcode, reload, onBusy }) {
+// `manage` is for My profile, where a connected source can be synced again.
+function LeetcodeSource({ leetcode, reload, onBusy, manage = false }) {
   const { token, user } = useAuth()
   const { setResult } = useProfileData()
   const [username, setUsername] = useState(user?.leetcode_username || '')
   const [changing, setChanging] = useState(false)
   const [manual, setManual] = useState(false)
-  const [syncing, setSyncing] = useState(false)
+  const [syncing, setSyncing] = useState('') // the account being read
   const [error, setError] = useState('')
 
   // What was just saved is read back, as other pages show it.
@@ -26,12 +28,9 @@ function LeetcodeSource({ leetcode, reload, onBusy }) {
     setChanging(false)
   }
 
-  async function connect(event) {
-    event.preventDefault()
-    const name = username.trim()
-    if (!name) { setError('Enter your LeetCode username.'); return }
-    setSyncing(true)
-    onBusy(true)
+  async function sync(name) {
+    setSyncing(name)
+    onBusy?.(true)
     setError('')
     try {
       const data = await syncLeetcode(token, { username: name })
@@ -43,9 +42,16 @@ function LeetcodeSource({ leetcode, reload, onBusy }) {
     } catch (err) {
       setError(err.message || 'LeetCode is unavailable. Enter your counts instead.')
     } finally {
-      setSyncing(false)
-      onBusy(false)
+      setSyncing('')
+      onBusy?.(false)
     }
+  }
+
+  function connect(event) {
+    event.preventDefault()
+    const name = username.trim()
+    if (!name) { setError('Enter your LeetCode username.'); return }
+    sync(name)
   }
 
   // A failure is shown inside the dialog.
@@ -60,10 +66,15 @@ function LeetcodeSource({ leetcode, reload, onBusy }) {
   const topics = (leetcode.insights?.topic_mastery || []).filter((topic) => topic.problems > 0).slice(0, 5)
 
   return (
-    <SourceCard title="LeetCode" connected={leetcode.has_data && 'Connected'} hint="Solved problems, topics and contest rating.">
+    <SourceCard
+      title="LeetCode"
+      connected={leetcode.has_data && 'Connected'}
+      missing={manage ? 'Not connected' : undefined}
+      hint="Solved problems, topics and contest rating."
+    >
       {leetcode.error && <LoadError compact what="your LeetCode data" reason={leetcode.error} onRetry={reload} />}
       {syncing ? (
-        <Working title={`Syncing ${username.trim()}`} />
+        <Working title={`Syncing ${syncing}`} />
       ) : showForm ? (
         <form className="onb-form" onSubmit={connect}>
           <label className="onb-field">
@@ -78,10 +89,17 @@ function LeetcodeSource({ leetcode, reload, onBusy }) {
         <>
           {leetcode.username && <p className="onb-file__name">{leetcode.username}</p>}
           <p className="onb-hint">{leetcode.summary?.total_solved ?? 0} problems solved</p>
+          {manage && leetcode.synced_at && <p className="onb-hint">Last synced {syncedAt(leetcode.synced_at)}</p>}
           <ul className="onb-chips" aria-label="Topics covered">
             {topics.map((topic) => <li key={topic.topic} className="onb-tag">{topic.topic}</li>)}
           </ul>
-          <Button type="button" variant="outline" size="sm" onClick={() => setChanging(true)}>Use a different account</Button>
+          <div className="onb-actions">
+            {/* Counts entered by hand have no account to sync. */}
+            {manage && leetcode.username && (
+              <Button type="button" variant="outline" size="sm" onClick={() => sync(leetcode.username)}>Sync now</Button>
+            )}
+            <Button type="button" variant={manage ? 'ghost' : 'outline'} size="sm" onClick={() => setChanging(true)}>Use a different account</Button>
+          </div>
         </>
       )}
       <ErrorMessage>{error}</ErrorMessage>
