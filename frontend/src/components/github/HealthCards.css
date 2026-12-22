@@ -1,0 +1,8 @@
+.health-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.health { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; }
+.health h2 { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.health__value { font-size: 20px; font-weight: 700; }
+.health .sec-why { margin-top: auto; }
+.health .sec-why > summary { cursor: pointer; }
+.health .sec-why p { margin-top: 6px; }
+@media (max-width: 600px) { .health-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .health { padding: 14px; } .health:first-child { grid-column: 1 / -1; } }

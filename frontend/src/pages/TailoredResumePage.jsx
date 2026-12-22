@@ -13,6 +13,7 @@ import ErrorMessage from '../components/common/ErrorMessage'
 import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
 import Working from '../components/common/Working'
+import '../components/common/Section.css'
 import './JobOverviewPage.css'
 import './TailoredResumePage.css'
 
@@ -125,7 +126,7 @@ export default function TailoredResumePage() {
   }
 
   return (
-    <div className="job-over job-over--narrow">
+    <div className="sec-stack job-narrow">
       {resume && (
         <div className="tr-card tr-toolbar">
           {resume && current.versions.length > 1 && (

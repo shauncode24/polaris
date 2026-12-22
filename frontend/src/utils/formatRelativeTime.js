@@ -22,14 +22,3 @@ export function formatRelativeTime(iso) {
   }
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
-
-export function formatDayLabel(iso) {
-  if (!iso) return 'Unknown'
-  const date = new Date(iso)
-  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / (1000 * 60 * 60 * 24))
-  if (diffDays <= 0) return 'Today'
-  if (diffDays === 1) return 'Yesterday'
-  if (diffDays < 7) return `${diffDays} days ago`
-  return 'Last week'
-}

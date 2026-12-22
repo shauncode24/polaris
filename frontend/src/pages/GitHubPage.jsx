@@ -1,283 +1,144 @@
 import { useCallback, useEffect, useState } from 'react'
+import { getGithubWorkspace, runGithubPortfolioReview, syncGithub } from '../api/github'
+import Button from '../components/common/Button'
+import { Dialog } from '../components/common/Dialog'
+import ErrorMessage from '../components/common/ErrorMessage'
+import LoadError from '../components/common/LoadError'
+import Loading from '../components/common/Loading'
+import PageHeader from '../components/common/PageHeader'
+import Section from '../components/common/Section'
+import Tabs from '../components/common/Tabs'
+import Working from '../components/common/Working'
+import ActivityTab from '../components/github/ActivityTab'
+import ConnectForm from '../components/github/ConnectForm'
+import HealthCards from '../components/github/HealthCards'
+import RepositoriesTab from '../components/github/RepositoriesTab'
+import ReviewTab from '../components/github/ReviewTab'
+import SkillsTab from '../components/github/SkillsTab'
 import { useAuth } from '../contexts/AuthContext'
 import { useProfileData } from '../contexts/ProfileDataContext'
-import { getGithubWorkspace, syncGithub, runGithubPortfolioReview } from '../api/github'
-import GitHubHeader from '../components/github/GitHubHeader'
-import GitHubHealthCards from '../components/github/GitHubHealthCards'
-import PortfolioReviewPanel from '../components/github/PortfolioReviewPanel'
-import RepositoryActivity from '../components/github/RepositoryActivity'
-import ActivityTimeline from '../components/github/ActivityTimeline'
-import RepositoryExplorer from '../components/github/RepositoryExplorer'
-import GitHubConnectPanel from '../components/github/GitHubConnectPanel'
-import CollapsibleSection from '../components/common/CollapsibleSection'
-import ArchitectureMaturityCard from '../components/github/ArchitectureMaturityCard'
-import TechnologyExpertiseCard from '../components/github/TechnologyExpertiseCard'
-import PortfolioProfileCard from '../components/github/PortfolioProfileCard'
-import PageHeader from '../components/common/PageHeader'
-import ErrorMessage from '../components/common/ErrorMessage'
-import Loading from '../components/common/Loading'
-import LoadError from '../components/common/LoadError'
-import Working from '../components/common/Working'
-import './GitHubPage.css'
+import { useToast } from '../contexts/ToastContext'
+import { useTab } from '../hooks/useTab'
+import { formatRelativeTime } from '../utils/formatRelativeTime'
 
-function scoreLabel(score) {
-  if (score >= 85) return { label: 'Excellent', tone: 'high' }
-  if (score >= 70) return { label: 'Good', tone: 'high' }
-  if (score >= 50) return { label: 'Medium', tone: 'medium' }
-  return { label: 'Needs work', tone: 'low' }
-}
-
-function activityLabel(commits30d) {
-  if (commits30d >= 80) return { label: 'High', tone: 'high' }
-  if (commits30d >= 20) return { label: 'Moderate', tone: 'medium' }
-  if (commits30d > 0) return { label: 'Low', tone: 'low' }
-  return { label: 'Inactive', tone: 'low' }
-}
-
-function strengthLabel(score) {
-  if (score >= 80) return { label: 'Strong', tone: 'high' }
-  if (score >= 60) return { label: 'Solid', tone: 'medium' }
-  if (score >= 40) return { label: 'Growing', tone: 'medium' }
-  return { label: 'Early stage', tone: 'low' }
-}
+const TABS = [['review', 'AI review'], ['skills', 'Skills and architecture'], ['repositories', 'Repositories'], ['activity', 'Activity']]
 
 function GitHubPage() {
   const { token, user } = useAuth()
   const { setResult } = useProfileData()
-
-  const [workspace, setWorkspace] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const toast = useToast()
+  const tab = useTab(TABS)
+  const [data, setData] = useState(null) // the workspace, once loaded
   const [loadError, setLoadError] = useState('')
-  const [error, setError] = useState('') // a failed re-sync
-
   const [syncing, setSyncing] = useState(false)
-  const [connectError, setConnectError] = useState('')
-
-  const [reviewLoading, setReviewLoading] = useState(false)
+  const [syncError, setSyncError] = useState('')
+  const [changing, setChanging] = useState(false) // the account
+  const [reviewing, setReviewing] = useState(false)
   const [reviewError, setReviewError] = useState('')
 
-  const loadWorkspace = useCallback(async () => {
+  const load = useCallback(async () => {
+    setLoadError('')
     try {
-      const data = await getGithubWorkspace(token)
-      setWorkspace(data)
-    } catch (e) {
-      setLoadError(e.message)
-    } finally {
-      setLoading(false)
+      setData(await getGithubWorkspace(token))
+    } catch (err) {
+      setLoadError(err.message)
     }
   }, [token])
+  useEffect(() => { load() }, [load])
 
-  useEffect(() => {
-    loadWorkspace()
-  }, [loadWorkspace])
+  const username = data?.username || user?.github_username || ''
 
-  function retryLoad() {
-    setLoading(true)
-    setLoadError('')
-    loadWorkspace()
-  }
-
-  function applySyncResult(username, data) {
-    const normalized = {
-      has_data: true,
-      username,
-      synced_at: data.synced_at,
-      summary: data.summary,
-      repositories: data.repositories,
-      insights: data.insights,
-      portfolio_review: workspace?.portfolio_review || null,
-    }
-    setWorkspace(normalized)
-    setResult('github', { ...data, username })
-  }
-
-  async function handleSync() {
-    const username = workspace?.username || user?.github_username
-    if (!username) return
+  // Without a token, the saved one is used.
+  async function sync(name, githubToken) {
     setSyncing(true)
-    setError('')
+    setSyncError('')
     try {
-      const data = await syncGithub(token, { username })
-      applySyncResult(username, data)
-    } catch (e) {
-      setError(e.message || 'GitHub sync failed.')
+      const result = await syncGithub(token, { username: name, githubToken })
+      setData((current) => ({ ...current, ...result, username: name, has_data: true }))
+      setResult('github', { ...result, username: name })
+      setChanging(false)
+      toast({ title: 'GitHub synced.' })
+    } catch (err) {
+      setSyncError(`GitHub sync failed. ${err.message}`)
     } finally {
       setSyncing(false)
     }
   }
 
-  async function handleConnect(username, pat) {
-    setSyncing(true)
-    setConnectError('')
-    try {
-      const data = await syncGithub(token, { username, githubToken: pat || undefined })
-      applySyncResult(username, data)
-    } catch (e) {
-      setConnectError(e.message || 'GitHub sync failed.')
-    } finally {
-      setSyncing(false)
-    }
-  }
-
-  async function handleRunReview() {
-    setReviewLoading(true)
+  async function review() {
+    setReviewing(true)
     setReviewError('')
     try {
-      const review = await runGithubPortfolioReview(token)
-      setWorkspace((prev) => ({ ...prev, portfolio_review: review }))
-    } catch (e) {
-      setReviewError(e.message || 'Could not generate the portfolio review.')
+      const result = await runGithubPortfolioReview(token)
+      setData((current) => ({ ...current, portfolio_review: result }))
+    } catch (err) {
+      setReviewError(`Something went wrong reviewing your repositories. ${err.message}`)
     } finally {
-      setReviewLoading(false)
+      setReviewing(false)
     }
   }
 
-  if (loading || !workspace) {
-    return (
-      <div className="page">
-        <PageHeader
-          title="GitHub"
-          crumbs={[{ label: 'Profile' }]}
-          description="How strong is your open source footprint?"
-        />
-
-        {loading
-          ? <Loading what="your GitHub data" />
-          : <LoadError what="your GitHub data" reason={loadError} onRetry={retryLoad} />}
-      </div>
-    )
-  }
-
-  const hasData = Boolean(workspace?.has_data)
-  const repositories = workspace?.repositories || []
-  const summary = workspace?.summary || {}
-  const insights = workspace?.insights || {}
-
-  const avgScore = repositories.length > 0
-    ? Math.round(
-        repositories.reduce((sum, r) => sum + (r.project_score?.overall || 0), 0) / repositories.length
-      )
+  const connected = Boolean(data?.has_data)
+  const { repositories = [], summary = {}, insights = {} } = data ?? {}
+  const average = repositories.length
+    ? Math.round(repositories.reduce((sum, repo) => sum + (repo.project_score?.overall ?? 0), 0) / repositories.length)
     : 0
-  const quality = scoreLabel(avgScore)
-  const activity = activityLabel(summary.total_commits_last_30_days || 0)
-  const docScore = insights.engineering_practices?.documentation?.score ?? 0
-  const documentation = scoreLabel(docScore)
-  const portfolio = strengthLabel(avgScore)
+  const form = (
+    <ConnectForm username={username} saved={connected} busy={syncing} error={syncError} onSubmit={sync} />
+  )
 
   return (
     <div className="page">
       <PageHeader
         title="GitHub"
         crumbs={[{ label: 'Profile' }]}
-        description="How strong is your open source footprint?"
+        description={connected
+          ? `@${username} · Synced ${formatRelativeTime(data.synced_at)}`
+          : 'What your repositories prove about your work.'}
+        primary={connected && <Button onClick={() => sync(username)} disabled={syncing}>{syncing ? 'Syncing…' : 'Sync now'}</Button>}
+        secondary={connected ? [{ label: 'Change account or token', onClick: () => { setSyncError(''); setChanging(true) }, disabled: syncing }] : []}
       />
 
-      {/* ── 1. HEADER ─────────────────────────────── */}
-      <GitHubHeader
-        username={workspace?.username || user?.github_username}
-        repoCount={repositories.length}
-        syncedAt={workspace?.synced_at}
-        connected={hasData}
-        syncing={syncing}
-        onSync={handleSync}
-        onAnalyze={handleSync}
-        onRunReview={handleRunReview}
-        reviewLoading={reviewLoading}
-        avgScore={avgScore}
-        commits30d={summary.total_commits_last_30_days ?? 0}
-      />
+      {syncing && !changing && <Working title="Syncing your GitHub repositories" />}
 
-      {hasData && syncing && <Working title="Syncing your GitHub repositories" />}
-      <ErrorMessage onRetry={handleSync}>{error}</ErrorMessage>
-
-      {!hasData ? (
-        <GitHubConnectPanel
-          defaultUsername={user?.github_username}
-          onConnect={handleConnect}
-          connecting={syncing}
-          error={connectError}
-        />
+      {!data ? (
+        loadError
+          ? <LoadError what="your GitHub data" reason={loadError} onRetry={load} />
+          : <Loading what="your GitHub data" />
+      ) : !connected ? (
+        <Section title="Connect GitHub" note="Your repositories become evidence for the skills on your profile.">{form}</Section>
       ) : (
         <>
-          <GitHubHealthCards
-            overall={avgScore}
-            overallLabel={quality.label}
-            overallTone={quality.tone}
-            metrics={[
-              {
-                label: 'Activity',
-                value: activity.label,
-                tone: activity.tone,
-                progress: Math.min(100, Math.round(((summary.total_commits_last_30_days || 0) / 80) * 100)),
-                sentence: `${summary.total_commits_last_30_days ?? 0} commits across your repos in the last 30 days.`,
-                breakdown: { '30d commits': summary.total_commits_last_30_days ?? 0, 'Formula (Heuristic ⓘ)': 'Commits / 20 per repo' },
-              },
-              {
-                label: 'Documentation',
-                value: documentation.label,
-                tone: documentation.tone,
-                progress: docScore,
-                sentence: `${insights.engineering_practices?.documentation?.repos_with_readme ?? 0} of ${repositories.length} repos have a README.`,
-                breakdown: { 'With README': `${insights.engineering_practices?.documentation?.repos_with_readme ?? 0} / ${repositories.length}`, 'Formula': '% of repos with README' },
-              },
-              {
-                label: 'Portfolio',
-                value: portfolio.label,
-                tone: portfolio.tone,
-                progress: avgScore,
-                sentence: `Averaging ${avgScore}/100 across ${repositories.length} synced repositor${repositories.length === 1 ? 'y' : 'ies'}.`,
-                breakdown: { 'Repositories': repositories.length, 'Avg Score': `${avgScore}/100`, 'Formula': 'Average of all repo scores' },
-              },
-              {
-                label: 'Hygiene',
-                value: quality.label,
-                tone: quality.tone,
-                progress: avgScore,
-                sentence: 'Blends README coverage, tests, and CI presence into one read.',
-                breakdown: { 'Readme Weight': '30%', 'Tests Weight': '40%', 'CI Weight': '30%', 'Formula (Heuristic ⓘ)': '0.3*README + 0.4*Tests + 0.3*CI' },
-              },
-            ]}
+          {!changing && <ErrorMessage onRetry={() => sync(username)}>{syncError}</ErrorMessage>}
+          <HealthCards
+            repositories={repositories}
+            commits={summary.total_commits_last_30_days ?? 0}
+            average={average}
+            practices={insights.engineering_practices ?? {}}
           />
-
-          {/* ── 2. AI PORTFOLIO REVIEW ───────────────── */}
-          <CollapsibleSection title="AI Portfolio Review" subtitle="Summary · strengths · role fit · next steps" defaultOpen={true}>
-            {reviewLoading && <Working title="Reviewing your portfolio" />}
-            <ErrorMessage onRetry={handleRunReview}>{reviewError}</ErrorMessage>
-            <PortfolioReviewPanel
-              review={workspace?.portfolio_review}
-              onRun={handleRunReview}
-              loading={reviewLoading}
-              recommendations={insights.recommendations || []}
+          <Tabs label="GitHub sections" tabs={TABS} />
+          {tab === 'review' && (
+            <ReviewTab
+              review={data.portfolio_review}
+              recommendations={insights.recommendations ?? []}
+              running={reviewing}
+              error={reviewError}
+              onRun={review}
             />
-          </CollapsibleSection>
-
-          {/* ── 3. ENGINEERING INTELLIGENCE ──────────── */}
-          <CollapsibleSection title="Engineering Intelligence" subtitle="Architecture, technology depth, and portfolio profile" defaultOpen={true}>
-            <div className="github-columns">
-              <ArchitectureMaturityCard insights={insights} />
-              <PortfolioProfileCard insights={insights} />
-            </div>
-            <TechnologyExpertiseCard
-              technologyDepth={insights.technology_depth || {}}
-              skillConfidenceExplanations={workspace?.portfolio_review?.skill_confidence_explanations || []}
-              languages={summary.languages_detected || []}
+          )}
+          {tab === 'skills' && (
+            <SkillsTab
+              insights={insights}
+              languages={summary.languages_detected ?? []}
+              explanations={data.portfolio_review?.skill_confidence_explanations ?? []}
             />
-          </CollapsibleSection>
-
-          {/* ── 4. REPOSITORY EXPLORER ───────────────── */}
-          <CollapsibleSection title="Repository Explorer" subtitle="The raw evidence behind every score above" defaultOpen={true}>
-            <RepositoryExplorer repositories={repositories} />
-          </CollapsibleSection>
-
-          {/* ── 5. ACTIVITY ──────────────────────────── */}
-          <CollapsibleSection title="Activity" dense defaultOpen={false}>
-            <div className="github-columns">
-              <RepositoryActivity repositories={repositories} />
-              <ActivityTimeline repositories={repositories} />
-            </div>
-          </CollapsibleSection>
+          )}
+          {tab === 'repositories' && <RepositoriesTab repositories={repositories} owner={username} />}
+          {tab === 'activity' && <ActivityTab repositories={repositories} />}
         </>
       )}
+
+      {changing && <Dialog title="Change account or token" onClose={() => setChanging(false)}>{form}</Dialog>}
     </div>
   )
 }

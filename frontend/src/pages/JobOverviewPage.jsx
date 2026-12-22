@@ -1,10 +1,11 @@
 import { useCallback } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { getJob } from '../api/jobIntelligence'
-import Card from '../components/common/Card'
 import Chip from '../components/common/Chip'
+import ItemList from '../components/common/ItemList'
 import LoadError from '../components/common/LoadError'
 import Loading from '../components/common/Loading'
+import Section from '../components/common/Section'
 import { skillName } from '../components/common/skillName'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoad } from '../hooks/useLoad'
@@ -16,35 +17,16 @@ const named = (skills) => [...new Set(skills.map(skillName))]
 const PROFICIENCY = { good_knowledge: 'Good knowledge', hands_on: 'Hands-on', exposure: 'Exposure', familiarity: 'Familiarity' }
 const EXPERIENCE = { internship_or_project: 'Internships or projects count', professional: 'Professional experience needed' }
 
-function Section({ id, title, children, side }) {
-  return (
-    <Card as="section" id={id} className="job-card">
-      <div className="job-card__head"><h2>{title}</h2>{side}</div>
-      {children}
-    </Card>
-  )
-}
-
 function Facts({ items }) {
   const known = items.filter(([, value]) => value)
   if (known.length === 0) return null
-  return <dl className="job-facts">{known.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-}
-
-function Group({ title, items, list = false }) {
-  if (!items?.length) return null
-  return (
-    <div className="job-group">
-      <h3>{title}</h3>
-      <ul className={list ? 'bullets' : 'job-tags'}>{items.map((item) => <li key={item}>{item}</li>)}</ul>
-    </div>
-  )
+  return <dl className="sec-facts">{known.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 }
 
 function Needs({ title, skills }) {
   if (!skills?.length) return null
   return (
-    <div className="job-group">
+    <div className="sec-group">
       <h3>{title} ({skills.length})</h3>
       <ul className="job-needs">
         {skills.map((skill) => (
@@ -52,7 +34,7 @@ function Needs({ title, skills }) {
             <strong>{skillName(skill.canonical)}</strong>
             <p>{[PROFICIENCY[skill.proficiency_signal], skill.category].filter(Boolean).join(' · ')}</p>
             {skill.requirement_type === 'implicit' && skill.evidence && (
-              <details><summary>Inferred: see why</summary><p>“{skill.evidence}”</p></details>
+              <details className="sec-why"><summary>Inferred: see why</summary><p>“{skill.evidence}”</p></details>
             )}
           </li>
         ))}
@@ -104,8 +86,8 @@ function JobOverviewPage() {
   ].filter(([, , present]) => present)
 
   return (
-    <div className="job-over">
-      <nav className="job-over__nav" aria-label="On this page">
+    <div className="sec-stack">
+      <nav className="job-nav" aria-label="On this page">
         {sections.map(([anchor, label]) => <a key={anchor} href={`#${anchor}`}>{label}</a>)}
       </nav>
 
@@ -121,15 +103,12 @@ function JobOverviewPage() {
         ]} />
         {job.job_purpose && <p>{job.job_purpose}</p>}
         {job.responsibilities.length > 0 && (
-          <div className="job-group">
-            <h3>What you&apos;d do</h3>
-            <ol className="bullets">{job.responsibilities.map((text) => <li key={text}>{text}</li>)}</ol>
-          </div>
+          <ItemList title="What you'd do" items={job.responsibilities} ordered />
         )}
         {quality.reasons.length > 0 && (
-          <details>
+          <details className="sec-why">
             <summary>Why {quality.label.toLowerCase()} confidence?</summary>
-            <ul className="bullets">{quality.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+            <ItemList items={quality.reasons} />
           </details>
         )}
       </Section>
@@ -138,18 +117,18 @@ function JobOverviewPage() {
         <Needs title="Required" skills={job.enriched_required_skills} />
         <Needs title="Implied" skills={job.enriched_implicit_skills} />
         <Needs title="Nice to have" skills={job.enriched_nice_to_have} />
-        <Group title="Architecture topics" items={job.architecture_topics} />
+        <ItemList title="Architecture topics" items={job.architecture_topics} tags />
         {!job.enriched_required_skills.length && !job.enriched_implicit_skills.length && !job.enriched_nice_to_have.length && (
-          <p className="job-note">No skills were found in this description.</p>
+          <p className="sec-note">No skills were found in this description.</p>
         )}
       </Section>
 
       {hasQualifications && (
         <Section id="qualifications" title="Qualifications">
-          <Group title="Education" items={qualifications.education} list />
-          <Group title="Eligibility" items={qualifications.eligibility.map((item) => [item.requirement, item.detail].filter(Boolean).join(': '))} list />
+          <ItemList title="Education" items={qualifications.education} />
+          <ItemList title="Eligibility" items={qualifications.eligibility.map((item) => [item.requirement, item.detail].filter(Boolean).join(': '))} list tags />
           {experience && (
-            <div className="job-group">
+            <div className="sec-group">
               <h3>Experience</h3>
               <p>
                 {[
@@ -158,7 +137,7 @@ function JobOverviewPage() {
                   PROFICIENCY[experience.proficiency_signal], EXPERIENCE[experience.experience_type],
                 ].filter(Boolean).join(' · ') || 'Asked for, without details.'}
               </p>
-              {experience.raw && <details><summary>In their words</summary><p>“{experience.raw}”</p></details>}
+              {experience.raw && <details className="sec-why"><summary>In their words</summary><p>“{experience.raw}”</p></details>}
             </div>
           )}
         </Section>
@@ -168,18 +147,18 @@ function JobOverviewPage() {
         {companySays ? (
           <>
             <Facts items={[['Industry', company.industry]]} />
-            {companySays.map(([title, items, list]) => <Group key={title} title={title} items={items} list={list} />)}
+            {companySays.map(([title, items, list]) => <ItemList key={title} title={title} items={items} tags={!list} />)}
           </>
-        ) : <p className="job-note">Nothing about the company is stated in this description.</p>}
+        ) : <p className="sec-note">Nothing about the company is stated in this description.</p>}
       </Section>
 
       {keywords.length > 0 && (
         <Section id="keywords" title="Resume keywords">
-          <Group title="Worth using where they are true of you" items={named(keywords)} />
+          <ItemList title="Worth using where they are true of you" items={named(keywords)} tags />
           {job.resume_keyword_tiers.raw.length > 0 && (
-            <details>
+            <details className="sec-why">
               <summary>The description&apos;s exact words</summary>
-              <ul className="job-tags">{job.resume_keyword_tiers.raw.map((word) => <li key={word}>{word}</li>)}</ul>
+              <ul className="sec-tags">{job.resume_keyword_tiers.raw.map((word) => <li key={word}>{word}</li>)}</ul>
             </details>
           )}
         </Section>
@@ -187,8 +166,8 @@ function JobOverviewPage() {
 
       {(focus.explicit.length > 0 || focus.inferred.length > 0) && (
         <Section id="interview" title="Interview topics">
-          <Group title="Stated in the description" items={named(focus.explicit)} />
-          <Group title="Likely, given the level (inferred)" items={named(focus.inferred)} />
+          <ItemList title="Stated in the description" items={named(focus.explicit)} tags />
+          <ItemList title="Likely, given the level (inferred)" items={named(focus.inferred)} tags />
         </Section>
       )}
     </div>

@@ -6,7 +6,7 @@ import Button from '../common/Button'
 import ErrorMessage from '../common/ErrorMessage'
 import LoadError from '../common/LoadError'
 import Working from '../common/Working'
-import ManualEntryModal from '../leetcode/ManualEntryModal'
+import ManualEntryDialog from '../leetcode/ManualEntryDialog'
 import SourceCard from './SourceCard'
 import { syncedAt } from './syncedAt'
 
@@ -59,7 +59,6 @@ function LeetcodeSource({ leetcode, reload, onBusy, manage = false }) {
     await submitLeetcodeManual(token, tagCounts)
     setError('')
     await saved()
-    setManual(false)
   }
 
   const showForm = !leetcode.has_data || changing
@@ -104,7 +103,7 @@ function LeetcodeSource({ leetcode, reload, onBusy, manage = false }) {
       )}
       <ErrorMessage>{error}</ErrorMessage>
       {!syncing && <Button type="button" variant="ghost" size="sm" onClick={() => setManual(true)}>Enter counts manually</Button>}
-      {manual && <ManualEntryModal onClose={() => setManual(false)} onSubmit={saveCounts} />}
+      {manual && <ManualEntryDialog onClose={() => setManual(false)} onSubmit={saveCounts} />}
     </SourceCard>
   )
 }

@@ -20,6 +20,7 @@ import { deleteText, jobName, roleOf } from '../components/jobs/jobText'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { useLoad } from '../hooks/useLoad'
+import '../components/common/Section.css'
 import './JobsPage.css'
 
 const PATH = '/job-intelligence'
@@ -183,7 +184,7 @@ function JobList() {
               ))}
             </Card>
           )}
-          {jobs.length > 1 && ticked.length === 0 && <p className="job-note">Tick two to four jobs to compare them.</p>}
+          {jobs.length > 1 && ticked.length === 0 && <p className="sec-note">Tick two to four jobs to compare them.</p>}
           {ticked.length > 0 && (
             <div className="jobs-selected">
               <p>{ticked.length} selected{ticked.length === 1 && '. Tick one more to compare.'}</p>

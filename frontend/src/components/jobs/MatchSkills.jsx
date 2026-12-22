@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import Card from '../common/Card'
 import Chip from '../common/Chip'
+import ExpandRow from '../common/ExpandRow'
 import Field from '../common/Field'
 import Meter from '../common/Meter'
+import Section from '../common/Section'
 import { skillName } from '../common/skillName'
 import { SourceBadges } from '../profile/evidence/ReviewControls'
 import { NEEDS, SEVERITY } from './jobText'
@@ -29,7 +30,7 @@ function Evidence({ row }) {
   if (row.supporting.length === 0) return null
   return (
     <div>
-      <p className="job-note">{row.status === 'missing' ? 'Weak evidence so far' : 'Supported by'}</p>
+      <p className="sec-note">{row.status === 'missing' ? 'Weak evidence so far' : 'Supported by'}</p>
       <ul className="match-evidence">
         {row.supporting.map((item) => (
           <li key={`${item.kind}-${item.item_id}-${item.title}`}>
@@ -55,21 +56,12 @@ function Row({ row }) {
     row.estimated_weeks > 0 && `About ${row.estimated_weeks} week${row.estimated_weeks === 1 ? '' : 's'}`,
   ].filter(Boolean)
   return (
-    <li>
-      <details>
-        <summary>
-          <Chip tone={tone}>{label}</Chip>
-          <span className="match-list__name">{skillName(row.skill)}</span>
-          <span className="job-note">{facts.join(' · ')}</span>
-        </summary>
-        <div className="match-detail">
-          {row.explanation && <p>{row.explanation}</p>}
-          {row.reason && row.reason !== row.explanation && <p>{row.reason}</p>}
-          <Evidence row={row} />
-          {row.confidence_flags?.map((flag) => <p key={flag} className="match-warning">! {flag}</p>)}
-        </div>
-      </details>
-    </li>
+    <ExpandRow start={<Chip tone={tone}>{label}</Chip>} title={skillName(row.skill)} facts={facts.join(' · ')}>
+      {row.explanation && <p>{row.explanation}</p>}
+      {row.reason && row.reason !== row.explanation && <p>{row.reason}</p>}
+      <Evidence row={row} />
+      {row.confidence_flags?.map((flag) => <p key={flag} className="sec-warning">! {flag}</p>)}
+    </ExpandRow>
   )
 }
 
@@ -88,8 +80,7 @@ function MatchSkills({ report, needs }) {
   const count = (value) => rows.filter((row) => row.status === value).length
 
   return (
-    <Card as="section" className="job-card">
-      <h2>Skills</h2>
+    <Section title="Skills">
       <div className="choices" role="group" aria-label="Status">
         {[['all', `All (${rows.length})`], ...Object.entries(STATUS).map(([value, [, label]]) => [value, `${label} (${count(value)})`])]
           .map(([value, label]) => (
@@ -106,9 +97,9 @@ function MatchSkills({ report, needs }) {
         </Field>
       </div>
       {shown.length === 0
-        ? <p className="job-note">{rows.length === 0 ? 'No skills were found in this description.' : 'No skills match this filter.'}</p>
-        : <ul className="match-list">{shown.map((row) => <Row key={row.skill} row={row} />)}</ul>}
-    </Card>
+        ? <p className="sec-note">{rows.length === 0 ? 'No skills were found in this description.' : 'No skills match this filter.'}</p>
+        : <ul className="sec-rows">{shown.map((row) => <Row key={row.skill} row={row} />)}</ul>}
+    </Section>
   )
 }
 
@@ -116,27 +107,22 @@ export function MatchCategories({ categories, report }) {
   if (categories.length === 0) return null
   const shows = (skill) => [...report.have, ...report.partial].some((row) => row.skill === skill)
   return (
-    <Card as="section" className="job-card">
-      <h2>By category</h2>
-      <ul className="match-list">
+    <Section title="By category">
+      <ul className="sec-rows">
         {categories.map((category) => {
           const percent = Math.round(category.score * 100)
           const missing = category.missing_skills.filter((skill) => !shows(skill))
           return (
-            <li key={category.category}>
-              <div className="match-list__plain">
-                <span className="match-list__name">{category.category}</span>
-                <span className="job-note">
-                  {category.matched_skills} matched{missing.length > 0 && ` · Missing ${missing.map(skillName).join(', ')}`}
-                </span>
-                <div className="match-bar"><Meter value={percent} label={`${category.category} match`} /></div>
-                <span>{percent}%</span>
-              </div>
-            </li>
+            <ExpandRow
+              key={category.category}
+              title={category.category}
+              facts={`${category.matched_skills} matched${missing.length > 0 ? ` · Missing ${missing.map(skillName).join(', ')}` : ''}`}
+              end={<><Meter value={percent} label={`${category.category} match`} /><span>{percent}%</span></>}
+            />
           )
         })}
       </ul>
-    </Card>
+    </Section>
   )
 }
 

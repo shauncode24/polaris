@@ -12,6 +12,7 @@ import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
 import Working from '../components/common/Working'
 import './InterviewKitPage.css'
+import '../components/common/Section.css'
 import './JobOverviewPage.css'
 
 const STUDY = 'study'
@@ -122,7 +123,7 @@ export default function InterviewKitPage() {
   }
 
   return (
-    <div className="job-over job-over--narrow">
+    <div className="sec-stack job-narrow">
       {kit && (
         <div className="ik-card ik-toolbar">
           {kit && current.versions.length > 1 && (

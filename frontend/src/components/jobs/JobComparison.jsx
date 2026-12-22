@@ -9,6 +9,7 @@ import EmptyState from '../common/EmptyState'
 import LoadError from '../common/LoadError'
 import Loading from '../common/Loading'
 import { skillName } from '../common/skillName'
+import '../common/Section.css'
 import { NEEDS, roleOf } from './jobText'
 
 const STATUS = { have: ['success', 'You have it'], partial: ['neutral', 'Partly'], missing: ['warning', 'Gap'] }
@@ -36,15 +37,15 @@ function JobComparison({ ids }) {
           <li key={job.id}>
             <Card>
               <h2><Link to={`/job?jobId=${job.id}`}>{roleOf(job)}</Link></h2>
-              <p className="job-note">{job.company || 'Company not stated'}</p>
+              <p className="sec-note">{job.company || 'Company not stated'}</p>
               {job.overall_match ? (
                 <>
                   <p className="compare-score">{Math.round(job.overall_match.percentage)}%</p>
-                  <p className="job-note">
+                  <p className="sec-note">
                     Required {job.overall_match.required_matched} · Nice to have {job.overall_match.nice_to_have_matched}
                   </p>
                 </>
-              ) : <p className="job-note">No skills were found in this description.</p>}
+              ) : <p className="sec-note">No skills were found in this description.</p>}
               {job.is_primary && <Chip tone="success">Primary target</Chip>}
             </Card>
           </li>
@@ -80,7 +81,7 @@ function JobComparison({ ids }) {
                     <td key={job.id}>
                       {row.bands[job.id]
                         ? <span className={row.bands[job.id] === 'required' ? 'compare-required' : ''}>{NEEDS[row.bands[job.id]]}</span>
-                        : <span className="job-note">Not asked for</span>}
+                        : <span className="sec-note">Not asked for</span>}
                     </td>
                   ))}
                 </tr>

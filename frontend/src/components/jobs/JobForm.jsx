@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import Button from '../common/Button'
 import ErrorMessage from '../common/ErrorMessage'
 import Field from '../common/Field'
+import '../common/Section.css'
 import { IconCloudUpload } from '../icons/OnboardingIcons'
 import './JobForm.css'
 
@@ -88,7 +89,7 @@ function JobForm({ onSubmit, loading, disabled, note, extra, submitLabel = 'Extr
       </div>
 
       {extra}
-      {note && <p className="job-note">{note}</p>}
+      {note && <p className="sec-note">{note}</p>}
       <ErrorMessage>{problem}</ErrorMessage>
       <Button type="submit" disabled={loading || disabled}>{loading ? workingLabel : submitLabel}</Button>
     </form>
