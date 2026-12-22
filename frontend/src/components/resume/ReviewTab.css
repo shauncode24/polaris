@@ -1,0 +1,7 @@
+.rewrite { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; }
+.rewrite dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.rewrite dl > div { padding: 10px 14px; border-left: 3px solid var(--border); background: var(--surface-soft); }
+.rewrite dl > .rewrite__after { border-color: var(--success); }
+.rewrite dt { font-size: 13px; color: var(--ink-soft); }
+.rewrite dd { margin: 0; }
+.rewrite__check { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 14px; }

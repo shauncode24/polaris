@@ -1,10 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { formatDate } from '../../utils/formatDate'
 import Chip from '../common/Chip'
 import IconButton from '../common/IconButton'
 import Menu from '../common/Menu'
 import { jobName, matchTone, roleOf, SENIORITY } from './jobText'
-
-const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 function JobRow({ job, ticked, canTick, busy, onTick, onPrimary, onDelete }) {
   const navigate = useNavigate()
@@ -21,7 +20,7 @@ function JobRow({ job, ticked, canTick, busy, onTick, onPrimary, onDelete }) {
       />
       <div className="job-row__text">
         <Link to={`/job?jobId=${job.id}`}>{roleOf(job)}</Link>
-        <p>{[job.company, SENIORITY[job.seniority_level], `Added ${day(job.created_at)}`].filter(Boolean).join(' · ')}</p>
+        <p>{[job.company, SENIORITY[job.seniority_level], `Added ${formatDate(job.created_at)}`].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="job-row__side">
         {job.is_primary && <Chip tone="success">Primary target</Chip>}

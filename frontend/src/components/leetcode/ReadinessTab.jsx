@@ -1,13 +1,11 @@
-import { useState } from 'react'
-import Button from '../common/Button'
 import Chip from '../common/Chip'
 import ExpandRow from '../common/ExpandRow'
 import ItemList from '../common/ItemList'
 import Meter from '../common/Meter'
 import Section from '../common/Section'
+import ShowMore from '../common/ShowMore'
 import { computeReadinessTracks } from '../../utils/interviewReadiness'
 
-const SHOWN = 8
 
 function Rows({ items }) {
   return (
@@ -25,17 +23,11 @@ function Rows({ items }) {
 }
 
 function Companies({ companies }) {
-  const [all, setAll] = useState(false)
   const sorted = [...companies].sort((a, b) => b.readiness_pct - a.readiness_pct)
     .map((c) => ({ name: c.company, percent: c.readiness_pct, weakest: c.weak_topics }))
   return (
     <Section title="Companies" note="Your topics, weighed by what each company is known to ask. Best first.">
-      <Rows items={all ? sorted : sorted.slice(0, SHOWN)} />
-      {sorted.length > SHOWN && (
-        <div>
-          <Button variant="outline" size="sm" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `View all ${sorted.length}`}</Button>
-        </div>
-      )}
+      <ShowMore items={sorted} limit={8}>{(shown) => <Rows items={shown} />}</ShowMore>
     </Section>
   )
 }

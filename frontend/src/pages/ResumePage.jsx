@@ -1,275 +1,133 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
-import { getResumeWorkspace, uploadResume, runResumeReview, runResumeAnalysis, getResumeCoherence, getResumeEvolution } from '../api/resume'
-import ResumeHeader from '../components/resume/ResumeHeader'
-import ResumePdfViewer from '../components/resume/ResumePdfViewer'
-import ExecutiveSummary from '../components/resume/ExecutiveSummary'
-import PriorityFixes from '../components/resume/PriorityFixes'
-
-import ResumeAnalysisPanel from '../components/resume/ResumeAnalysisPanel'
-import ResumeReviewPanel from '../components/resume/ResumeReviewPanel'
-import SkillsCoveragePanel from '../components/resume/SkillsCoveragePanel'
-import ResumeVsJobsPanel from '../components/resume/ResumeVsJobsPanel'
-import ResumeEvolution from '../components/resume/ResumeEvolution'
-import ResumeCoherence from '../components/resume/ResumeCoherence'
-import PageHeader from '../components/common/PageHeader'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { getResumeEvolution, getResumeWorkspace, runResumeAnalysis, runResumeReview, uploadResume } from '../api/resume'
+import Button from '../components/common/Button'
 import EmptyState from '../components/common/EmptyState'
 import ErrorMessage from '../components/common/ErrorMessage'
-import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
+import Loading from '../components/common/Loading'
+import PageHeader from '../components/common/PageHeader'
+import Tabs from '../components/common/Tabs'
 import Working from '../components/common/Working'
-import './ResumePage.css'
+import ChecksTab from '../components/resume/ChecksTab'
+import OverviewTab from '../components/resume/OverviewTab'
+import PdfPreview from '../components/resume/PdfPreview'
+import ReviewTab from '../components/resume/ReviewTab'
+import SkillsTab from '../components/resume/SkillsTab'
+import StoryTab from '../components/resume/StoryTab'
+import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
+import { useTab } from '../hooks/useTab'
+import { formatDate } from '../utils/formatDate'
 
-export default function ResumePage() {
+const TABS = [['overview', 'Overview'], ['checks', 'ATS checks'], ['review', 'AI review'], ['skills', 'Skills'], ['story', 'Story']]
+
+function ResumePage() {
   const { token } = useAuth()
-  const uploadInputRef = useRef(null)
-
-  const [workspace, setWorkspace] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [uploadLoading, setUploadLoading] = useState(false)
-  // Where a review or analysis was started ('top' or its own panel), while it
-  // runs, so that progress and errors show beside it.
-  const [reviewing, setReviewing] = useState(null)
-  const [analyzing, setAnalyzing] = useState(null)
-  const [loadError, setLoadError] = useState('')
-  const [actionError, setActionError] = useState(null) // { place, message, retry, retryLabel? }
-  const [showPreview, setShowPreview] = useState(false)
-
-  // Evolution
+  const toast = useToast()
+  const navigate = useNavigate()
+  const tab = useTab(TABS)
+  const fileRef = useRef(null)
+  const [data, setData] = useState(null) // the workspace, once loaded
   const [evolution, setEvolution] = useState(null)
+  const [loadError, setLoadError] = useState('')
+  const [running, setRunning] = useState({}) // which of upload, checks and review
+  const [errors, setErrors] = useState({}) // by the same names
+  const [preview, setPreview] = useState(false)
 
-  // Coherence
-  const [coherence, setCoherence] = useState(null)
-  const [coherenceLoading, setCoherenceLoading] = useState(false)
-  const [coherenceError, setCoherenceError] = useState(null)
-
-  async function loadWorkspace() {
-    try {
-      const data = await getResumeWorkspace(token)
-      setWorkspace(data)
-      setLoadError('')
-    } catch (e) {
-      setLoadError(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function loadEvolution() {
-    try {
-      const data = await getResumeEvolution(token)
-      setEvolution(data)
-    } catch {
-      // Evolution is non-critical — silently ignore
-    }
-  }
-
-  function retryLoad() {
-    setLoading(true)
+  const load = useCallback(async () => {
     setLoadError('')
-    loadWorkspace()
-    loadEvolution()
-  }
-
-  useEffect(() => {
-    loadWorkspace()
-    loadEvolution()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    try {
+      const [workspace, changes] = await Promise.all([
+        getResumeWorkspace(token),
+        getResumeEvolution(token).catch(() => null), // only an extra
+      ])
+      setData(workspace)
+      setEvolution(changes)
+    } catch (err) {
+      setLoadError(err.message)
+    }
   }, [token])
+  useEffect(() => { load() }, [load])
 
-  async function handleUpload(file) {
+  async function run(name, work) {
+    setRunning((now) => ({ ...now, [name]: true }))
+    setErrors((now) => ({ ...now, [name]: '' }))
+    try {
+      await work()
+      await load()
+    } catch (err) {
+      setErrors((now) => ({ ...now, [name]: err.message }))
+    } finally {
+      setRunning((now) => ({ ...now, [name]: false }))
+    }
+  }
+
+  function upload(event) {
+    const file = event.target.files?.[0]
+    event.target.value = '' // so the same file can be chosen again
     if (!file) return
-    uploadInputRef.current.value = '' // so the same file can be chosen again
-    setUploadLoading(true)
-    setActionError(null)
-    try {
+    run('upload', async () => {
       await uploadResume(file, token)
-      await loadWorkspace()
-      await loadEvolution()
-    } catch (e) {
-      setActionError({
-        place: 'top',
-        message: e.message,
-        retry: () => uploadInputRef.current?.click(),
-        retryLabel: 'Choose a file',
-      })
-    } finally {
-      setUploadLoading(false)
-    }
+      setPreview(false)
+      toast({ title: 'Resume saved.', detail: 'Your profile uses it from now on.' })
+    })
   }
+  const choose = () => fileRef.current.click()
+  const check = (jobId = null) => { navigate('?tab=checks'); run('checks', () => runResumeAnalysis(token, jobId)) }
+  const review = () => { navigate('?tab=review'); run('review', () => runResumeReview(token)) }
 
-  async function handleRunReview(place) {
-    setReviewing(place)
-    setActionError(null)
-    try {
-      await runResumeReview(token)
-      await loadWorkspace()
-    } catch (e) {
-      setActionError({ place, message: e.message, retry: () => handleRunReview(place) })
-    } finally {
-      setReviewing(null)
-    }
-  }
-
-  async function handleRunAnalysis(place, jobId = null) {
-    setAnalyzing(place)
-    setActionError(null)
-    try {
-      await runResumeAnalysis(token, jobId)
-      await loadWorkspace()
-    } catch (e) {
-      setActionError({ place, message: e.message, retry: () => handleRunAnalysis(place, jobId) })
-    } finally {
-      setAnalyzing(null)
-    }
-  }
-
-  async function handleFetchCoherence(targetRole, regenerate = false) {
-    setCoherenceLoading(true)
-    setCoherenceError(null)
-    try {
-      const data = await getResumeCoherence(token, targetRole, regenerate)
-      setCoherence(data)
-    } catch (e) {
-      setCoherenceError(e.message)
-    } finally {
-      setCoherenceLoading(false)
-    }
-  }
-
-  const hasResume = workspace?.has_resume
-  const analysis = workspace?.latest_analysis
-  const review = workspace?.latest_review
-  const evidenceModule = analysis?.modules?.evidence
-
-  function actionStatus(place) {
-    return (
-      <>
-        {place === 'top' && uploadLoading && <Working title="Processing your resume" />}
-        {reviewing === place && <Working title="Reviewing your resume" />}
-        {analyzing === place && <Working title="Analysing your resume" />}
-        {actionError?.place === place && (
-          <ErrorMessage onRetry={actionError.retry} retryLabel={actionError.retryLabel}>
-            {actionError.message}
-          </ErrorMessage>
-        )}
-      </>
-    )
-  }
+  const resume = data?.current_resume
+  const actions = resume ? [
+    !data.latest_analysis && { label: 'Run ATS checks', onClick: () => check(), disabled: running.checks },
+    !data.latest_review && { label: 'Run AI review', onClick: review, disabled: running.review },
+    { label: 'Upload new version', onClick: choose, disabled: running.upload },
+  ].filter(Boolean) : []
+  const [next, ...rest] = actions
 
   return (
     <div className="page">
       <PageHeader
         title="Resume"
         crumbs={[{ label: 'Profile' }]}
-        description="How are you presenting yourself to recruiters?"
+        description={resume ? `${resume.filename} · Uploaded ${formatDate(resume.created_at)}` : 'How you present yourself to recruiters.'}
+        primary={next && <Button onClick={next.onClick} disabled={next.disabled}>{next.label}</Button>}
+        secondary={resume?.has_pdf ? [...rest, { label: preview ? 'Hide preview' : 'Preview', onClick: () => setPreview(!preview) }] : rest}
       />
+      <input ref={fileRef} type="file" accept=".pdf,.docx" hidden onChange={upload} aria-label="Resume file" />
 
-      {loading && <Loading what="your resume" />}
+      {running.upload && <Working title="Processing your resume" />}
+      <ErrorMessage onRetry={choose} retryLabel="Choose a file">{errors.upload}</ErrorMessage>
+      {data && <ErrorMessage onRetry={load}>{loadError && `Couldn't refresh your resume. ${loadError}`}</ErrorMessage>}
 
-      {!loading && !workspace && <LoadError what="your resume" reason={loadError} onRetry={retryLoad} />}
-
-      {!loading && workspace && (
-        <ErrorMessage onRetry={loadWorkspace}>{loadError && `Couldn't refresh your resume. ${loadError}`}</ErrorMessage>
-      )}
-
-      {/* Empty state — no resume */}
-      {!loading && workspace && !hasResume && (
+      {!data ? (
+        loadError ? <LoadError what="your resume" reason={loadError} onRetry={load} /> : <Loading what="your resume" />
+      ) : !resume ? !running.upload && (
+        <EmptyState
+          title="No resume uploaded yet"
+          message="Upload your resume to unlock checks, reviews and job matching."
+          ctaLabel="Upload resume"
+          onCta={choose}
+        />
+      ) : (
         <>
-          <input
-            ref={uploadInputRef}
-            type="file"
-            accept=".pdf,.docx"
-            hidden
-            onChange={(e) => handleUpload(e.target.files?.[0])}
-          />
-          <EmptyState
-            title="No resume uploaded yet"
-            message="Upload your resume to unlock ATS checks, version history, skill analysis, and job matching."
-            ctaLabel={uploadLoading ? 'Uploading…' : 'Upload resume'}
-            onCta={() => uploadInputRef.current?.click()}
-            disabled={uploadLoading}
-          />
-          {actionStatus('top')}
+          {preview && <PdfPreview key={resume.id} filename={resume.filename} />}
+          <ul className="sec-figures">
+            <li><strong>{data.latest_analysis ? `${data.latest_analysis.overall_score} of 100` : 'Not checked'}</strong><span>ATS score</span></li>
+            <li><strong>{data.latest_review?.stats ? `${data.latest_review.stats.flagged_bullets} of ${data.latest_review.stats.total_bullets}` : 'Not reviewed'}</strong><span>lines that could be better</span></li>
+            <li><strong>{data.profile_consistency.resume_skill_count} of {data.profile_consistency.profile_skill_count}</strong><span>profile skills on it</span></li>
+            <li><strong>{data.versions.length}</strong><span>{data.versions.length === 1 ? 'version' : 'versions'}</span></li>
+          </ul>
+          <Tabs label="Resume sections" tabs={TABS} />
+          {tab === 'overview' && <OverviewTab workspace={data} evolution={evolution} />}
+          {tab === 'checks' && <ChecksTab analysis={data.latest_analysis} running={running.checks} error={errors.checks} onRun={check} />}
+          {tab === 'review' && <ReviewTab review={data.latest_review} running={running.review} error={errors.review} onRun={review} />}
+          {tab === 'skills' && <SkillsTab workspace={data} onRunChecks={() => check()} />}
+          {tab === 'story' && <StoryTab key={resume.id} />}
         </>
-      )}
-
-      {/* Main workspace */}
-      {!loading && hasResume && (
-        <div className="resume-flow">
-          <ResumeHeader
-            workspace={workspace}
-            onUpload={handleUpload}
-            uploadLoading={uploadLoading}
-            onReview={() => handleRunReview('top')}
-            reviewLoading={reviewing !== null}
-            onAnalyze={() => handleRunAnalysis('top')}
-            analyzeLoading={analyzing !== null}
-            uploadInputRef={uploadInputRef}
-            showPreview={showPreview}
-            onTogglePreview={() => setShowPreview(!showPreview)}
-          />
-
-          {actionStatus('top')}
-
-          {showPreview && (
-            <ResumePdfViewer hasPdf={workspace.current_resume?.has_pdf} />
-          )}
-
-          {/* Tier 1 — the 15-second answer */}
-          <ExecutiveSummary analysis={analysis} review={review} />
-
-          <div id="priority-fixes">
-            <PriorityFixes suggestions={analysis?.suggestions || []} />
-          </div>
-
-          {/* Tier 2 — improve & strengthen */}
-          {actionStatus('review')}
-          <ResumeReviewPanel
-            review={review}
-            onRunReview={() => handleRunReview('review')}
-            reviewLoading={reviewing !== null}
-          />
-
-          <SkillsCoveragePanel
-            profile_consistency={workspace.profile_consistency}
-            evidence={evidenceModule}
-            coverage_gaps={workspace.coverage_gaps}
-          />
-
-          <ResumeVsJobsPanel resume_vs_jobs={workspace.resume_vs_jobs} />
-
-          <div className="resume-tailor">
-            <div>
-              <h2>Tailor your resume to a job</h2>
-              <p>Build a resume for one of your saved jobs from your own evidence, then download it.</p>
-            </div>
-            <Link to="/tailored-resume" className="resume-hero__btn resume-hero__btn--primary">
-              Open Tailored Resume
-            </Link>
-          </div>
-
-          {/* Tier 3 — advanced / on-demand intelligence */}
-          <div className="resume-advanced">
-            {actionStatus('analysis')}
-            <ResumeAnalysisPanel
-              analysis={analysis}
-              onRunAnalysis={() => handleRunAnalysis('analysis')}
-              analysisLoading={analyzing !== null}
-            />
-
-            <ResumeCoherence
-              onFetch={handleFetchCoherence}
-              data={coherence}
-              loading={coherenceLoading}
-              error={coherenceError}
-            />
-
-            <ResumeEvolution evolution={evolution} />
-          </div>
-        </div>
       )}
     </div>
   )
 }
+
+export default ResumePage

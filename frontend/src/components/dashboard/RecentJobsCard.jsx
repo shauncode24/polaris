@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/formatDate'
 import { Link } from 'react-router-dom'
 import Chip from '../common/Chip'
 import EmptyState from '../common/EmptyState'
@@ -11,7 +12,7 @@ function added(iso) {
   if (days <= 0) return 'Added today'
   if (days === 1) return 'Added yesterday'
   if (days < 7) return `Added ${days} days ago`
-  return `Added ${new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`
+  return `Added ${formatDate(iso)}`
 }
 
 function RecentJobsCard({ jobs }) {
