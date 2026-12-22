@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
@@ -5,28 +6,31 @@ import { ProfileDataProvider } from './contexts/ProfileDataContext'
 import ProtectedRoute from './components/auth/routing/ProtectedRoute'
 import AppShell from './components/layout/AppShell'
 import ErrorBoundary from './components/common/ErrorBoundary'
+import Loading from './components/common/Loading'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
-import SignupPage from './pages/SignupPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
-import ConfirmEmailPage from './pages/ConfirmEmailPage'
-import AccountPage from './pages/AccountPage'
-import DashboardPage from './pages/DashboardPage'
-import BuildProfilePage from './pages/BuildProfilePage'
-import JobAnalyzerPage from './pages/JobAnalyzerPage'
-import CareerPlannerPage from './pages/CareerPlannerPage'
-import InterviewPrepPage from './pages/InterviewPrepPage'
-import ProfilePage from './pages/ProfilePage'
-import ResumePage from './pages/ResumePage'
-import ProjectsPage from './pages/ProjectsPage'
-import GitHubPage from './pages/GitHubPage'
-import LeetCodePage from './pages/LeetCodePage'
-import IdentityPage from './pages/IdentityPage'
-import JobIntelligencePage from './pages/JobIntelligencePage'
-import TailoredResumePage from './pages/TailoredResumePage'
-import InterviewKitPage from './pages/InterviewKitPage'
 import NotFoundPage from './pages/NotFoundPage'
+
+// Fetched when first opened, so the first visit doesn't carry every page.
+const SignupPage = lazy(() => import('./pages/SignupPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const ConfirmEmailPage = lazy(() => import('./pages/ConfirmEmailPage'))
+const AccountPage = lazy(() => import('./pages/AccountPage'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const BuildProfilePage = lazy(() => import('./pages/BuildProfilePage'))
+const JobAnalyzerPage = lazy(() => import('./pages/JobAnalyzerPage'))
+const CareerPlannerPage = lazy(() => import('./pages/CareerPlannerPage'))
+const InterviewPrepPage = lazy(() => import('./pages/InterviewPrepPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const ResumePage = lazy(() => import('./pages/ResumePage'))
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
+const GitHubPage = lazy(() => import('./pages/GitHubPage'))
+const LeetCodePage = lazy(() => import('./pages/LeetCodePage'))
+const IdentityPage = lazy(() => import('./pages/IdentityPage'))
+const JobIntelligencePage = lazy(() => import('./pages/JobIntelligencePage'))
+const TailoredResumePage = lazy(() => import('./pages/TailoredResumePage'))
+const InterviewKitPage = lazy(() => import('./pages/InterviewKitPage'))
 
 function App() {
   return (
@@ -35,6 +39,7 @@ function App() {
         <AuthProvider>
           <ProfileDataProvider>
             <BrowserRouter>
+            <Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -61,6 +66,7 @@ function App() {
               </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            </Suspense>
           </BrowserRouter>
           </ProfileDataProvider>
         </AuthProvider>

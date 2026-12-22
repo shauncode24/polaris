@@ -4,7 +4,7 @@ import path from "path";
 
 export default defineConfig({
   plugins: [react()],
-  envDir: path.resolve(__dirname, ".."),
+  envDir: path.resolve(import.meta.dirname, ".."),
   server: {
     watch: {
       usePolling: true,

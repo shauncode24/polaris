@@ -1,5 +1,6 @@
 // Topics with their evidence: each row carries mastery and count.
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { confidenceTier, tierDisplayLabel, confidenceLabel } from '../../utils/leetcodeMastery'
 import { supportsFor } from '../../utils/topicSupports'
 import './TopicBreakdown.css'
@@ -10,10 +11,6 @@ function TopicRow({ topic, maxProblems }) {
   const pct = maxProblems > 0 ? Math.max(4, Math.round((topic.problems / maxProblems) * 100)) : 0
   const isWeighted = typeof topic.weighted_score === 'number' && topic.weighted_score !== topic.problems
   const supports = supportsFor(topic.topic)
-
-  function handleAddToResume() {
-    alert(`Add "${topic.topic}" evidence to your resume! Resume text editor coming soon.`)
-  }
 
   return (
     <li className="lc-topic">
@@ -40,9 +37,9 @@ function TopicRow({ topic, maxProblems }) {
                   {supports.map((s) => <span key={s} className="lc-topic__support-tag">{s}</span>)}
                 </div>
               )}
-              <button type="button" className="lc-topic__add-btn" onClick={handleAddToResume}>
-                + Add to resume
-              </button>
+              <Link className="lc-topic__add-btn" to="/tailored-resume">
+                Tailor my resume
+              </Link>
             </>
           )}
         </div>
@@ -60,7 +57,7 @@ function TopicBreakdown({ topicMastery }) {
   return (
     <section className="lc-card">
       <h2>Topic breakdown</h2>
-      <p className="lc-card__lead">The patterns your problem-solving history can genuinely support — expand a topic to add it as resume evidence.</p>
+      <p className="lc-card__lead">The patterns your problem-solving history can genuinely support — expand a topic to see what it supports.</p>
 
       {ordered.length === 0 ? (
         <p className="lc-empty-text">No topics practiced yet — sync your account to populate this.</p>

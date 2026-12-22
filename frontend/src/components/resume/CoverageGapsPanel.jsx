@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import CollapsibleSection from '../common/CollapsibleSection'
 import './CoverageGapsPanel.css'
 
@@ -18,14 +19,6 @@ export default function CoverageGapsPanel({ coverage }) {
         </div>
       </CollapsibleSection>
     )
-  }
-
-  function handleAddClick(skill) {
-    alert(`Add "${skill}" to your resume to close the coverage gap! Resume text editor coming soon.`);
-  }
-
-  function handleAddProjectClick(repoName) {
-    alert(`Showcase project "${repoName}" on your resume! Resume text editor coming soon.`);
   }
 
   return (
@@ -53,7 +46,7 @@ export default function CoverageGapsPanel({ coverage }) {
               <p className="cgap__reason">{gap.reason}</p>
             </div>
             <span className="cgap__source cgap__source--github">GitHub</span>
-            <button className="cgap__cta" onClick={() => handleAddClick(gap.skill)}>+ Add</button>
+            <Link className="cgap__cta" to="/tailored-resume">Tailor resume</Link>
           </div>
         ))}
         {projectSuggestions.map(proj => (
@@ -63,7 +56,7 @@ export default function CoverageGapsPanel({ coverage }) {
               <p className="cgap__reason">{proj.reason}</p>
             </div>
             <span className="cgap__source cgap__source--suggest">Suggestion</span>
-            <button className="cgap__cta cgap__cta--showcase" onClick={() => handleAddProjectClick(proj.repo_name)}>+ Showcase</button>
+            <Link className="cgap__cta cgap__cta--showcase" to="/tailored-resume">Tailor resume</Link>
           </div>
         ))}
         {leetcodeGaps.map(gap => (
@@ -73,7 +66,7 @@ export default function CoverageGapsPanel({ coverage }) {
               <p className="cgap__reason">{gap.reason}</p>
             </div>
             <span className="cgap__source cgap__source--leetcode">LeetCode</span>
-            <button className="cgap__cta" onClick={() => handleAddClick(gap.skill)}>+ Add</button>
+            <Link className="cgap__cta" to="/tailored-resume">Tailor resume</Link>
           </div>
         ))}
         {certGaps.map(gap => (
@@ -83,7 +76,7 @@ export default function CoverageGapsPanel({ coverage }) {
               <p className="cgap__reason">{gap.reason}</p>
             </div>
             <span className="cgap__source cgap__source--cert">Certificate</span>
-            <button className="cgap__cta" onClick={() => handleAddClick(gap.skill)}>+ Add</button>
+            <Link className="cgap__cta" to="/tailored-resume">Tailor resume</Link>
           </div>
         ))}
       </div>

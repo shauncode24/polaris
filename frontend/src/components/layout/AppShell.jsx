@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import ThemeToggle from '../auth/ThemeToggle'
 import ErrorBoundary from '../common/ErrorBoundary'
+import Loading from '../common/Loading'
 import { IconMenu } from '../icons/DashboardIcons'
 import Logo from './Logo'
 import Sidebar from './Sidebar'
@@ -75,7 +76,10 @@ function AppShell({ children }) {
         </div>
         <main className="app__main" id="main" tabIndex={-1}>
           {/* A page that crashes leaves the navigation usable; the next one starts clean. */}
-          <ErrorBoundary key={pathname} inFrame>{children ?? <Outlet />}</ErrorBoundary>
+          <ErrorBoundary key={pathname} inFrame>
+            {/* The navigation stays while a page's code is fetched. */}
+            <Suspense fallback={<Loading />}>{children ?? <Outlet />}</Suspense>
+          </ErrorBoundary>
         </main>
       </div>
     </div>
