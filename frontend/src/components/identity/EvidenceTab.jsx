@@ -86,7 +86,7 @@ function Goals({ goals, matches }) {
               />
             ))}
           </ul>
-          <Link className="sec-link" to="/jobs">Open Jobs</Link>
+          <Link className="sec-link" to="/job-intelligence">Open Jobs</Link>
         </div>
       )}
     </Section>

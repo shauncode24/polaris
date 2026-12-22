@@ -433,3 +433,13 @@ def test_a_correction_keeps_the_job_the_answer_was_written_for(client, seeded, i
     assert response.status_code == 200, response.text[:400]
     assert practised_role(interview_contexts) == "Data Engineer"
     assert response.json()["job_intelligence_id"] == chosen
+
+
+def test_general_practice_is_not_written_for_the_primary_target(client, seeded, interview_contexts):
+    user = new_user()
+    make_primary(client, user, add_job(user, "Backend Engineer", company="Initech"))
+
+    answer = ask(client, user, general=True)
+
+    assert practised_role(interview_contexts) is None
+    assert answer["job_intelligence_id"] is None and answer["target_role"] is None

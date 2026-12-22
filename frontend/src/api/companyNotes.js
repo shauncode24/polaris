@@ -26,3 +26,16 @@ export function createCompanyNote(token, { company, content }) {
     body: JSON.stringify({ company, pasted_content: content }),
   }).then(handle)
 }
+
+export function editCompanyNote(token, noteId, content) {
+  return authFetch(`${API_BASE_URL}/company-notes/${noteId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+    body: JSON.stringify({ pasted_content: content }),
+  }).then(handle)
+}
+
+export async function deleteCompanyNote(token, noteId) {
+  const response = await authFetch(`${API_BASE_URL}/company-notes/${noteId}`, { method: 'DELETE', headers: authHeaders(token) })
+  if (!response.ok) await handle(response)
+}

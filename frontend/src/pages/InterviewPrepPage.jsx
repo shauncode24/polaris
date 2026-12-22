@@ -1,305 +1,125 @@
-// frontend/src/pages/InterviewPrepPage.jsx
-import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
-import { listJobs } from '../api/jobIntelligence'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getEngineeringIdentity } from '../api/identity'
 import {
   askInterviewQuestion,
   correctInterviewResponse,
+  deleteInterviewSession,
   getInterviewSessionThread,
   listInterviewSessions,
 } from '../api/interview'
-import { getEngineeringIdentity } from '../api/identity'
-import { listCompanyNotes, createCompanyNote } from '../api/companyNotes'
-import TargetInterviewBar from '../components/interview/TargetInterviewBar'
-import LivePracticeCard from '../components/interview/LivePracticeCard'
-import PastSessionsPanel from '../components/interview/PastSessionsPanel'
-import CompanyNotesPanel from '../components/interview/CompanyNotesPanel'
-import PageHeader from '../components/common/PageHeader'
+import { listJobs } from '../api/jobIntelligence'
 import Button from '../components/common/Button'
-import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
+import Loading from '../components/common/Loading'
+import PageHeader from '../components/common/PageHeader'
+import { GENERAL } from '../components/interview/coachText'
+import CompanyNotes from '../components/interview/CompanyNotes'
+import Conversation from '../components/interview/Conversation'
+import Sessions from '../components/interview/Sessions'
+import TargetBar from '../components/interview/TargetBar'
+import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
+import { useLoad } from '../hooks/useLoad'
 import './InterviewPrepPage.css'
 
-let idCounter = 0
-function nextId(prefix) {
-  idCounter += 1
-  return `${prefix}-${idCounter}`
-}
+const reasonOf = (err) => (err.trace_id ? `${err.message} (Reference ${err.trace_id.slice(0, 8)})` : err.message)
 
 function InterviewPrepPage() {
   const { token } = useAuth()
-  const [searchParams] = useSearchParams()
+  const toast = useToast()
+  const [params] = useSearchParams()
+  const linkedJob = params.get('jobId')
 
-  const [jobs, setJobs] = useState([])
-  const [jobsError, setJobsError] = useState('')
-  const [jobsAttempt, setJobsAttempt] = useState(0)
+  const jobs = useLoad(useCallback(() => listJobs(token), [token]))
+  // Only two short notes on the target bar: not worth an error.
+  const identity = useLoad(useCallback(() => getEngineeringIdentity(token).catch(() => null), [token]))
+
+  const [chosen, setChosen] = useState(null) // the target, once picked by hand or by opening a session
+  const [turns, setTurns] = useState([]) // {id, question, correction?, parentId?, running?, answer?, error?}
+  const [sessionId, setSessionId] = useState(null)
+  const [opening, setOpening] = useState(null) // the past session being loaded
+  const [openError, setOpenError] = useState(null) // {id, message}
+  const [sessions, setSessions] = useState(null)
   const [sessionsError, setSessionsError] = useState('')
-  const [notesError, setNotesError] = useState('')
-  const [notesAttempt, setNotesAttempt] = useState(0)
-  const [sessions, setSessions] = useState([])
-  const [sessionsLoading, setSessionsLoading] = useState(true)
-  const [activeSessionId, setActiveSessionId] = useState(null)
-  const [sessionLoadPending, setSessionLoadPending] = useState(false)
+  const conversation = useRef(0) // goes up when another one is shown, so late answers are dropped
+  const lastTurn = useRef(0)
 
-  const [targetRole, setTargetRole] = useState('')
-  const [targetCompany, setTargetCompany] = useState('')
-  // Set when the target came from a saved job, so its requirements are used.
-  const [targetJobId, setTargetJobId] = useState(null)
+  // The job in the link, else the first: the primary target, if there is one.
+  const first = jobs.data?.find((job) => job.id === linkedJob) ?? jobs.data?.[0]
+  const target = chosen ?? (first ? { role: first.role || '', company: first.company || '', jobId: first.id } : GENERAL)
+  const busy = turns.some((turn) => turn.running)
 
-  const [companyNotes, setCompanyNotes] = useState([])
-  const [notesLoading, setNotesLoading] = useState(false)
-
-  const [identityBadges, setIdentityBadges] = useState(null)
-
-  const [messages, setMessages] = useState([])
-  const [pending, setPending] = useState(false)
-  const bottomRef = useRef(null)
-  const prefillHandled = useRef(false)
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, pending])
-
-  useEffect(() => {
-    let cancelled = false
-    setJobsError('')
-    listJobs(token)
-      .then((items) => {
-        if (cancelled) return
-        setJobs(items)
-        // A job named in the link wins; the list otherwise starts with the
-        // primary target, if there is one.
-        const linked = items.find((job) => job.id === searchParams.get('jobId'))
-        if (linked || (items.length > 0 && !targetRole)) {
-          handleSelectJob(linked || items[0])
-        }
-      })
-      .catch((err) => { if (!cancelled) setJobsError(err.message) })
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, jobsAttempt])
-
-  useEffect(() => {
-    let cancelled = false
-    getEngineeringIdentity(token)
-      .then((report) => {
-        if (cancelled || !report) return
-        const roleFit = report.facts?.role_fit || []
-        const topRoleFit = roleFit.length
-          ? [...roleFit].sort((a, b) => b.rating - a.rating)[0]
-          : null
-        setIdentityBadges((prev) => ({ ...prev, topRoleFit }))
-      })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [token])
-
-  useEffect(() => {
-    if (!identityBadges || !targetCompany) return
-    getEngineeringIdentity(token)
-      .then((report) => {
-        if (!report) return
-        const readiness = (report.facts?.company_readiness || []).find(
-          (c) => c.company.toLowerCase().includes(targetCompany.toLowerCase())
-        )
-        if (readiness) {
-          setIdentityBadges((prev) => ({ ...prev, companyReadiness: readiness }))
-        }
-      })
-      .catch(() => {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetCompany, token])
-
-  function refreshSessions() {
-    setSessionsLoading(true)
+  const loadSessions = useCallback(async () => {
     setSessionsError('')
-    listInterviewSessions(token)
-      .then(setSessions)
-      .catch((err) => setSessionsError(err.message))
-      .finally(() => setSessionsLoading(false))
-  }
-
-  useEffect(() => {
-    refreshSessions()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    try {
+      setSessions((await listInterviewSessions(token)).filter((session) => session.session_id))
+    } catch (err) {
+      setSessionsError(err.message)
+    }
   }, [token])
+  useEffect(() => { loadSessions() }, [loadSessions])
 
-  useEffect(() => {
-    setCompanyNotes([])
-    setNotesError('')
-    if (!targetCompany) return
-    let cancelled = false
-    setNotesLoading(true)
-    listCompanyNotes(token, targetCompany)
-      .then((items) => { if (!cancelled) setCompanyNotes(items) })
-      .catch((err) => { if (!cancelled) setNotesError(err.message) })
-      .finally(() => { if (!cancelled) setNotesLoading(false) })
-    return () => { cancelled = true }
-  }, [token, targetCompany, notesAttempt])
-
-  function startSession(intro) {
-    setActiveSessionId(null)
-    setMessages([
-      { id: nextId('coach'), role: 'coach-prompt', text: 'Ask me a question', intro },
-    ])
+  function show(newTurns, id) {
+    conversation.current += 1
+    setTurns(newTurns)
+    setSessionId(id)
+    setOpening(null)
+    setOpenError(null)
   }
 
-  useEffect(() => {
-    if (messages.length === 0) startSession()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    const prefill = searchParams.get('prefill')
-    if (prefill && !prefillHandled.current) {
-      prefillHandled.current = true
-      handleSubmitAnswer(prefill)
+  async function run(turn) {
+    const shown = conversation.current
+    const update = (fields) => {
+      if (conversation.current === shown) setTurns((all) => all.map((item) => (item.id === turn.id ? { ...item, running: false, ...fields } : item)))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams])
-
-  function handleNewSession() {
-    prefillHandled.current = true
-    startSession()
-  }
-
-  function askFollowUp(question) {
-    handleSubmitAnswer(question)
-  }
-
-  function decorateAssistantMessage(response) {
-    return {
-      id: response.response_id || nextId('assistant'),
-      role: 'assistant',
-      data: {
-        ...response,
-        onFollowUp: askFollowUp,
-        onCorrect: handleCorrect,
-      },
-    }
-  }
-
-  async function handleSubmitAnswer(questionText) {
-    if (!questionText.trim() || pending) return
-
-    setMessages((prev) => [...prev, { id: nextId('user'), role: 'user', text: questionText }])
-    setPending(true)
-
     try {
-      const data = await askInterviewQuestion(token, {
-        question: questionText,
-        targetRole,
-        targetCompany,
-        jobIntelligenceId: targetJobId,
-        sessionId: activeSessionId,
-      })
-      setActiveSessionId(data.session_id)
-      setMessages((prev) => [...prev, decorateAssistantMessage(data)])
-      refreshSessions()
+      const answer = turn.correction
+        ? await correctInterviewResponse(token, { parentResponseId: turn.parentId, correction: turn.correction })
+        : await askInterviewQuestion(token, { question: turn.question, target, sessionId })
+      if (conversation.current === shown) setSessionId(answer.session_id)
+      update({ answer })
+      loadSessions()
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: nextId('error'),
-          role: 'error',
-          message: err.message || 'Something went wrong generating coaching for that answer.',
-          error_type: err.error_type || null,
-          trace_id: err.trace_id || null,
-        },
-      ])
-    } finally {
-      setPending(false)
+      update({ error: reasonOf(err) })
     }
   }
 
-  async function handleCorrect(originalMessage, correctionText) {
-    const parentResponseId = originalMessage.data.response_id
-    if (!parentResponseId) return
+  function add(turn) {
+    lastTurn.current += 1
+    const next = { ...turn, id: `new-${lastTurn.current}`, running: true }
+    setTurns((all) => [...all, next])
+    run(next)
+  }
 
-    setMessages((prev) => [
-      ...prev,
-      { id: nextId('correction'), role: 'correction-note', text: correctionText },
-    ])
-    setPending(true)
+  function retry(turn) {
+    setTurns((all) => all.map((item) => (item.id === turn.id ? { ...item, running: true, error: '' } : item)))
+    run(turn)
+  }
 
+  async function open(id) {
+    if (id === sessionId || id === opening) return
+    const shown = (conversation.current += 1)
+    setOpening(id)
+    setOpenError(null)
     try {
-      const data = await correctInterviewResponse(token, {
-        parentResponseId,
-        correction: correctionText,
-      })
-      setMessages((prev) => [...prev, decorateAssistantMessage(data)])
-      refreshSessions()
+      const thread = await getInterviewSessionThread(token, id)
+      if (conversation.current !== shown) return
+      show(thread.map((answer) => ({ id: answer.response_id, question: answer.question, answer })), id)
+      const { target_role: role, target_company: company, job_intelligence_id: jobId } = thread.at(-1)
+      setChosen({ role: role || '', company: company || '', jobId: jobId || null })
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: nextId('error'),
-          role: 'error',
-          message: err.message || 'Something went wrong applying that correction.',
-          error_type: err.error_type || null,
-          trace_id: err.trace_id || null,
-        },
-      ])
-    } finally {
-      setPending(false)
+      if (conversation.current !== shown) return
+      setOpening(null)
+      setOpenError({ id, message: err.message })
     }
   }
 
-  function handleSelectJob(job) {
-    setTargetRole(job.role || '')
-    setTargetCompany(job.company || '')
-    setTargetJobId(job.id)
-  }
-
-  function handleManualTarget(role, company) {
-    // A different target no longer refers to the saved job.
-    if (role !== targetRole || company !== targetCompany) setTargetJobId(null)
-    setTargetRole(role)
-    setTargetCompany(company)
-  }
-
-  async function handleAddCompanyNote(content) {
-    const note = await createCompanyNote(token, { company: targetCompany, content })
-    setCompanyNotes((prev) => [note, ...prev])
-  }
-
-  async function handleSelectSession(session) {
-    const sessionId = session.session_id || session.id
-    if (sessionLoadPending || sessionId === activeSessionId) return
-
-    setSessionLoadPending(true)
-    try {
-      const thread = await getInterviewSessionThread(token, sessionId)
-      const rebuilt = []
-      thread.forEach((item) => {
-        if (item.correction_of) {
-          // The correction's own user-facing "what was wrong" text isn't
-          // persisted separately from the regenerated answer, so this
-          // just renders as a revised answer with its "Revised" badge —
-          // still fully readable, just without replaying the original
-          // correction note text.
-          rebuilt.push(decorateAssistantMessage(item))
-        } else {
-          rebuilt.push({ id: nextId('user'), role: 'user', text: item.question })
-          rebuilt.push(decorateAssistantMessage(item))
-        }
-      })
-      setMessages(rebuilt)
-      setActiveSessionId(sessionId)
-      if (session.target_role) {
-        setTargetRole(session.target_role)
-        setTargetJobId(thread[thread.length - 1]?.job_intelligence_id || null)
-      }
-      if (session.target_company !== undefined) setTargetCompany(session.target_company || '')
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { id: nextId('error'), role: 'error', message: 'Could not load that session.' },
-      ])
-    } finally {
-      setSessionLoadPending(false)
-    }
+  async function remove(id) {
+    await deleteInterviewSession(token, id)
+    setSessions((all) => all.filter((session) => session.session_id !== id))
+    if (id === sessionId) show([], null)
+    toast({ title: 'Session deleted.' })
   }
 
   return (
@@ -307,53 +127,35 @@ function InterviewPrepPage() {
       <PageHeader
         title="Practice coach"
         crumbs={[{ label: 'Apply' }]}
-        description="Practice your answer, then get grounded coaching on the parts that matter."
-        primary={<Button variant="outline" onClick={handleNewSession}>New session</Button>}
+        description="Practise an answer, then get coaching grounded in your own work."
+        primary={turns.length > 0 && <Button onClick={() => show([], null)}>New session</Button>}
       />
-
-      <TargetInterviewBar
-        targetRole={targetRole}
-        targetCompany={targetCompany}
-        jobs={jobs}
-        onSelectJob={handleSelectJob}
-        onManualChange={handleManualTarget}
-        identityBadges={identityBadges}
-      />
-
-      {jobsError && (
-        <LoadError compact what="your saved jobs" reason={jobsError} onRetry={() => setJobsAttempt((n) => n + 1)} />
+      {!jobs.data && !jobs.error ? <Loading what="your saved jobs" /> : (
+        <>
+          {jobs.error && <LoadError compact what="your saved jobs" reason={jobs.error} onRetry={jobs.reload} />}
+          <TargetBar target={target} jobs={jobs.data ?? []} facts={identity.data?.facts} onChange={setChosen} />
+          <p className="sec-note">
+            Want your own answers scored? <Link className="sec-link" to={target.jobId ? `/interview-kit?jobId=${target.jobId}` : '/job-intelligence'}>Open the interview kit</Link>
+          </p>
+          <div className="coach-columns">
+            {opening ? <Loading what="that session" /> : openError ? (
+              <LoadError what="that session" reason={openError.message} onRetry={() => open(openError.id)} />
+            ) : (
+              <Conversation
+                turns={turns}
+                busy={busy}
+                onAsk={(question) => add({ question })}
+                onCorrect={(answer, correction) => add({ question: answer.question, correction, parentId: answer.response_id })}
+                onRetry={retry}
+              />
+            )}
+            <div className="coach-side">
+              <Sessions sessions={sessions} error={sessionsError} onRetry={loadSessions} activeId={sessionId} onOpen={open} onDelete={remove} />
+              {target.company && <CompanyNotes key={target.company} company={target.company} />}
+            </div>
+          </div>
+        </>
       )}
-      {sessionLoadPending && <Loading compact what="that session" />}
-
-      <div className="interview-page__columns">
-        <LivePracticeCard
-          targetRole={targetRole}
-          targetCompany={targetCompany}
-          messages={messages}
-          pending={pending}
-          onSubmitAnswer={handleSubmitAnswer}
-          bottomRef={bottomRef}
-        />
-
-        <div className="interview-page__side">
-          <PastSessionsPanel
-            sessions={sessions}
-            loading={sessionsLoading}
-            error={sessionsError}
-            onRetry={refreshSessions}
-            activeSessionId={activeSessionId}
-            onSelect={handleSelectSession}
-          />
-          <CompanyNotesPanel
-            company={targetCompany}
-            notes={companyNotes}
-            loading={notesLoading}
-            loadError={notesError}
-            onRetry={() => setNotesAttempt((n) => n + 1)}
-            onAdd={handleAddCompanyNote}
-          />
-        </div>
-      </div>
     </div>
   )
 }

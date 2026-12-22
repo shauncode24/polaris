@@ -6,19 +6,8 @@ from pydantic import BaseModel, field_validator
 from app.core.settings import settings
 
 
-class CompanyNoteCreateRequest(BaseModel):
-    company: str
+class CompanyNoteText(BaseModel):
     pasted_content: str
-
-    @field_validator("company")
-    @classmethod
-    def validate_company(cls, v: str) -> str:
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("company must not be empty.")
-        if len(stripped) > 255:
-            raise ValueError("company must be 255 characters or fewer.")
-        return v
 
     @field_validator("pasted_content")
     @classmethod
@@ -30,6 +19,20 @@ class CompanyNoteCreateRequest(BaseModel):
             raise ValueError(
                 f"pasted_content exceeds the maximum allowed length of {settings.max_paste_text_chars} characters."
             )
+        return v
+
+
+class CompanyNoteCreateRequest(CompanyNoteText):
+    company: str
+
+    @field_validator("company")
+    @classmethod
+    def validate_company(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("company must not be empty.")
+        if len(stripped) > 255:
+            raise ValueError("company must be 255 characters or fewer.")
         return v
 
 

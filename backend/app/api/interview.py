@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -146,7 +146,7 @@ async def _answer_question(
     job_intelligence_id = payload.job_intelligence_id
     job_context_source = None
     target_role, target_company = payload.target_role, payload.target_company
-    if not job_intelligence_id:
+    if not job_intelligence_id and not payload.general:
         job, job_context_source = await _auto_attach_job(db, user_id, target_role, target_company)
         if job is not None:
             job_intelligence_id = job.id
@@ -279,11 +279,8 @@ async def _rewrite_answer(db: AsyncSession, user_id, parent_id: UUID, correction
     suggested_action = None
     if grounding.looks_like_durable_correction(correction):
         suggested_action = (
-            "This looks like it corrects a durable fact about your background (e.g. a role or "
-            "ownership claim) rather than just this answer's wording. This correction only updates "
-            "this conversation — to fix it everywhere, edit the underlying entry on the Resume or "
-            "Projects page (or add context via Company Notes if it's about how you'd frame this for "
-            "a specific company)."
+            "This looks like a fact about you, not just this answer. Only this conversation has "
+            "changed: to fix it everywhere, edit it on My profile."
         )
 
     output_full = _build_output(
@@ -362,7 +359,26 @@ async def get_interview_session_thread(
     rows = list(result.scalars().all())
     if not rows:
         raise HTTPException(status_code=404, detail="Session not found.")
-    return [r.response_json for r in rows]
+    # The saved answer was built before its row had an ID.
+    return [{**r.response_json, "response_id": str(r.id), "created_at": r.created_at} for r in rows]
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+async def delete_interview_session(
+    session_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db=Depends(get_db),
+):
+    mine = (InterviewResponse.user_id == current_user.id, InterviewResponse.session_id == session_id)
+    ids = select(InterviewResponse.id).where(*mine)
+    if await db.scalar(ids.limit(1)) is None:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    # An answer in another session can follow one of these.
+    await db.execute(
+        update(InterviewResponse).where(InterviewResponse.parent_response_id.in_(ids)).values(parent_response_id=None)
+    )
+    await db.execute(delete(InterviewResponse).where(*mine))
+    await db.commit()
 
 
 _QUESTION_NOT_FOUND = "Question not found."

@@ -27,7 +27,7 @@ from app.core.security import create_access_token  # noqa: E402
 from app.core.settings import settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.background import BackgroundJob  # noqa: E402
-from app.models.facts import Education, Experience, Project, Resume, User  # noqa: E402
+from app.models.facts import CompanyNote, Education, Experience, Project, Resume, User  # noqa: E402
 from app.models.goals import Goal  # noqa: E402
 from app.models.interview_kit import InterviewKit, InterviewQuestion  # noqa: E402
 from app.models.inference import (  # noqa: E402
@@ -103,7 +103,8 @@ async def _seed() -> dict:
             user_id=alice.id, kind="resume_review", dedupe_key="resume_review:seeded", status="succeeded",
             result_json={"summary": "alice-private-headline"}, created_at=now, heartbeat_at=now, finished_at=now,
         )
-        db.add_all([gap, goal, response, identity, background_job])
+        note = CompanyNote(user_id=alice.id, company="Acme", pasted_content="alice-private-headline")
+        db.add_all([gap, goal, response, identity, background_job, note])
         await db.flush()
 
         kit = InterviewKit(user_id=alice.id, job_intelligence_id=job.id, version=1, seniority="mid")
@@ -136,7 +137,7 @@ async def _seed() -> dict:
             "project_id": project.id, "job_id": job.id, "goal_id": goal.id,
             "experience_id": experience.id, "education_id": education.id,
             "session_id": session_id, "response_id": response.id, "identity_id": identity.id,
-            "background_job_id": background_job.id, "question_id": question.id,
+            "background_job_id": background_job.id, "question_id": question.id, "note_id": note.id,
         }
     await engine.dispose()
     return ids

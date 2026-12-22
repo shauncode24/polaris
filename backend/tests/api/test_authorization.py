@@ -18,6 +18,7 @@ def _fill(value, ids):
             session_id=ids["session_id"], response_id=ids["response_id"], identity_id=ids["identity_id"],
             experience_id=ids["experience_id"], education_id=ids["education_id"],
             background_job_id=ids["background_job_id"], resume_version=1, question_id=ids["question_id"],
+            note_id=ids["note_id"],
         )
     if isinstance(value, dict):
         return {k: _fill(v, ids) for k, v in value.items()}

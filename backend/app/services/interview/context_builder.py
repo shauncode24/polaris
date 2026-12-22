@@ -22,7 +22,7 @@ risks, coverage) comes from identity_context.py.
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.facts import CompanyNote, Education, Experience, Project
@@ -194,7 +194,7 @@ async def _get_company_notes(db: AsyncSession, user_id, target_company: str | No
     if not target_company:
         return []
     result = await db.execute(
-        select(CompanyNote).where(CompanyNote.user_id == user_id).where(CompanyNote.company.ilike(target_company))
+        select(CompanyNote).where(CompanyNote.user_id == user_id).where(func.lower(CompanyNote.company) == target_company.strip().lower())
     )
     return [{"company": n.company, "notes": n.pasted_content} for n in result.scalars().all()]
 

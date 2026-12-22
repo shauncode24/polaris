@@ -14,6 +14,8 @@ class InterviewAskRequest(BaseModel):
     target_role: TargetName | None = None
     target_company: TargetName | None = None
     job_intelligence_id: str | None = None
+    # Asks for an answer written for no job, rather than for the primary target.
+    general: bool = False
     session_id: str | None = None
     parent_response_id: str | None = None
     correction: Correction | None = None
@@ -165,4 +167,4 @@ class InterviewSessionSummary(BaseModel):
 
 class CorrectionRequest(BaseModel):
     parent_response_id: str
-    correction: str
+    correction: Question  # the same limits

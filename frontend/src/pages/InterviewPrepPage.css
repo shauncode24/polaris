@@ -1,21 +1,27 @@
-/* frontend/src/pages/InterviewPrepPage.css */
+.coach-target { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.coach-columns { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.coach-side { display: flex; flex-direction: column; gap: 20px; }
 
-.interview-page__columns {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 20px;
-  align-items: start;
-}
+.coach-conversation { display: flex; flex-direction: column; gap: 20px; }
+.coach-start { display: flex; flex-direction: column; gap: 14px; padding: 24px 0; }
+.coach-start h2 { font-size: 20px; }
+.coach-conversation .choices button { min-height: 36px; padding: 6px 14px; text-align: left; }
+.coach-turns { display: flex; flex-direction: column; gap: 24px; }
+.coach-turns > li { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 70px; }
+.coach-question { align-self: flex-end; max-width: 80%; padding: 10px 16px; border-radius: var(--radius-lg); background: var(--selected); overflow-wrap: anywhere; white-space: pre-line; }
+.coach-answer h3 { font-size: 14px; }
+.coach-answer__text { white-space: pre-line; line-height: 1.65; }
+.coach-warning { display: flex; flex-direction: column; font-size: 14px; }
+.coach-warning > :not(summary) { margin-top: 8px; }
 
-.interview-page__side {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  position: sticky;
-  top: 16px;
-}
+.coach-ask { position: sticky; bottom: 0; display: flex; align-items: flex-end; gap: 10px; padding: 12px 0 16px; background: var(--bg); }
+.coach-ask textarea { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid var(--input-border); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--ink); font: inherit; line-height: 1.5; resize: vertical; }
 
-@media (max-width: 980px) {
-  .interview-page__columns { grid-template-columns: 1fr; }
-  .interview-page__side { position: static; }
-}
+.coach-session { display: flex; align-items: center; gap: 4px; }
+.coach-session > button:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 0 10px 10px; border: 0; border-left: 3px solid transparent; background: none; color: inherit; text-align: left; overflow-wrap: anywhere; }
+.coach-session > button:first-child:hover strong { color: var(--accent); }
+.coach-session > button[aria-current] { border-left-color: var(--accent); }
+.coach-session strong { font-size: 14px; }
+.coach-note { padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; white-space: pre-line; }
+
+@media (max-width: 980px) { .coach-columns { grid-template-columns: minmax(0, 1fr); } }

@@ -34,21 +34,19 @@ function authHeaders(token) {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-export function askInterviewQuestion(
-  token,
-  { question, targetRole, targetCompany, jobIntelligenceId, sessionId, parentResponseId, correction }
-) {
+// `target` is {role, company, jobId}; an empty one asks for a general answer,
+// written for no particular job.
+export function askInterviewQuestion(token, { question, target, sessionId }) {
   return apiFetch(`${API_BASE_URL}/interview/ask`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
     body: JSON.stringify({
       question,
-      target_role: targetRole || null,
-      target_company: targetCompany || null,
-      job_intelligence_id: jobIntelligenceId || null,
-      session_id: sessionId || null,
-      parent_response_id: parentResponseId || null,
-      correction: correction || null,
+      target_role: target.role || null,
+      target_company: target.company || null,
+      job_intelligence_id: target.jobId,
+      general: !target.role && !target.company && !target.jobId,
+      session_id: sessionId,
     }),
   }).then(handle)
 }
@@ -74,4 +72,12 @@ export function getInterviewSessionThread(token, sessionId) {
   return authFetch(`${API_BASE_URL}/interview/sessions/${sessionId}`, {
     headers: authHeaders(token),
   }).then(handle)
+}
+
+export async function deleteInterviewSession(token, sessionId) {
+  const response = await authFetch(`${API_BASE_URL}/interview/sessions/${sessionId}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  })
+  if (!response.ok) await handle(response)
 }
