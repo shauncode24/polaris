@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, field_validator
 
@@ -169,8 +170,8 @@ class IdentityFacts(BaseModel):
 
 class NarrativeClaim(BaseModel):
     """One narrative statement, marked as a citation of a computed fact or the
-    model's own judgment. "grounded_in" names the IdentityFacts field and value
-    cited (e.g. "top_skills: docker (confidence 0.81, corroboration_count=2)")
+    model's own judgment. "grounded_in" says in plain words which fact is
+    cited (e.g. "Docker: 81% confidence, from 2 kinds of evidence")
     when kind == "fact", and is optional context when kind == "interpretation"
     (e.g. "synthesized from technology_breadth + engineering_quadrant").
     """
@@ -206,6 +207,7 @@ class IdentityLLMOutput(BaseModel):
 
 
 class EngineeringIdentityReport(BaseModel):
+    id: UUID | None = None
     facts: IdentityFacts
     narrative: IdentityLLMOutput
     generated_at: datetime | None = None

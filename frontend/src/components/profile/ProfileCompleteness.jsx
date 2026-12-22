@@ -44,7 +44,7 @@ function ProfileCompleteness({ setup }) {
         {items.map((item) => (
           <li key={item.key}>
             <Link to={{ search: '?tab=sources', hash: `#source-${item.key}` }}>
-              <Source {...item} />
+              <Source label={item.label} connected={item.connected} />
             </Link>
           </li>
         ))}

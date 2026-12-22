@@ -133,6 +133,25 @@ def _build_synthesis_payload(facts: IdentityFacts) -> dict:
     return dumped
 
 
+SOURCE_NAMES = {
+    "resume": "Resume", "github": "GitHub", "leetcode": "LeetCode",
+    "claim_audit": "Claims check", "job_descriptions": "Compared jobs",
+}
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}{'' if n == 1 else 's'}"
+
+
+def _listed(names: list[str]) -> str:
+    more = len(names) - 4
+    return ", ".join(names[:4]) + (f" and {more} more" if more > 0 else "")
+
+
+def _skill_name(skill: str) -> str:
+    return skill.replace("_", " ").title()
+
+
 def _fact_claim(statement: str, grounded_in: str) -> NarrativeClaim:
     return NarrativeClaim(statement=statement, kind="fact", grounded_in=grounded_in)
 
@@ -149,15 +168,17 @@ def _fallback_freshness_note(facts: IdentityFacts) -> str:
     for source in stale_or_missing:
         info = facts.source_freshness[source]
         if not info.get("connected"):
-            parts.append(f"{source} has never been connected")
+            parts.append(f"{SOURCE_NAMES.get(source, source)} hasn't been added")
         else:
-            parts.append(f"{source} data is {info.get('age_days')} days old")
+            parts.append(f"{SOURCE_NAMES.get(source, source)} is {info.get('age_days')} days old")
     return "Note: " + "; ".join(parts) + "."
 
 
 def _fallback_narrative(facts: IdentityFacts) -> IdentityLLMOutput:
-    top_names = [s.skill.title() for s in facts.top_skills[:4]]
-    best_role = facts.role_fit[0] if facts.role_fit else None
+    top_names = [_skill_name(s.skill) for s in facts.top_skills[:4]]
+    best_role = max(facts.role_fit, key=lambda r: r.rating, default=None)
+    if best_role and best_role.rating < 2:
+        best_role = None  # nothing fits yet
 
     summary_parts = []
     if best_role:
@@ -168,17 +189,11 @@ def _fallback_narrative(facts: IdentityFacts) -> IdentityLLMOutput:
         summary_parts.append(f"Your most-evidenced skills are {', '.join(top_names)}.")
     if facts.resume_score is not None:
         summary_parts.append(f"Resume score is currently {facts.resume_score}/100.")
-    if facts.engineering_quadrant:
-        summary_parts.append(f"Engineering placement: {facts.engineering_quadrant['quadrant_label']}.")
-    if facts.evidence_coverage:
-        summary_parts.append(
-            f"Evidence coverage: {facts.evidence_coverage.get('completeness_label', 'unknown').lower()}."
-        )
 
     strongest_signals = [
         _fact_claim(
-            f"{s.skill.title()} — confidence {s.confidence}, corroborated by {s.corroboration_count} independent source(s).",
-            f"top_skills: {s.skill} (confidence {s.confidence}, corroboration_count={s.corroboration_count})",
+            f"{_skill_name(s.skill)} is one of your best-evidenced skills.",
+            f"{round(s.confidence * 100)}% confidence, from {_count(s.corroboration_count, 'kind')} of evidence",
         )
         for s in facts.top_skills[:4]
     ]
@@ -186,28 +201,27 @@ def _fallback_narrative(facts: IdentityFacts) -> IdentityLLMOutput:
     gaps: list[NarrativeClaim] = []
     if facts.coverage_gaps.get("github_gaps"):
         gaps.append(_fact_claim(
-            f"{len(facts.coverage_gaps['github_gaps'])} GitHub-evidenced skill(s) missing from your resume.",
-            "coverage_gaps.github_gaps",
+            f"{_count(len(facts.coverage_gaps['github_gaps']), 'skill')} shown on your GitHub, but not on your resume.",
+            _listed([_skill_name(g["skill"]) for g in facts.coverage_gaps["github_gaps"]]),
         ))
     if facts.timeline_plausibility_notes:
         gaps.append(_fact_claim(
-            f"{len(facts.timeline_plausibility_notes)} timeline note(s) worth reviewing.",
-            "timeline_plausibility_notes",
+            f"{_count(len(facts.timeline_plausibility_notes), 'date')} on your resume to check.",
+            "Dates on your resume compared with each other",
         ))
     if facts.claim_risk_details:
         gaps.append(_fact_claim(
-            f"{len(facts.claim_risk_details)} project(s) with unresolved claim-vs-implementation risk.",
-            "claim_risk_details",
+            f"{_count(len(facts.claim_risk_details), 'project')} with resume claims the code doesn't back up.",
+            _listed([c["project"] for c in facts.claim_risk_details]),
         ))
     if facts.evidence_coverage.get("missing_sources", 0) > 0:
         gaps.append(_fact_claim(
-            f"{facts.evidence_coverage['missing_sources']} evidence source(s) have never been connected.",
-            "evidence_coverage.missing_sources",
+            f"{_count(facts.evidence_coverage['missing_sources'], 'source')} of evidence not added yet.",
+            _listed([SOURCE_NAMES.get(k, k) for k, info in facts.source_freshness.items() if not info.get("connected")]),
         ))
     if facts.portfolio_narrative and not facts.portfolio_narrative.analysis_degraded:
         gaps.append(_fact_claim(
-            f"Portfolio weakness: {facts.portfolio_narrative.biggest_weakness}",
-            "portfolio_narrative.biggest_weakness",
+            facts.portfolio_narrative.biggest_weakness, "Your project summary",
         ))
 
     return IdentityLLMOutput(
@@ -245,6 +259,7 @@ def _validate_claims(claims: list[NarrativeClaim]) -> list[NarrativeClaim]:
 
 def _row_to_report(row: EngineeringIdentity) -> EngineeringIdentityReport:
     return EngineeringIdentityReport(
+        id=row.id,
         facts=IdentityFacts.model_validate(row.facts_json),
         narrative=IdentityLLMOutput.model_validate(row.narrative_json),
         generated_at=row.created_at,
@@ -302,6 +317,7 @@ async def generate_engineering_identity(
     )
     db.add(row)
     await db.flush()
+    report.id = row.id
     await db.commit()
 
     return report

@@ -1,229 +1,154 @@
-// frontend/src/pages/IdentityPage.jsx
 import { useCallback, useEffect, useState } from 'react'
-import { useAuth } from '../contexts/AuthContext'
-import {
-  getEngineeringIdentity,
-  refreshEngineeringIdentity,
-  getIdentityHistory,
-  getWeeklyBrief,
-  refreshWeeklyBrief,
-} from '../api/identity'
-import CollapsibleSection from '../components/common/CollapsibleSection'
-import IdentityHero from '../components/identity/IdentityHero'
-import ProfileSnapshotStrip from '../components/identity/ProfileSnapshotStrip'
-import RoleFitBars from '../components/identity/RoleFitBars'
-import SignalsGapsPanel from '../components/identity/SignalsGapsPanel'
-import RecommendedFocusCard from '../components/identity/RecommendedFocusCard'
-import IdentityInsights from '../components/identity/IdentityInsights'
-import GithubDeepDivePanel from '../components/identity/GithubDeepDivePanel'
-import LeetcodeInsightsPanel from '../components/identity/LeetcodeInsightsPanel'
-import GoalsMatchesPanel from '../components/identity/GoalsMatchesPanel'
-import TechDepthGrid from '../components/identity/TechDepthGrid'
-import IdentityEvolution from '../components/identity/IdentityEvolution'
-import IdentityHistoryPanel from '../components/identity/IdentityHistoryPanel'
-import WeeklyBriefCard from '../components/identity/WeeklyBriefCard'
-import PortfolioNarrativePanel from '../components/identity/PortfolioNarrativePanel'
-import PageHeader from '../components/common/PageHeader'
+import { flagEngineeringIdentity, getEngineeringIdentity, refreshEngineeringIdentity } from '../api/identity'
+import Button from '../components/common/Button'
+import { Dialog } from '../components/common/Dialog'
 import EmptyState from '../components/common/EmptyState'
 import ErrorMessage from '../components/common/ErrorMessage'
-import Loading from '../components/common/Loading'
+import Field from '../components/common/Field'
 import LoadError from '../components/common/LoadError'
+import Loading from '../components/common/Loading'
+import PageHeader from '../components/common/PageHeader'
+import Tabs from '../components/common/Tabs'
 import Working from '../components/common/Working'
-import './IdentityPage.css'
+import EvidenceTab from '../components/identity/EvidenceTab'
+import HistoryTab from '../components/identity/HistoryTab'
+import SummaryTab from '../components/identity/SummaryTab'
+import WeeklyTab from '../components/identity/WeeklyTab'
+import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
+import { useTab } from '../hooks/useTab'
+import { formatRelativeTime } from '../utils/formatRelativeTime'
 
-export default function IdentityPage() {
+const TABS = [['summary', 'Summary'], ['evidence', 'Evidence'], ['weekly', 'Weekly brief'], ['history', 'History']]
+
+function Figures({ facts }) {
+  const figures = [
+    [facts.resume_score, facts.resume_grade ? `resume score, grade ${facts.resume_grade}` : 'resume score'],
+    [facts.github_summary.repos_synced, 'repositories'],
+    [facts.github_summary.total_commits_last_30_days, 'commits in 30 days'],
+    [facts.leetcode_summary.total_solved, 'problems solved'],
+    [facts.technology_breadth.total_distinct_technologies, 'technologies'],
+  ].filter(([value]) => value != null)
+  if (figures.length === 0) return null
+  return <ul className="sec-figures">{figures.map(([value, label]) => <li key={label}><strong>{value}</strong><span>{label}</span></li>)}</ul>
+}
+
+// Why a saved identity is wrong. It is kept, but no longer used.
+function WrongDialog({ onSend, onClose }) {
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function send(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await onSend(reason.trim())
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog title="This is wrong" onClose={onClose}>
+      <form className="sec-stack" onSubmit={send}>
+        <p>Polaris will stop using this version. It stays in your history, marked as wrong.</p>
+        <Field label="What is wrong with it?">
+          <textarea rows={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} required />
+        </Field>
+        <ErrorMessage>{error}</ErrorMessage>
+        <div className="dialog__actions">
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="submit" disabled={busy || !reason.trim()}>{busy ? 'Saving…' : 'Mark as wrong'}</Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+function IdentityPage() {
   const { token } = useAuth()
-
+  const toast = useToast()
+  const tab = useTab(TABS)
+  const [loaded, setLoaded] = useState(false)
   const [identity, setIdentity] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [error, setError] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState('')
+  const [flagging, setFlagging] = useState(false)
 
-  const [history, setHistory] = useState([])
-  const [historyError, setHistoryError] = useState('')
-
-  const [brief, setBrief] = useState(null)
-  const [briefLoading, setBriefLoading] = useState(false)
-  const [briefError, setBriefError] = useState(null) // { message, retry }
-
-  const loadIdentity = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async () => {
     setLoadError('')
     try {
       setIdentity(await getEngineeringIdentity(token))
-    } catch (e) {
-      setLoadError(e.message)
-    } finally {
-      setLoading(false)
+      setLoaded(true)
+    } catch (err) {
+      setLoadError(err.message)
     }
   }, [token])
+  useEffect(() => { load() }, [load])
 
-  const loadHistory = useCallback(async () => {
-    setHistoryError('')
-    try {
-      setHistory(await getIdentityHistory(token, 10))
-    } catch (e) {
-      setHistoryError(e.message)
-    }
-  }, [token])
-
-  const loadBrief = useCallback(async function load() {
-    setBriefError(null)
-    try {
-      setBrief(await getWeeklyBrief(token))
-    } catch (e) {
-      setBriefError({ message: `Couldn't load your weekly brief. ${e.message}`, retry: load })
-    }
-  }, [token])
-
-  useEffect(() => {
-    loadIdentity()
-    loadHistory()
-    loadBrief()
-  }, [loadIdentity, loadHistory, loadBrief])
-
-  async function handleRefreshIdentity() {
+  async function refresh() {
     setRefreshing(true)
-    setError(null)
+    setError('')
     try {
-      const data = await refreshEngineeringIdentity(token)
-      setIdentity(data)
-      await loadHistory()
-    } catch (e) {
-      setError(e.message)
+      setIdentity(await refreshEngineeringIdentity(token))
+      toast({ title: 'Engineering identity updated.' })
+    } catch (err) {
+      setError(err.message)
     } finally {
       setRefreshing(false)
     }
   }
 
-  async function handleRefreshBrief() {
-    setBriefLoading(true)
-    setBriefError(null)
-    try {
-      const data = await refreshWeeklyBrief(token)
-      setBrief(data)
-    } catch (e) {
-      setBriefError({ message: e.message, retry: handleRefreshBrief })
-    } finally {
-      setBriefLoading(false)
-    }
+  async function flag(reason) {
+    setIdentity(await flagEngineeringIdentity(token, identity.id, reason))
+    setFlagging(false)
+    toast({ title: 'Marked as wrong.' })
   }
-
-  const facts = identity?.facts
-  const narrative = identity?.narrative
 
   return (
     <div className="page">
       <PageHeader
         title="Engineering identity"
         crumbs={[{ label: 'Grow' }]}
-        description="Your resume, GitHub and LeetCode evidence, brought together."
+        description={identity
+          ? `Updated ${formatRelativeTime(identity.generated_at)}`
+          : 'Your resume, GitHub and LeetCode evidence, brought together.'}
+        primary={identity && <Button onClick={refresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</Button>}
       />
+      {refreshing && <Working title={identity ? 'Updating your engineering identity' : 'Building your engineering identity'} />}
+      <ErrorMessage onRetry={refresh}>{error}</ErrorMessage>
 
-      {loading && <Loading what="your engineering identity" />}
-
-      {!loading && !identity && loadError && (
-        <LoadError what="your engineering identity" reason={loadError} onRetry={loadIdentity} />
-      )}
-
-      {!loading && !identity && !loadError && (
+      {!loaded ? (
+        loadError
+          ? <LoadError what="your engineering identity" reason={loadError} onRetry={load} />
+          : <Loading what="your engineering identity" />
+      ) : !identity ? !refreshing && (
+        <EmptyState
+          title="No engineering identity yet"
+          message="It brings your resume, GitHub and LeetCode evidence into one view."
+          ctaLabel="Generate identity"
+          onCta={refresh}
+        />
+      ) : (
         <>
-          <EmptyState
-            title="No engineering identity yet"
-            message="This reconciles your resume, GitHub and LeetCode evidence into one view. Generate it once you've synced at least one of those sources."
-            ctaLabel={refreshing ? 'Synthesising…' : 'Generate identity'}
-            onCta={handleRefreshIdentity}
-            disabled={refreshing}
-          />
-          {refreshing && <Working title="Building your engineering identity" />}
-          <ErrorMessage onRetry={handleRefreshIdentity}>{error}</ErrorMessage>
+          {identity.is_invalidated && (
+            <ErrorMessage onRetry={refresh} retryLabel="Write a new one">You marked this version as wrong, so Polaris no longer uses it. Fix the source first if you can.</ErrorMessage>
+          )}
+          <Figures facts={identity.facts} />
+          <Tabs label="Identity sections" tabs={TABS} />
+          {tab === 'summary' && <SummaryTab identity={identity} onWrong={() => setFlagging(true)} />}
+          {tab === 'evidence' && <EvidenceTab identity={identity} />}
+          {tab === 'weekly' && <WeeklyTab />}
+          {tab === 'history' && <HistoryTab key={`${identity.id}${identity.is_invalidated}`} />}
         </>
       )}
-
-      {!loading && identity && (
-        <>
-          {refreshing && <Working title="Updating your engineering identity" />}
-          <ErrorMessage onRetry={handleRefreshIdentity}>{error}</ErrorMessage>
-
-          {/* Level 1 — the one conclusion the page exists to deliver */}
-          <IdentityHero
-            narrative={narrative}
-            generatedAt={identity.generated_at}
-            degraded={identity.analysis_degraded}
-            sourceEvent={identity.source_event}
-            isInvalidated={identity.is_invalidated}
-            invalidatedReason={identity.invalidated_reason}
-            invalidatedAt={identity.invalidated_at}
-            sourceFreshness={facts?.source_freshness}
-            evidenceCoverage={facts?.evidence_coverage}
-            onRefresh={handleRefreshIdentity}
-            refreshing={refreshing}
-          />
-
-          <ProfileSnapshotStrip facts={facts} />
-
-          {/* Level 2 — the evidence + guidance that actually changes
-              how the user understands themselves */}
-          <CollapsibleSection title="Role Fit" defaultOpen={true}>
-            <RoleFitBars roleFit={facts?.role_fit} architectureMaturity={facts?.architecture_maturity} />
-          </CollapsibleSection>
-
-          <PortfolioNarrativePanel portfolioNarrative={facts?.portfolio_narrative} />
-
-          <SignalsGapsPanel
-            strongestSignals={narrative?.strongest_signals}
-            biggestGaps={narrative?.biggest_gaps}
-          />
-
-          <RecommendedFocusCard text={narrative?.recommended_focus} />
-
-          {/* Level 3 — supporting detail, collapsed by default */}
-          <IdentityInsights facts={facts} contradictions={narrative?.contradictions} />
-
-          <GithubDeepDivePanel progress={facts?.github_progress} architectureMaturity={facts?.architecture_maturity} />
-
-          <CollapsibleSection title="Technology Depth" defaultOpen={false}>
-            <TechDepthGrid highlights={facts?.technology_depth_highlights} />
-          </CollapsibleSection>
-
-          <LeetcodeInsightsPanel
-            quadrant={facts?.engineering_quadrant}
-            companyReadiness={facts?.company_readiness}
-            topicMastery={facts?.leetcode_topic_mastery}
-          />
-
-          <GoalsMatchesPanel
-            goals={facts?.active_goals}
-            jobMatches={facts?.recent_job_matches}
-          />
-
-          <WeeklyBriefCard
-            brief={brief}
-            onRefresh={handleRefreshBrief}
-            loading={briefLoading}
-            error={briefError?.message}
-            onRetry={briefError?.retry}
-          />
-
-          {/* Level 4 — history, least important, most compact */}
-          {history.length > 1 && (
-            <div className="identity-evolution-wrap">
-              <IdentityEvolution
-                history={history}
-                currentNarrative={narrative}
-                currentGeneratedAt={identity.generated_at}
-              />
-            </div>
-          )}
-
-          {historyError ? (
-            <LoadError compact what="your identity history" reason={historyError} onRetry={loadHistory} />
-          ) : (
-            <IdentityHistoryPanel history={history} />
-          )}
-        </>
-      )}
+      {flagging && <WrongDialog onSend={flag} onClose={() => setFlagging(false)} />}
     </div>
   )
 }
+
+export default IdentityPage

@@ -51,9 +51,6 @@ The input also includes a "scope" string ("all_sources" or "github_only") — us
 only to phrase rationale honestly (e.g. "no GitHub evidence yet" vs. "no evidence anywhere"), never to
 change how you weigh the roles themselves.
 
-If the input has no skills at all, return a rating of 1 for every role with a rationale noting there's
-no evidence yet for this scope.
-
 Output ONLY valid JSON matching this schema, no prose, no markdown fences:
 {"role_fit": [{"role": str, "rating": int, "rationale": str}]}
 
@@ -75,16 +72,16 @@ async def build_scoped_skill_evidence(
     ]
 
 
-def fallback_role_fit(reason: str) -> list[RoleFitResult]:
-    return [RoleFitResult(role=r, rating=1, rationale=reason) for r in VALID_ROLES]
-
-
 async def get_role_fit(skill_evidence: list[dict], scope: str) -> list[RoleFitResult]:
     """The model's rating of each role, given `build_scoped_skill_evidence`'s
     list for the scope. Nothing is filtered or recomputed here.
+
+    Empty without evidence, or when the model gave no usable answer: a low rating
+    would read as a judgment nobody made. For the same reason a role the model
+    left out is left out here.
     """
     if not skill_evidence:
-        return fallback_role_fit(f"No verified skill evidence available yet for scope '{scope}'.")
+        return []
 
     payload = {"scope": scope, "skills": skill_evidence}
 
@@ -93,18 +90,12 @@ async def get_role_fit(skill_evidence: list[dict], scope: str) -> list[RoleFitRe
         label=f"role_fit:{scope}", expect=("role_fit",), temperature=0.3,
     )
     if reply.degraded:
-        return fallback_role_fit("Role-fit narrative is temporarily unavailable.")
-    parsed = reply.value
+        return []
 
     # Only the five roles, once each, with a rating in range: the reply's names
     # and numbers aren't taken on trust.
-    by_role = {r.role: r for r in parsed.role_fit if r.role in VALID_ROLES}
-    results: list[RoleFitResult] = []
-    for role in VALID_ROLES:
-        if role in by_role:
-            r = by_role[role]
-            rating = max(1, min(5, r.rating))
-            results.append(RoleFitResult(role=role, rating=rating, rationale=r.rationale))
-        else:
-            results.append(RoleFitResult(role=role, rating=1, rationale="Not returned by the model for this scope."))
-    return results
+    by_role = {r.role: r for r in reply.value.role_fit if r.role in VALID_ROLES}
+    return [
+        RoleFitResult(role=role, rating=max(1, min(5, by_role[role].rating)), rationale=by_role[role].rationale)
+        for role in VALID_ROLES if role in by_role
+    ]

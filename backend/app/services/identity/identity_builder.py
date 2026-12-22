@@ -270,7 +270,13 @@ async def _get_cached_role_fit(db: AsyncSession, user_id, evidence_hash: str) ->
     if row.facts_json.get("role_fit_evidence_hash") != evidence_hash:
         return None
     cached = row.facts_json.get("role_fit")
-    return cached if isinstance(cached, list) and cached else None
+    if not isinstance(cached, list) or not cached:
+        return None
+    # Older snapshots stored a failed call as five ratings of 1, each with this text.
+    if any("temporarily unavailable" in (r.get("rationale") or "") for r in cached):
+        return None
+    return cached
+
 
 # --- Build identity facts -----------------------------------------------------
 async def build_identity_facts(db: AsyncSession, user_id) -> IdentityFacts:

@@ -125,8 +125,7 @@ def ask(skills=SOME):
 
 
 def test_without_evidence_the_model_is_not_asked(model):
-    answer = ask([])
-    assert list(answer) == ROLES and {r.rating for r in answer.values()} == {1}
+    assert ask([]) == {}
     assert model.requests == []
 
 
@@ -139,11 +138,10 @@ def test_only_the_five_roles_come_back_with_ratings_in_range(model):
 
     answer = ask()
 
-    assert list(answer) == ROLES
+    assert list(answer) == ["Backend Engineer", "DevOps / Platform"]
     assert (answer["Backend Engineer"].rating, answer["DevOps / Platform"].rating) == (5, 1)
-    assert answer["Frontend Engineer"].rationale == "Not returned by the model for this scope."
 
 
-def test_without_a_usable_answer_every_role_says_so(model):
+def test_without_a_usable_answer_no_role_is_rated(model):
     model.will({"wrong": 1}, {"wrong": 1})
-    assert {r.rationale for r in ask().values()} == {"Role-fit narrative is temporarily unavailable."}
+    assert ask() == {}

@@ -22,6 +22,7 @@ from app.prompts.resume.extraction import SYSTEM_PROMPT as RESUME_EXTRACTION_SYS
 from app.prompts.resume.resume_coherence import COHERENCE_SYSTEM_PROMPT
 from app.prompts.resume.resume_review import RESUME_NARRATIVE_SYSTEM_PROMPT, RESUME_REWRITES_SYSTEM_PROMPT
 from app.prompts.skill_gap.narrative import INTERPRETATION_SYSTEM_PROMPT
+from app.services.identity.role_fit import ROLE_FIT_SYSTEM_PROMPT
 from tests.api.journey.world import StandInModel
 from tests.demo import people
 from tests.llm_stub import reply, unfenced
@@ -122,6 +123,13 @@ ANSWERS = {
         "contradictions": ["Redis is on the resume but not in any repository."],
         "recommended_focus": "Deploy ledger-api to a small Kubernetes cluster and write it up.", "freshness_note": "",
     },
+    ROLE_FIT_SYSTEM_PROMPT: lambda asked: {"role_fit": [
+        {"role": "Backend Engineer", "rating": 4, "rationale": "Python, FastAPI and PostgreSQL are shown at work and in code."},
+        {"role": "Frontend Engineer", "rating": 2, "rationale": "React appears in one project, with little CSS."},
+        {"role": "Full Stack Engineer", "rating": 3, "rationale": "Strong on the server, thinner in the browser."},
+        {"role": "AI/ML Engineer", "rating": 1, "rationale": "Nothing shows machine learning work yet."},
+        {"role": "DevOps / Platform", "rating": 2, "rationale": "Docker and one CI pipeline, but no deployments."},
+    ]},
     WEEKLY_BRIEF_SYSTEM_PROMPT: lambda asked: {
         "headline": "Steady practice, resume unchanged", "whats_changed": ["Six more problems solved."],
         "biggest_leverage_move": "Practise two system design questions.",

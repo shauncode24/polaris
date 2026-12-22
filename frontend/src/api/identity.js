@@ -47,3 +47,12 @@ export function refreshWeeklyBrief(token) {
     headers: authHeaders(token),
   }).then(handle)
 }
+
+// Stops a saved version being used. It stays in the history.
+export function flagEngineeringIdentity(token, identityId, reason) {
+  return apiFetch(`${API_BASE_URL}/identity/${identityId}/invalidate`, {
+    method: 'POST',
+    headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  }).then(handle)
+}

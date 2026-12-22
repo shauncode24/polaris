@@ -20,7 +20,7 @@ You will receive:
   "contradictions" — the discount already reflects it; only add it to "contradictions" if it reveals
   something not already implied by the lower number (e.g. it's the single most important gap to call out
   explicitly).
-- "role_fit": five role archetypes each with a 1-5 rating and a rationale, already reasoned about by a
+- "role_fit": (empty when no rating is available: then say nothing about role ratings) five role archetypes each with a 1-5 rating and a rationale, already reasoned about by a
   dedicated LLM call over the real evidence above.
 - "resume_score" / "resume_grade": the resume's deterministic ATS/quality score, if computed
 - "github_summary": repo counts, commit activity, languages
@@ -84,8 +84,8 @@ Your job:
 3. "strongest_signals": 3-5 entries, each an object {"statement": str, "kind": "fact"|"interpretation",
    "grounded_in": str}. Use "kind": "fact" ONLY when the statement is a direct citation of a specific real
    number/field you were given (e.g. a skill's confidence, a real technology_depth score, the
-   engineering_quadrant placement) — "grounded_in" must then name that specific field/value (e.g. "top_skills:
-   docker, confidence 0.81, corroboration_count=2"). Use "kind": "interpretation" when the statement is YOUR
+   engineering_quadrant placement) — "grounded_in" must then give that specific value in plain words the user
+   will read, never a field name (e.g. "Docker: 81% confidence, from 2 kinds of evidence"). Use "kind": "interpretation" when the statement is YOUR
    synthesis across multiple facts (e.g. "growing specialization in backend infrastructure") — "grounded_in"
    can briefly note what it draws on, but is not required to be a single citable field. Never leave
    "grounded_in" empty for a "fact"-kind statement — if you can't point to a specific real field, the

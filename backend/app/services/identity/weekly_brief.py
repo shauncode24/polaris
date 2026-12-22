@@ -34,6 +34,7 @@ async def _get_latest_two_identities(
     result = await db.execute(
         select(EngineeringIdentity)
         .where(EngineeringIdentity.user_id == user_id)
+        .where(EngineeringIdentity.is_invalidated.is_(False))
         .order_by(EngineeringIdentity.created_at.desc())
     )
     rows = list(result.scalars().all())
@@ -166,9 +167,9 @@ async def generate_weekly_brief(db: AsyncSession, user_id) -> WeeklyBriefReport:
     degraded = False
     if previous_row is None:
         narrative = WeeklyBriefLLMOutput(
-            headline="First snapshot recorded",
+            headline="Nothing to compare with yet",
             whats_changed=[],
-            biggest_leverage_move="Check back in about a week once there's a second snapshot to compare against.",
+            biggest_leverage_move="Come back in about a week, when there is an earlier version to compare with.",
         )
     else:
         logger.debug("Requesting weekly brief narrative from LLM...")
