@@ -19,11 +19,11 @@ function AccountMenu({ onNavigate }) {
         type="button"
         className="account__button"
         aria-expanded={open}
-        aria-label={`Account menu for ${name}`}
         title={name}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="account__avatar">{initials}</span>
+        <span className="visually-hidden">Account menu for {name}</span>
+        <span className="account__avatar" aria-hidden="true">{initials}</span>
         <span className="account__who">
           <strong>{name}</strong>
           <small>{user?.email}</small>

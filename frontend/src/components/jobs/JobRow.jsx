@@ -27,8 +27,9 @@ function JobRow({ job, ticked, canTick, busy, onTick, onPrimary, onDelete }) {
         {job.overall_match_percentage == null
           ? <Link className="job-link" to={`/jobs?jobId=${job.id}`}>See your match</Link>
           : (
-            <Link to={`/jobs?jobId=${job.id}`} aria-label={`Your match with ${jobName(job)}`}>
+            <Link to={`/jobs?jobId=${job.id}`}>
               <Chip tone={matchTone(job.overall_match_percentage)}>{Math.round(job.overall_match_percentage)}% match</Chip>
+              <span className="visually-hidden"> with {jobName(job)}</span>
             </Link>
           )}
         <IconButton

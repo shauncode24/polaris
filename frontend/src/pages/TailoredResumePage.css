@@ -94,7 +94,7 @@
 
 .tr-contact h2 { font-size: 20px; }
 .tr-contact p { font-size: 13px; overflow-wrap: anywhere; }
-.tr-contact a { color: var(--accent); }
+.tr-contact a { color: var(--accent); text-decoration: underline; }
 
 .tr-contact__form {
   display: flex;
