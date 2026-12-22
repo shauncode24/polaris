@@ -1,7 +1,7 @@
 """Token handling and upload validation. None of these reach the LLM:
 every request here is rejected before ingestion starts.
 """
-from jose import jwt
+import jwt
 
 from app.core.settings import settings
 

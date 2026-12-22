@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timezone
 
 from google.auth.transport import requests as google_requests
@@ -22,8 +23,7 @@ class AuthError(Exception):
 async def register_user(
     db: AsyncSession, first_name: str, last_name: str | None, email: str, password: str
 ) -> User:
-    existing = await db.execute(select(User).where(User.email == email))
-    if existing.scalar_one_or_none():
+    if await users_with_email(db, email):
         raise AuthError("An account with this email already exists.")
 
     user = User(
@@ -43,19 +43,22 @@ async def register_user(
 
 
 async def users_with_email(db: AsyncSession, email: str) -> list[User]:
-    """Every account for an address, however its capitals were typed."""
-    result = await db.execute(select(User).where(func.lower(User.email) == email.lower()))
+    """Every account for an address, however its capitals were typed. The one
+    written exactly like this comes first. (Older data can hold two accounts that
+    differ only in capitals.)
+    """
+    result = await db.execute(
+        select(User).where(func.lower(User.email) == email.lower())
+        .order_by((User.email == email).desc(), User.created_at)
+    )
     return list(result.scalars())
 
 
 async def authenticate_user(db: AsyncSession, email: str, password: str) -> User:
-    result = await db.execute(select(User).where(User.email == email))
-    user = result.scalar_one_or_none()
-    if user is None or not user.password_hash:
-        raise AuthError("Invalid email or password.")
-    if not verify_password(password, user.password_hash):
-        raise AuthError("Invalid email or password.")
-    return user
+    for user in await users_with_email(db, email):
+        if user.password_hash and verify_password(password, user.password_hash):
+            return user
+    raise AuthError("Invalid email or password.")
 
 
 async def authenticate_with_google(db: AsyncSession, credential: str) -> User:
@@ -63,7 +66,9 @@ async def authenticate_with_google(db: AsyncSession, credential: str) -> User:
         raise AuthError("Google sign-in is not configured on this server.")
 
     try:
-        idinfo = id_token.verify_oauth2_token(
+        # Off the event loop: it may fetch Google's keys, and that blocks.
+        idinfo = await asyncio.to_thread(
+            id_token.verify_oauth2_token,
             credential,
             google_requests.Request(),
             settings.google_client_id,
@@ -86,8 +91,7 @@ async def authenticate_with_google(db: AsyncSession, credential: str) -> User:
     if user is None and email:
         if not proven:
             raise AuthError("Google hasn't verified this email address.")
-        result = await db.execute(select(User).where(User.email == email))
-        user = result.scalar_one_or_none()
+        user = next(iter(await users_with_email(db, email)), None)
         if user is not None:
             # Existing local account with a matching email — link Google
             # to it rather than creating a duplicate user.
@@ -114,7 +118,7 @@ async def authenticate_with_google(db: AsyncSession, credential: str) -> User:
         )
         db.add(user)
 
-    if proven and user.email == email and user.email_verified_at is None:
+    if proven and user.email.lower() == email.lower() and user.email_verified_at is None:
         user.email_verified_at = datetime.now(timezone.utc)
 
     await db.commit()

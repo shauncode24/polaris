@@ -131,8 +131,9 @@ def downgrade() -> None:
         sa.Column('company_intelligence_id', sa.UUID(), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
         sa.ForeignKeyConstraint(['user_id'], ['users.id']),
-        sa.ForeignKeyConstraint(['job_intelligence_id'], ['job_intelligence_profiles.id']),
-        sa.ForeignKeyConstraint(['company_intelligence_id'], ['company_intelligence_profiles.id']),
+        # Named as c3d4e5f6a7b8 names them: its downgrade drops them by name.
+        sa.ForeignKeyConstraint(['job_intelligence_id'], ['job_intelligence_profiles.id'], name='fk_job_descriptions_job_intelligence_id'),
+        sa.ForeignKeyConstraint(['company_intelligence_id'], ['company_intelligence_profiles.id'], name='fk_job_descriptions_company_intelligence_id'),
         sa.PrimaryKeyConstraint('id'),
     )
     op.create_index('ix_job_descriptions_user_id', 'job_descriptions', ['user_id'])
@@ -163,5 +164,5 @@ def downgrade() -> None:
     op.drop_column('goals', 'job_intelligence_id')
     op.add_column('goals', sa.Column('job_description_id', sa.UUID(), nullable=True))
     op.create_foreign_key(
-        'goals_job_description_id_fkey', 'goals', 'job_descriptions', ['job_description_id'], ['id']
+        'fk_goals_job_description_id', 'goals', 'job_descriptions', ['job_description_id'], ['id']
     )

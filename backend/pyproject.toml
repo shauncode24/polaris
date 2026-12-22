@@ -21,8 +21,7 @@ dependencies = [
     "pgvector==0.5.0",           # only the first migration uses it
     # Sign-in and secrets
     "bcrypt==5.0.0",
-    "cryptography==49.0.0",
-    "python-jose[cryptography]==3.5.0",
+    "cryptography==50.0.0",
     "google-auth==2.56.2",
     "requests==2.34.2",          # google-auth's transport
     # Outside services
@@ -34,6 +33,7 @@ dependencies = [
     "reportlab==5.1.2",
     # Settings
     "python-dotenv==1.2.2",
+    "pyjwt==2.15.1",
 ]
 
 [dependency-groups]

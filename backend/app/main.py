@@ -1,7 +1,10 @@
-from fastapi import FastAPI, Request
+import logging
+
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from app.api.account import router as account_router
 from app.api.auth import router as auth_router
@@ -20,48 +23,37 @@ from app.api.github import router as github_router
 from app.api.identity import router as identity_router
 from app.api.linkedin import router as linkedin_router
 from app.api.tailored_resumes import router as tailored_resumes_router
+from app.core.body_limit import MaxBodySizeMiddleware
+from app.core.database import get_db
+from app.core.errors import REQUEST_ID_HEADER, RequestErrorMiddleware, database_error_handler
 from app.core.llm import LLMError
 from app.core.logging_config import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.settings import settings
 
 configure_logging(level=settings.log_level)
+logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Polaris API")
-
-
-class MaxBodySizeMiddleware(BaseHTTPMiddleware):
-    """Rejects requests whose declared Content-Length exceeds the limit, before
-    any handler (and so any file parser) reads the body. Only the header is
-    checked: a client that understates it isn't stopped here.
-    """
-
-    async def dispatch(self, request: Request, call_next):
-        content_length = request.headers.get("content-length")
-        if content_length is not None:
-            try:
-                if int(content_length) > settings.max_request_body_bytes:
-                    return JSONResponse(
-                        status_code=413,
-                        content={"detail": "Request body exceeds the maximum allowed size."},
-                    )
-            except ValueError:
-                pass
-        return await call_next(request)
+# The interactive docs describe every route: useful while developing, not
+# something to publish.
+_docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_production else {}
+app = FastAPI(title="Polaris API", **_docs)
 
 
 # The last one added is the outermost. CORS goes last so that refusals from the
-# other two carry its headers (without them the browser can't read the message)
+# others carry its headers (without them the browser can't read the message)
 # and so that preflight requests aren't counted against the limits.
-app.add_middleware(RateLimitMiddleware)
+# Innermost: it must be what the route itself reads the body through.
 app.add_middleware(MaxBodySizeMiddleware)
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(RequestErrorMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_origin],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition"],  # the name of a downloaded file
+    expose_headers=["Content-Disposition", REQUEST_ID_HEADER],  # a download's name; the request's id
 )
 
 app.include_router(auth_router)
@@ -89,6 +81,21 @@ async def llm_error_handler(request: Request, error: LLMError) -> JSONResponse:
     return JSONResponse(status_code=error.status_code, content={"detail": str(error)})
 
 
+app.add_exception_handler(DBAPIError, database_error_handler)
+
+
 @app.get("/health")
 def health_check() -> dict[str, str]:
+    """The process is up."""
     return {"status": "ok"}
+
+
+@app.get("/ready")
+async def readiness_check(db=Depends(get_db)):
+    """The server can do its work: the database answers."""
+    try:
+        await db.execute(text("SELECT 1"))
+    except (SQLAlchemyError, OSError):
+        logger.exception("Not ready: the database didn't answer")
+        return JSONResponse(status_code=503, content={"status": "unavailable"})
+    return {"status": "ready"}

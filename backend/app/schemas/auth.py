@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, EmailStr
+from pydantic import AfterValidator, BaseModel, EmailStr, StringConstraints
 
 
 def _long_enough(password: str) -> str:
@@ -12,9 +12,14 @@ def _long_enough(password: str) -> str:
 NewPassword = Annotated[str, AfterValidator(_long_enough)]
 
 
+# Short enough that the two together fit the column holding the full name.
+FirstName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+LastName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
+
+
 class RegisterRequest(BaseModel):
-    first_name: str
-    last_name: str | None = None
+    first_name: FirstName
+    last_name: LastName | None = None
     email: EmailStr
     password: NewPassword
 

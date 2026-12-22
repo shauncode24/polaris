@@ -1,7 +1,11 @@
 from datetime import datetime, timedelta, timezone
 import base64
-import httpx
+import logging
 import re
+
+import httpx
+
+logger = logging.getLogger(__name__)
 
 GITHUB_API_BASE = "https://api.github.com"
 
@@ -14,6 +18,21 @@ class GithubSyncError(Exception):
     """
 
 
+async def refuse_unusable(response: httpx.Response) -> None:
+    """A response hook for the client a sync uses. A refusal for asking too
+    often, or a GitHub failure, must end the sync: most calls here read any
+    other error as "the repo has none", and that would be saved as fact.
+    """
+    limited = response.status_code == 429 or (
+        response.status_code == 403
+        and (response.headers.get("x-ratelimit-remaining") == "0" or "retry-after" in response.headers)
+    )
+    if limited:
+        raise GithubSyncError("GitHub's request limit is used up. Try the sync again in an hour.")
+    if response.status_code >= 500:
+        raise GithubSyncError("GitHub is having trouble right now. Try the sync again shortly.")
+
+
 def _auth_headers(token: str) -> dict:
     return {
         "Authorization": f"Bearer {token}",
@@ -22,9 +41,9 @@ def _auth_headers(token: str) -> dict:
     }
 
 
-MAX_REPO_PAGES = 20  # 2,000 owned repos — generous ceiling. Every other
-                      # Capped like every paginated call here: each page leads to about 12 calls per
-                      # repo, so a very large account could otherwise make a sync run away.
+# 2,000 owned repos. Capped like every paginated call here: each repo takes about
+# 12 calls, so a very large account could otherwise make a sync run away.
+MAX_REPO_PAGES = 20
 
 
 async def fetch_repos(client: httpx.AsyncClient, username: str, token: str) -> list[dict]:
@@ -47,11 +66,7 @@ async def fetch_repos(client: httpx.AsyncClient, username: str, token: str) -> l
             break
         page += 1
     else:
-        print(
-            f"[TRACING] fetch_repos hit MAX_REPO_PAGES={MAX_REPO_PAGES} for {username} — "
-            f"there may be more owned repos than were synced this run.",
-            flush=True,
-        )
+        logger.warning("Stopped after %d pages of repositories: there may be more", MAX_REPO_PAGES)
     return repos
 
 

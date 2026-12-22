@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from http.cookies import SimpleCookie
 
 import pytest
-from jose import jwt
+import jwt
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -67,6 +67,10 @@ class Browser:
         return self.client.get("/auth/me", headers={"Authorization": f"Bearer {token or self.access}"})
 
 
+def unverified_claims(token: str) -> dict:
+    return jwt.decode(token, options={"verify_signature": False})
+
+
 def set_cookie(response):
     for header in response.headers.get_list("set-cookie"):
         cookie = SimpleCookie(header)
@@ -116,13 +120,13 @@ def assert_ended(response):
 # --- the access token --------------------------------------------------------
 
 def test_an_access_token_lasts_a_quarter_of_an_hour(browser):
-    claims = jwt.get_unverified_claims(browser.access)
+    claims = unverified_claims(browser.access)
     assert 14 * 60 < claims["exp"] - time.time() <= 15 * 60
 
 
 def test_an_expired_access_token_is_refused_and_a_refresh_gets_a_working_one(browser, monkeypatch):
     monkeypatch.setattr(settings, "access_token_minutes", -1)
-    expired = create_access_token(jwt.get_unverified_claims(browser.access)["sub"])
+    expired = create_access_token(unverified_claims(browser.access)["sub"])
     monkeypatch.undo()
     assert browser.me(expired).status_code == 401
 
@@ -132,7 +136,7 @@ def test_an_expired_access_token_is_refused_and_a_refresh_gets_a_working_one(bro
 
 def test_a_week_long_token_from_before_is_no_longer_accepted(browser):
     old = jwt.encode(
-        {"sub": jwt.get_unverified_claims(browser.access)["sub"], "exp": time.time() + 7 * 86400},
+        {"sub": unverified_claims(browser.access)["sub"], "exp": time.time() + 7 * 86400},
         settings.jwt_secret, algorithm=settings.jwt_algorithm,
     )
     assert browser.me(old).status_code == 401

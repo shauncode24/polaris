@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import io
 from urllib.parse import quote
@@ -92,7 +93,7 @@ async def upload_resume(
         pdf_bytes: bytes | None = raw_bytes
     elif _is_docx(raw_bytes, file.filename):
         try:
-            raw_text = extract_text_from_docx(io.BytesIO(raw_bytes))
+            raw_text = await asyncio.to_thread(extract_text_from_docx, io.BytesIO(raw_bytes))
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Could not read this .docx file: {e}")
         pdf_bytes = None

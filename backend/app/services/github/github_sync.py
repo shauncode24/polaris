@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
@@ -27,6 +27,7 @@ from app.services.github.github_client import (
     fetch_pull_request_stats,
     fetch_repo_tree,
     fetch_user_commit_count_capped,
+    refuse_unusable,
 )
 from app.services.github.github_insights import build_github_insights, build_repo_headline, build_ranked_recommendations
 from app.services.github.github_scoring import score_repository
@@ -135,7 +136,7 @@ async def sync_github(db: AsyncSession, user, username: str, token: str) -> dict
     # would only make the sync slow.
     model_unavailable = False
 
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    async with httpx.AsyncClient(timeout=20.0, event_hooks={"response": [refuse_unusable]}) as client:
         repos = await fetch_repos(client, username, token)
         logger.info("Found %d repos for %s.", len(repos), username)
 
@@ -400,7 +401,13 @@ async def sync_github(db: AsyncSession, user, username: str, token: str) -> dict
     removed_repo_names = previously_synced - current_repo_names
 
     if removed_repo_names:
-        from sqlalchemy import delete
+        # Their snapshots too: counts and language totals are read from these, and
+        # a repo left there would be reported as removed again by every sync.
+        await db.execute(
+            delete(GithubSnapshot)
+            .where(GithubSnapshot.user_id == user.id)
+            .where(GithubSnapshot.repo_name.in_(removed_repo_names))
+        )
         await db.execute(
             delete(GithubProjectAnalysis)
             .where(GithubProjectAnalysis.user_id == user.id)

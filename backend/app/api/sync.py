@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException
 import logging
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -64,6 +66,9 @@ async def trigger_github_sync(
             result = await sync_github(job_db, user, username, token)
         except GithubSyncError as e:
             raise HTTPException(status_code=502, detail=str(e))
+        except httpx.HTTPError as e:
+            logger.warning("GitHub sync could not reach GitHub: %s", type(e).__name__)
+            raise HTTPException(status_code=502, detail="GitHub couldn't be reached. Try the sync again shortly.")
 
         await reconcile_projects(job_db, user_id)
         await touch_evidence(job_db, user_id)

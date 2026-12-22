@@ -163,11 +163,11 @@ def _refusal(reason: str, seconds: int) -> JSONResponse:
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """The two limits by address. /health is left out, for uptime checks."""
+    """The two limits by address. The health checks are left out, for monitoring."""
 
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
-        if path == "/health":
+        if path in ("/health", "/ready"):
             return await call_next(request)
 
         caller = _bucket(client_address(

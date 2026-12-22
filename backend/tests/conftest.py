@@ -39,7 +39,7 @@ os.environ["LLM_MAX_RETRIES"] = "0"
 # Tests reuse a few users far beyond a real day's use; the limit has its own tests.
 os.environ["LLM_DAILY_CALLS_PER_USER"] = "100000"
 
-os.environ.setdefault("JWT_SECRET", "test-secret-not-for-production")
+os.environ.setdefault("JWT_SECRET", "test-secret-not-for-production-use")
 os.environ.setdefault("ENCRYPTION_KEY", Fernet.generate_key().decode())
 # Every test request comes from one client, far faster than any real user. The
 # limits have their own tests.

@@ -1,17 +1,22 @@
 # backend/app/schemas/interview/interview_response.py
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
+
+Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+Correction = Annotated[str, StringConstraints(max_length=4000)]
+TargetName = Annotated[str, StringConstraints(max_length=255)]
 
 
 class InterviewAskRequest(BaseModel):
-    question: str
-    target_role: str | None = None
-    target_company: str | None = None
+    question: Question
+    target_role: TargetName | None = None
+    target_company: TargetName | None = None
     job_intelligence_id: str | None = None
     session_id: str | None = None
     parent_response_id: str | None = None
-    correction: str | None = None
+    correction: Correction | None = None
 
 
 class CoachingNote(BaseModel):

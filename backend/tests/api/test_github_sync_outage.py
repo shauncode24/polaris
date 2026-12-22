@@ -5,10 +5,12 @@ are stubbed.
 import uuid
 from datetime import datetime, timezone
 
+import httpx
 import pytest
 from openai import RateLimitError
 from sqlalchemy import select
 
+from app.models.facts import GithubSnapshot
 from app.models.github_analysis import GithubProjectAnalysis, GithubRepoAnalysisCache
 from app.models.inference import SkillEvidence
 from app.models.structure import Skill, SkillAlias
@@ -186,3 +188,26 @@ def test_repositories_that_need_no_assessment_are_cached_as_before(client, seede
 
     assert cached(user) == {"alpha": None, "beta": None}
     assert model.requests == []
+
+
+def test_a_repository_that_is_gone_is_forgotten(client, seeded, github):
+    user = new_user()
+    sync(client, user)
+    del github.repos["beta"]
+
+    first, second = sync(client, user), sync(client, user)
+
+    assert first["removed_repository_names"] == ["beta"]
+    assert second["removed_repository_names"] == []
+    assert list(per_repo(GithubSnapshot, user, GithubSnapshot.stars)) == ["alpha"]
+
+
+def test_github_being_out_of_reach_says_so(client, seeded, github, monkeypatch):
+    async def down(*args, **kwargs):
+        raise httpx.ConnectError("offline")
+    monkeypatch.setattr(github_sync, "fetch_repos", down)
+
+    response = client.post("/sync/github", headers=auth(new_user().id), json={"username": "ivy", "token": "t"})
+
+    assert response.status_code == 502, response.text[:300]
+    assert "reached" in response.json()["detail"]

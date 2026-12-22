@@ -15,6 +15,9 @@ class ConfigurationError(RuntimeError):
     """
 
 
+MIN_SECRET_LENGTH = 32
+
+
 def _require_env(name: str) -> str:
     value = os.environ.get(name)
     if not value:
@@ -59,6 +62,19 @@ def _positive(name: str, default: int) -> int:
     return value
 
 
+def _secret(name: str) -> str:
+    """A signing secret. A short one can be guessed, and the one in .env.example
+    is public: with either, anyone could sign their own tokens.
+    """
+    value = _require_env(name)
+    if value.startswith("change-me") or len(value) < MIN_SECRET_LENGTH:
+        raise ConfigurationError(
+            f"{name} must be at least {MIN_SECRET_LENGTH} characters and not the example value. "
+            'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+        )
+    return value
+
+
 class Settings:
     def __init__(self) -> None:
         raw_url = _require_env("DATABASE_URL")
@@ -88,15 +104,13 @@ class Settings:
             )
         )
 
-        # --- Sync credentials ---
-        self.github_token = os.environ.get("GITHUB_TOKEN", "")
-        self.github_username = os.environ.get("GITHUB_USERNAME", "")
-        self.leetcode_username = os.environ.get("LEETCODE_USERNAME", "")
+        # "production" turns off what only a developer should see.
+        self.is_production = os.environ.get("ENVIRONMENT", "").strip().lower() == "production"
 
         # --- Auth ---
         # Required: a default secret would be public, and anyone could sign tokens
         # with it.
-        self.jwt_secret = _require_env("JWT_SECRET")
+        self.jwt_secret = _secret("JWT_SECRET")
         self.jwt_algorithm = "HS256"
         self.google_client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
         self.frontend_origin = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 import pytest
 from google.oauth2 import id_token
-from jose import jwt
+import jwt
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 

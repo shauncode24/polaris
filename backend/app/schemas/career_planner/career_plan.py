@@ -1,22 +1,28 @@
 # backend/app/schemas/career_plan.py
 from datetime import date, datetime
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 from app.schemas.interview.study import LeetcodeTopic, StudyPlan
 
 
+# The lengths of the columns they are saved in.
+GoalTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+Priority = Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)]
+
+
 class GoalCreateRequest(BaseModel):
-    title: str
+    title: GoalTitle
     deadline: date | None = None
-    priority: str | None = None
+    priority: Priority | None = None
     job_intelligence_id: str | None = None
 
 
 class GoalUpdateRequest(BaseModel):
-    title: str | None = None
+    title: GoalTitle | None = None
     deadline: date | None = None
-    priority: str | None = None
+    priority: Priority | None = None
 
 
 class GoalResponse(BaseModel):

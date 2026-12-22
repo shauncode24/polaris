@@ -123,9 +123,13 @@ async def fetch_leetcode_profile(username: str, graphql_url: str = LEETCODE_GRAP
             )
             resp.raise_for_status()
             data = resp.json()
-    except (httpx.HTTPError, httpx.TimeoutException) as e:
+    except httpx.HTTPError as e:
         raise LeetCodeSyncError(f"LeetCode endpoint unreachable: {e}") from e
+    except ValueError as e:  # a page instead of JSON, such as a bot check
+        raise LeetCodeSyncError("LeetCode didn't answer with data.") from e
 
+    if not isinstance(data, dict):
+        raise LeetCodeSyncError("Unexpected LeetCode response shape.")
     if "errors" in data:
         raise LeetCodeSyncError(f"LeetCode GraphQL errors: {data['errors']}")
 
