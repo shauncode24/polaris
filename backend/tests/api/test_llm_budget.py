@@ -303,3 +303,13 @@ def test_pages_still_load_at_the_limit(client, seeded, model, path):
 
     assert response.status_code == 200, response.text[:300]
     assert model.requests == []
+
+
+def test_the_account_page_can_show_todays_use(client, seeded, monkeypatch):
+    user = new_user()
+    assert client.get("/account/ai-usage", headers=auth(user.id)).json() == {"used": 0, "limit": 3}
+    asyncio.run(llm_budget.reserve(user.id))
+    assert client.get("/account/ai-usage", headers=auth(user.id)).json() == {"used": 1, "limit": 3}
+
+    monkeypatch.setattr(llm_budget, "DAILY_CALLS", 0)
+    assert client.get("/account/ai-usage", headers=auth(user.id)).json()["limit"] is None

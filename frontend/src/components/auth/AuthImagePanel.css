@@ -47,15 +47,6 @@
   font-weight: 500;
 }
 
-.auth-image__dots { display: flex; gap: 6px; }
-.auth-image__dots span {
-  width: 22px;
-  height: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--decor);
-}
-.auth-image__dots .auth-image__dot--active { background: var(--accent); width: 30px; }
-
 @media (max-width: 860px) {
   .auth-image { display: none; }
 }

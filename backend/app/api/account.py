@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.api.resume import _content_disposition
-from app.core import rate_limit
+from app.core import llm_budget, rate_limit
 from app.core.database import get_db
 from app.core.security import verify_password
 from app.models.facts import User
@@ -38,6 +38,18 @@ async def _confirm(user: User, payload: DeleteAccountRequest) -> None:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=WRONG_PASSWORD)
     elif (payload.email or "").strip().lower() != (user.email or "").lower():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=WRONG_EMAIL)
+
+
+class AiUsage(BaseModel):
+    used: int
+    limit: int | None  # None: no limit
+
+
+@router.get("/ai-usage", response_model=AiUsage)
+async def get_ai_usage(current_user: User = Depends(get_current_user)):
+    """The user's AI requests today, by the UTC day."""
+    limit = llm_budget.DAILY_CALLS
+    return AiUsage(used=await llm_budget.calls_today(current_user.id), limit=limit if limit > 0 else None)
 
 
 @router.get("/export")

@@ -2,15 +2,6 @@
 // Every icon takes the same {size, className} shape so callers can
 // swap one for another without touching layout code.
 
-export function IconCompass({ size = 20, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M15.3 8.7l-2 5-5 2 2-5z" />
-    </svg>
-  )
-}
-
 export function IconDocument({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -39,41 +30,6 @@ export function IconChat({ size = 20, className }) {
   )
 }
 
-export function IconUpload({ size = 20, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M12 15V4" />
-      <path d="M7.5 8.5L12 4l4.5 4.5" />
-      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-    </svg>
-  )
-}
-
-export function IconGitBranch({ size = 20, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <circle cx="6" cy="6" r="2.1" />
-      <circle cx="6" cy="18" r="2.1" />
-      <circle cx="18" cy="9" r="2.1" />
-      <path d="M6 8.2V15.8" />
-      <path d="M6 8.5c0 4 3.5 4.7 6 4.7h4" />
-    </svg>
-  )
-}
-
-export function IconWorkflow({ size = 20, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <circle cx="5" cy="6" r="2" />
-      <circle cx="19" cy="6" r="2" />
-      <circle cx="12" cy="18" r="2" />
-      <path d="M7 6h10" />
-      <path d="M6.5 7.7L11 16.3" />
-      <path d="M17.5 7.7L13 16.3" />
-    </svg>
-  )
-}
-
 export function IconBriefcase({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -89,17 +45,6 @@ export function IconFlag({ size = 20, className }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="M6 3v18" />
       <path d="M6 4h11l-2.5 3.5L17 11H6" />
-    </svg>
-  )
-}
-
-export function IconMic({ size = 20, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5 11a7 7 0 0 0 14 0" />
-      <path d="M12 18v3" />
-      <path d="M9 21h6" />
     </svg>
   )
 }
@@ -139,11 +84,3 @@ export function IconArrowRight({ size = 18, className }) {
   )
 }
 
-export function IconArrowDown({ size = 18, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M12 4v15" />
-      <path d="M6 13l6 6 6-6" />
-    </svg>
-  )
-}

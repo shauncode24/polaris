@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { IconCompass, IconArrowRight } from '../icons/Icons'
+import Logo from '../layout/Logo'
+import { IconArrowRight } from '../icons/Icons'
 import './AuthImagePanel.css'
 
 function AuthImagePanel() {
@@ -7,7 +8,7 @@ function AuthImagePanel() {
     <aside className="auth-image">
       <div className="auth-image__top">
         <span className="auth-image__brand">
-          <IconCompass size={20} />
+          <Logo />
           Polaris
         </span>
         <Link to="/" className="auth-image__back">
@@ -16,12 +17,8 @@ function AuthImagePanel() {
       </div>
 
       <div className="auth-image__caption">
-        <p>Navigate your career,</p>
-        <p className="auth-image__caption-script">one goal at a time.</p>
-      </div>
-
-      <div className="auth-image__dots" aria-hidden="true">
-        <span /><span /><span className="auth-image__dot--active" />
+        <p>Apply with what</p>
+        <p className="auth-image__caption-script">you can prove.</p>
       </div>
     </aside>
   )

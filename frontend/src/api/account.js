@@ -28,3 +28,8 @@ export function deleteAccount(token, confirmation) {
     body: JSON.stringify(confirmation),
   }).then(handle)
 }
+
+// { used, limit } for today; `limit` is null when there is none.
+export function getAiUsage(token) {
+  return authFetch(`${API_BASE_URL}/account/ai-usage`, { headers: authHeaders(token) }).then(handle)
+}

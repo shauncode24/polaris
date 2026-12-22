@@ -2,27 +2,30 @@ import { createContext, useContext, useEffect, useState } from 'react'
 
 const ThemeContext = createContext(null)
 const STORAGE_KEY = 'polaris-theme'
+const DEVICE = window.matchMedia('(prefers-color-scheme: dark)')
 
-function getInitialTheme() {
-  if (typeof window === 'undefined') return 'light'
-  const stored = localStorage.getItem(STORAGE_KEY)
-  if (stored) return stored
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
-
+// `choice` is 'light', 'dark' or 'system'; `theme` is what that comes to now.
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(getInitialTheme)
+  const [choice, setChoice] = useState(() => localStorage.getItem(STORAGE_KEY) || 'system')
+  const [deviceIsDark, setDeviceIsDark] = useState(DEVICE.matches)
+  const theme = choice === 'system' ? (deviceIsDark ? 'dark' : 'light') : choice
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    localStorage.setItem(STORAGE_KEY, theme)
-  }, [theme])
+    const follow = (event) => setDeviceIsDark(event.matches)
+    DEVICE.addEventListener('change', follow)
+    return () => DEVICE.removeEventListener('change', follow)
+  }, [])
 
-  function toggleTheme() {
-    setTheme((t) => (t === 'light' ? 'dark' : 'light'))
+  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+
+  function chooseTheme(next) {
+    localStorage.setItem(STORAGE_KEY, next)
+    setChoice(next)
   }
 
-  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>
+  const toggleTheme = () => chooseTheme(theme === 'light' ? 'dark' : 'light')
+
+  return <ThemeContext.Provider value={{ theme, choice, chooseTheme, toggleTheme }}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme() {

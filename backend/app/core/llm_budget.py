@@ -75,11 +75,13 @@ async def refund(user_id, day: date) -> None:
         await db.commit()
 
 
-async def has_calls_left(user_id) -> bool:
-    if DAILY_CALLS <= 0:
-        return True
+async def calls_today(user_id) -> int:
     async with session_factory() as db:
         used = await db.scalar(
             select(LlmUsage.calls).where(LlmUsage.user_id == user_id, LlmUsage.day == _today())
         )
-    return (used or 0) < DAILY_CALLS
+    return used or 0
+
+
+async def has_calls_left(user_id) -> bool:
+    return DAILY_CALLS <= 0 or await calls_today(user_id) < DAILY_CALLS
