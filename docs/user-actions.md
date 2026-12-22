@@ -4,6 +4,14 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 
 ## Now
 
+- [ ] **After the readiness fixes** (see `READINESS_AUDIT.md`): run `uv sync` in `backend/` and `npm install` in `frontend/`, then sign in again (your `JWT_SECRET` was the public example and has been replaced). Do the same replacement on any other machine or server.
+- [ ] **Click through the pages once.** They are now loaded one at a time; check that none looks different from before.
+- [ ] **Build the two images** once Docker is working again (commands under "Deployment" in the README). They haven't been built.
+- [ ] **Check the CI run** on your next push: the backend tests now run on Linux with a database, which has not been tried.
+- [ ] **Remove the leftover test container** when Docker responds: `docker rm -f polaris-audit-pg`.
+- [ ] **Delete the unused lines in `.env`** if you like: `OLLAMA_*`, `GEMINI_*`, `GOOGLE_API_KEY`, `GOOGLE_CLIENT_SECRET`, `JWT_EXPIRE_MINUTES`, `GITHUB_TOKEN`, `GITHUB_USERNAME`, `LEETCODE_USERNAME`, `API_BASE_URL`.
+- [ ] **Decide:** drop the never-written tables (`certificates`, `notes`, `capabilities`) or build what fills them; keep or delete `services/projects/curation.py`, `app/scripts/clear_db.py` and the three endpoints the app never calls.
+
 - [x] **Commit Phase 1 and Stage C.** Done.
 - [x] **Commit step 21.** Done.
 - [x] **Commit step 22.** Done.
