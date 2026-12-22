@@ -1,0 +1,28 @@
+.menu { position: relative; flex: none; }
+.menu > .icon-btn { border: 1px solid var(--border); font-weight: 700; }
+.menu__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  min-width: 200px;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.menu__panel button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.menu__panel button:hover { background: var(--selected); }
+.menu__panel button:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 600px) { .menu__panel button { min-height: 44px; } }

@@ -39,9 +39,10 @@
 
 /* Controls */
 .ik-btn {
-  font-size: 12px;
+  min-height: 36px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 7px 13px;
+  padding: 6px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
@@ -66,15 +67,19 @@
   gap: 8px;
 }
 
+/* Not a card, though it is written as one. */
 .ik-toolbar {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
 }
 
 .ik-toolbar label:first-child {
-  flex: 1;
-  min-width: 220px;
+  min-width: 180px;
 }
 
 .ik-toolbar select,
@@ -296,3 +301,6 @@
 .ik-verdict__mark { font-weight: 700; width: 14px; flex-shrink: 0; }
 .ik-verdict--true .ik-verdict__mark { color: var(--success); }
 .ik-verdict--false .ik-verdict__mark { color: var(--danger); }
+
+/* Large enough to tap. */
+@media (max-width: 600px) { .ik-btn, .ik-toolbar select { min-height: 44px; } }

@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { listJobIntelligenceProfiles } from '../api/jobIntelligence'
 import {
   changeTailoredResume, downloadTailoredResume, generateTailoredResume, getTailoredResume,
 } from '../api/tailoredResume'
@@ -9,19 +8,13 @@ import ContactHeader from '../components/resume/tailored/ContactHeader'
 import DownloadCard from '../components/resume/tailored/DownloadCard'
 import ResumeSections from '../components/resume/tailored/ResumeSections'
 import ScorePanel from '../components/resume/tailored/ScorePanel'
-import PageHeader from '../components/common/PageHeader'
 import EmptyState from '../components/common/EmptyState'
 import ErrorMessage from '../components/common/ErrorMessage'
 import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
 import Working from '../components/common/Working'
-import JobTabs from '../components/layout/JobTabs'
+import './JobOverviewPage.css'
 import './TailoredResumePage.css'
-
-function jobLabel(job) {
-  const name = [job.role || 'Untitled role', job.company].filter(Boolean).join(' @ ')
-  return job.is_primary ? `${name} (primary target)` : name
-}
 
 function allLines(document) {
   const entries = [...document.experience, ...document.projects, ...document.education]
@@ -30,34 +23,20 @@ function allLines(document) {
 
 export default function TailoredResumePage() {
   const { token } = useAuth()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { job: { id: jobId } } = useOutletContext()
 
-  const [jobs, setJobs] = useState(null) // null until loaded
   const [view, setView] = useState(null)
   const [loading, setLoading] = useState(false)
   const [generatingFor, setGeneratingFor] = useState(null) // job ids being generated
   const [saving, setSaving] = useState(false)
-  const [jobsError, setJobsError] = useState('')
   const [loadError, setLoadError] = useState(null) // { message, version }
   const [error, setError] = useState(null) // a failed action: { message, retry?, retryLabel? }
   const [lineError, setLineError] = useState(null) // { id, message }
 
-  const requested = searchParams.get('jobId')
-  // The list puts the primary target first.
-  const jobId = jobs?.find((job) => job.id === requested)?.id ?? jobs?.[0]?.id ?? null
   // Counts what is being looked at, so a late reply about something else is dropped.
   const shown = useRef(0)
   const openJob = useRef(null)
   openJob.current = jobId
-
-  const loadJobs = useCallback(() => {
-    setJobsError('')
-    listJobIntelligenceProfiles(token)
-      .then(setJobs)
-      .catch((err) => setJobsError(err.message))
-  }, [token])
-
-  useEffect(() => { loadJobs() }, [loadJobs])
 
   async function load(id, version = null) {
     const request = ++shown.current
@@ -79,7 +58,7 @@ export default function TailoredResumePage() {
   }
 
   useEffect(() => {
-    if (jobId) load(jobId)
+    load(jobId)
     return () => { shown.current += 1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId, token])
@@ -146,35 +125,9 @@ export default function TailoredResumePage() {
   }
 
   return (
-    <div className="page page--narrow">
-      <PageHeader
-        title="Tailored resume"
-        crumbs={[{ label: 'Jobs', to: '/job-intelligence' }]}
-        description="Your own evidence, chosen for one job. A suggested rewording appears on the resume only after you accept it."
-      />
-      <JobTabs />
-
-      {jobsError && <LoadError what="your saved jobs" reason={jobsError} onRetry={loadJobs} />}
-      {jobs === null && !jobsError && <Loading what="your jobs" />}
-
-      {jobs?.length === 0 && (
-        <EmptyState
-          title="No jobs saved yet"
-          message="Add a job description first: the resume is tailored to it."
-          ctaLabel="Add a job"
-          ctaTo="/job-intelligence"
-        />
-      )}
-
-      {jobId && (
+    <div className="job-over job-over--narrow">
+      {resume && (
         <div className="tr-card tr-toolbar">
-          <label>
-            <span className="tr-label">Job</span>
-            <select value={jobId} onChange={(event) => setSearchParams({ jobId: event.target.value })}>
-              {jobs.map((job) => <option key={job.id} value={job.id}>{jobLabel(job)}</option>)}
-            </select>
-          </label>
-
           {resume && current.versions.length > 1 && (
             <label>
               <span className="tr-label">Version</span>
@@ -194,12 +147,12 @@ export default function TailoredResumePage() {
             disabled={!current || loading || generating || saving}
             onClick={generate}
           >
-            {generating ? 'Generating…' : resume ? 'Generate new version' : 'Generate resume'}
+            {generating ? 'Generating…' : 'Generate new version'}
           </button>
         </div>
       )}
 
-      {generatingFor === jobId && jobId && (
+      {generating && (
         <Working title="Choosing your evidence and writing suggestions" />
       )}
       {loading && <Loading what="this resume" />}

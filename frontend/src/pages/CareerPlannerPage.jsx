@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { createGoal, deleteGoal, generatePlan, listGoals, updateGoal } from '../api/career'
-import { listParsedJobs } from '../api/skillGap'
+import { listJobs } from '../api/jobIntelligence'
 import GoalList from '../components/career/GoalList'
 import NewGoalForm from '../components/career/NewGoalForm'
 import PlanView from '../components/career/PlanView'
@@ -30,7 +30,7 @@ function CareerPlannerPage() {
   const [params] = useSearchParams()
 
   const loadedGoals = useLoad(useCallback(() => listGoals(token), [token]))
-  const jobs = useLoad(useCallback(() => listParsedJobs(token), [token]))
+  const jobs = useLoad(useCallback(() => listJobs(token), [token]))
   const [goals, setGoals] = useState(null)
   useEffect(() => { if (loadedGoals.data) setGoals(loadedGoals.data) }, [loadedGoals.data])
 

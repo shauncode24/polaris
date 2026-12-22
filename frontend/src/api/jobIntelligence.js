@@ -43,7 +43,7 @@ export function analyzeJobIntelligencePdf(token, file, { company, role } = {}) {
   }).then(handle)
 }
 
-export function listJobIntelligenceProfiles(token) {
+export function listJobs(token) {
   return authFetch(`${API_BASE_URL}/job-intelligence`, {
     headers: { ...authHeaders(token) },
   }).then(handle)
@@ -70,7 +70,7 @@ export function compareJobs(token, jobIntelligenceIds) {
   }).then(handle)
 }
 
-export function getJobIntelligenceProfile(token, jobIntelligenceId) {
+export function getJob(token, jobIntelligenceId) {
   return authFetch(`${API_BASE_URL}/job-intelligence/${jobIntelligenceId}`, {
     headers: { ...authHeaders(token) },
   }).then(handle)

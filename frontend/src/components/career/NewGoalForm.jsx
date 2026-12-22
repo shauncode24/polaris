@@ -56,7 +56,7 @@ function NewGoalForm({ jobs, jobId, topic, busy, error, onSubmit, onCancel }) {
             </select>
           </Field>
         ) : (
-          <p className="plan-note">You have no jobs yet. <Link className="plan-link" to="/job-intelligence">Add a job</Link>, or switch to manual entry.</p>
+          <p className="plan-note">You have no jobs yet. <Link className="plan-link" to="/job-intelligence?add=1">Add a job</Link>, or switch to manual entry.</p>
         )) : (
           <div className="field-row">
             <Field label="Target role"><input value={role} maxLength={200} onChange={(event) => setRole(event.target.value)} /></Field>

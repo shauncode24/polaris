@@ -26,15 +26,19 @@
 }
 
 /* Toolbar */
+/* Not a card, though it is written as one. */
 .tr-toolbar {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
 }
 
 .tr-toolbar label:first-child {
-  flex: 1;
-  min-width: 220px;
+  min-width: 180px;
 }
 
 .tr-toolbar select {
@@ -59,9 +63,10 @@
 
 /* Buttons */
 .tr-btn {
-  font-size: 12px;
+  min-height: 36px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 7px 13px;
+  padding: 6px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
@@ -402,3 +407,6 @@
   .tr-paper { padding: 16px; }
   .tr-compare { grid-template-columns: 1fr; }
 }
+
+/* Large enough to tap. */
+@media (max-width: 600px) { .tr-btn, .tr-toolbar select { min-height: 44px; } }

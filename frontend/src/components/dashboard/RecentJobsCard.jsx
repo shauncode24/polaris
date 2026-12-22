@@ -18,7 +18,7 @@ function RecentJobsCard({ jobs }) {
   return (
     <Panel title="Recent jobs" to="/job-intelligence" linkLabel="See all jobs">
       {jobs.length === 0 ? (
-        <EmptyState compact message="No jobs added yet." ctaLabel="Add a job" ctaTo="/job-intelligence" />
+        <EmptyState compact message="No jobs added yet." ctaLabel="Add a job" ctaTo="/job-intelligence?add=1" />
       ) : (
         <ul className="home-rows">
           {newestFirst(jobs).slice(0, 3).map((job) => {

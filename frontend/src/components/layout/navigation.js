@@ -1,8 +1,10 @@
-// The pages about one job. They sit under "Jobs" in the navigation.
-export const JOB_PAGES = [
-  { to: '/job-intelligence', label: 'Your jobs' },
-  // These open the job named in the address, so the tabs between them keep it.
-  { to: '/jobs', label: 'My match', keepsJob: true },
-  { to: '/tailored-resume', label: 'Tailored resume', keepsJob: true },
-  { to: '/interview-kit', label: 'Interview kit', keepsJob: true },
+// The tabs of one job. They sit under "Jobs" in the navigation, and share a
+// frame (JobLayout) that says which job it is.
+export const JOB_TABS = [
+  { to: '/job', label: 'Overview' },
+  { to: '/jobs', label: 'My match' },
+  { to: '/tailored-resume', label: 'Tailored resume' },
+  { to: '/interview-kit', label: 'Interview kit' },
 ]
+
+export const isJobTab = (pathname) => JOB_TABS.some((tab) => tab.to === pathname)

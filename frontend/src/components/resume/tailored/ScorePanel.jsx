@@ -1,3 +1,4 @@
+import { skillName } from '../../common/skillName'
 import { useState } from 'react'
 
 const PARTS = {
@@ -38,7 +39,7 @@ function Keywords({ title, words, tone }) {
   return (
     <div className="tr-keywords">
       <span>{title}</span>
-      {words.map((word) => <span key={word} className={`tr-keyword tr-keyword--${tone}`}>{word}</span>)}
+      {words.map((word) => <span key={word} className={`tr-keyword tr-keyword--${tone}`}>{skillName(word)}</span>)}
     </div>
   )
 }

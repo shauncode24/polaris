@@ -33,7 +33,7 @@ function PrimaryJobCard({ job, match }) {
   if (!job) {
     return (
       <Panel title="Primary target job">
-        <EmptyState compact message="No target job yet." ctaLabel="Add a job" ctaTo="/job-intelligence" />
+        <EmptyState compact message="No target job yet." ctaLabel="Add a job" ctaTo="/job-intelligence?add=1" />
       </Panel>
     )
   }

@@ -1,5 +1,4 @@
 import { API_BASE_URL, apiFetch } from './client'
-import { authFetch } from './session'
 
 async function handle(response) {
   const data = await response.json().catch(() => ({}))
@@ -15,14 +14,6 @@ async function handle(response) {
 
 function authHeaders(token) {
   return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
-// Job selection reads from the Job Intelligence module directly — Skill
-// Gap never re-parses a JD, it only ever picks from what's already there.
-export function listParsedJobs(token) {
-  return authFetch(`${API_BASE_URL}/job-intelligence`, {
-    headers: { ...authHeaders(token) },
-  }).then(handle)
 }
 
 export function getSkillGapForJob(token, jobIntelligenceId, { regenerate = false } = {}) {

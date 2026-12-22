@@ -8,7 +8,7 @@ import ErrorMessage from '../common/ErrorMessage'
 import LoadError from '../common/LoadError'
 import ScoreRing from '../common/ScoreRing'
 import Working from '../common/Working'
-import JobIntelligenceForm from '../job-intelligence/JobIntelligenceForm'
+import JobForm from '../jobs/JobForm'
 import { topGaps } from '../jobs/topGaps'
 import ConfirmFirst from './ConfirmFirst'
 import OnboardingFrame from './OnboardingFrame'
@@ -110,11 +110,10 @@ function JobStep({ frame, setup, reload, onBack, onContinue }) {
         <div className="onb-job__form">
           {phase === 'reading' && <Working title="Reading the job description" />}
           <ErrorMessage>{error}</ErrorMessage>
-          <JobIntelligenceForm
+          <JobForm
             onSubmit={analyse}
             loading={busy}
             disabled={blocked}
-            title={null}
             note="AI reads the text and extracts skills and requirements."
             submitLabel="Analyse match"
             workingLabel="Analysing…"

@@ -20,7 +20,7 @@ const ConfirmEmailPage = lazy(() => import('./pages/ConfirmEmailPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const BuildProfilePage = lazy(() => import('./pages/BuildProfilePage'))
-const JobAnalyzerPage = lazy(() => import('./pages/JobAnalyzerPage'))
+const MatchPage = lazy(() => import('./pages/MatchPage'))
 const CareerPlannerPage = lazy(() => import('./pages/CareerPlannerPage'))
 const InterviewPrepPage = lazy(() => import('./pages/InterviewPrepPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
@@ -29,7 +29,9 @@ const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
 const GitHubPage = lazy(() => import('./pages/GitHubPage'))
 const LeetCodePage = lazy(() => import('./pages/LeetCodePage'))
 const IdentityPage = lazy(() => import('./pages/IdentityPage'))
-const JobIntelligencePage = lazy(() => import('./pages/JobIntelligencePage'))
+const JobsPage = lazy(() => import('./pages/JobsPage'))
+const JobLayout = lazy(() => import('./components/layout/JobLayout'))
+const JobOverviewPage = lazy(() => import('./pages/JobOverviewPage'))
 const TailoredResumePage = lazy(() => import('./pages/TailoredResumePage'))
 const InterviewKitPage = lazy(() => import('./pages/InterviewKitPage'))
 
@@ -53,7 +55,6 @@ function App() {
               <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
                 <Route path="/home" element={<DashboardPage />} />
                 <Route path="/account" element={<AccountPage />} />
-                <Route path="/jobs" element={<JobAnalyzerPage />} />
                 <Route path="/career-planner" element={<CareerPlannerPage />} />
                 <Route path="/interview" element={<InterviewPrepPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
@@ -62,9 +63,13 @@ function App() {
                 <Route path="/github" element={<GitHubPage />} />
                 <Route path="/leetcode" element={<LeetCodePage />} />
                 <Route path="/identity" element={<IdentityPage />} />
-                <Route path="/job-intelligence" element={<JobIntelligencePage />} />
-                <Route path="/tailored-resume" element={<TailoredResumePage />} />
-                <Route path="/interview-kit" element={<InterviewKitPage />} />
+                <Route path="/job-intelligence" element={<JobsPage />} />
+                <Route element={<JobLayout />}>
+                  <Route path="/job" element={<JobOverviewPage />} />
+                  <Route path="/jobs" element={<MatchPage />} />
+                  <Route path="/tailored-resume" element={<TailoredResumePage />} />
+                  <Route path="/interview-kit" element={<InterviewKitPage />} />
+                </Route>
               </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

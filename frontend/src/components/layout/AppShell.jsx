@@ -5,6 +5,7 @@ import ErrorBoundary from '../common/ErrorBoundary'
 import Loading from '../common/Loading'
 import { IconMenu } from '../icons/DashboardIcons'
 import Logo from './Logo'
+import { isJobTab } from './navigation'
 import Sidebar from './Sidebar'
 import './AppShell.css'
 
@@ -75,10 +76,11 @@ function AppShell({ children }) {
           <ThemeToggle />
         </div>
         <main className="app__main" id="main" tabIndex={-1}>
-          {/* A page that crashes leaves the navigation usable; the next one starts clean. */}
-          <ErrorBoundary key={pathname} inFrame>
+          {/* A page that crashes leaves the navigation usable; the next one starts clean.
+              The tabs of one job share a frame, which stays between them. */}
+          <ErrorBoundary key={isJobTab(pathname) ? 'job' : pathname} inFrame>
             {/* The navigation stays while a page's code is fetched. */}
-            <Suspense fallback={<Loading />}>{children ?? <Outlet />}</Suspense>
+            <Suspense fallback={<div className="page"><Loading /></div>}>{children ?? <Outlet />}</Suspense>
           </ErrorBoundary>
         </main>
       </div>

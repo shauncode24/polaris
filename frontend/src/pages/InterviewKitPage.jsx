@@ -1,58 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { listJobIntelligenceProfiles } from '../api/jobIntelligence'
 import { generateInterviewKit, getInterviewKit, matchKitEvidence } from '../api/interviewKit'
 import ProgressSummary from '../components/interview/kit/ProgressSummary'
 import QuestionCard from '../components/interview/kit/QuestionCard'
 import StudyPlanPanel from '../components/interview/kit/StudyPlanPanel'
 import { CATEGORY_LABELS } from '../components/interview/kit/labels'
-import PageHeader from '../components/common/PageHeader'
 import EmptyState from '../components/common/EmptyState'
 import ErrorMessage from '../components/common/ErrorMessage'
 import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
 import Working from '../components/common/Working'
-import JobTabs from '../components/layout/JobTabs'
 import './InterviewKitPage.css'
+import './JobOverviewPage.css'
 
 const STUDY = 'study'
 
-function jobLabel(job) {
-  const name = [job.role || 'Untitled role', job.company].filter(Boolean).join(' @ ')
-  return job.is_primary ? `${name} (primary target)` : name
-}
-
 export default function InterviewKitPage() {
   const { token } = useAuth()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { job: { id: jobId } } = useOutletContext()
 
-  const [jobs, setJobs] = useState(null) // null until loaded
   const [page, setPage] = useState(null)
   const [loading, setLoading] = useState(false)
   const [working, setWorking] = useState(null) // { jobId, message } while a kit is made or matched
   const [tab, setTab] = useState(null)
   const [revision, setRevision] = useState(0) // bumped when practice or the kit changes
-  const [jobsError, setJobsError] = useState('')
   const [loadError, setLoadError] = useState(null) // { message, version }
   const [error, setError] = useState(null) // a failed action: { message, retry?, retryLabel? }
 
-  const requested = searchParams.get('jobId')
-  // The list puts the primary target first.
-  const jobId = jobs?.find((job) => job.id === requested)?.id ?? jobs?.[0]?.id ?? null
   // Counts what is being looked at, so a late reply about something else is dropped.
   const shown = useRef(0)
   const openJob = useRef(null)
   openJob.current = jobId
-
-  const loadJobs = useCallback(() => {
-    setJobsError('')
-    listJobIntelligenceProfiles(token)
-      .then(setJobs)
-      .catch((err) => setJobsError(err.message))
-  }, [token])
-
-  useEffect(() => { loadJobs() }, [loadJobs])
 
   async function load(id, version = null) {
     const request = ++shown.current
@@ -73,7 +52,7 @@ export default function InterviewKitPage() {
   }
 
   useEffect(() => {
-    if (jobId) load(jobId)
+    load(jobId)
     return () => { shown.current += 1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId, token])
@@ -143,35 +122,9 @@ export default function InterviewKitPage() {
   }
 
   return (
-    <div className="page page--narrow">
-      <PageHeader
-        title="Interview kit"
-        crumbs={[{ label: 'Jobs', to: '/job-intelligence' }]}
-        description="Questions for one job, each matched to your own work. Practise them and see what to study."
-      />
-      <JobTabs />
-
-      {jobsError && <LoadError what="your saved jobs" reason={jobsError} onRetry={loadJobs} />}
-      {jobs === null && !jobsError && <Loading what="your jobs" />}
-
-      {jobs?.length === 0 && (
-        <EmptyState
-          title="No jobs saved yet"
-          message="Add a job description first: the questions come from it."
-          ctaLabel="Add a job"
-          ctaTo="/job-intelligence"
-        />
-      )}
-
-      {jobId && (
+    <div className="job-over job-over--narrow">
+      {kit && (
         <div className="ik-card ik-toolbar">
-          <label>
-            <span className="ik-label">Job</span>
-            <select value={jobId} onChange={(event) => setSearchParams({ jobId: event.target.value })}>
-              {jobs.map((job) => <option key={job.id} value={job.id}>{jobLabel(job)}</option>)}
-            </select>
-          </label>
-
           {kit && current.versions.length > 1 && (
             <label>
               <span className="ik-label">Version</span>
@@ -191,7 +144,7 @@ export default function InterviewKitPage() {
             disabled={!current || loading || busy}
             onClick={generate}
           >
-            {kit ? 'Generate new version' : 'Generate kit'}
+            Generate new version
           </button>
         </div>
       )}

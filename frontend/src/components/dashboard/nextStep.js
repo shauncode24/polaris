@@ -42,7 +42,7 @@ export function nextStep({ resume, evidence, job, tailoredResume }, progress) {
       title: 'Add a job',
       body: 'Paste a job description to see how your profile matches it.',
       label: 'Add a job',
-      to: '/job-intelligence',
+      to: '/job-intelligence?add=1',
     }
   }
   const query = `?jobId=${job.id}`

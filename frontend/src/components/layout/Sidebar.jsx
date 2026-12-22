@@ -5,7 +5,7 @@ import { IconFolder, IconHome, IconSparkle } from '../icons/DashboardIcons'
 import { IconChevronLeft, IconClose } from '../icons/OnboardingIcons'
 import AccountMenu from './AccountMenu'
 import Logo from './Logo'
-import { JOB_PAGES } from './navigation'
+import { JOB_TABS } from './navigation'
 import './Sidebar.css'
 
 const GROUPS = [
@@ -23,7 +23,7 @@ const GROUPS = [
   {
     label: 'Apply',
     items: [
-      { to: '/job-intelligence', label: 'Jobs', icon: IconBriefcase, covers: JOB_PAGES.map((page) => page.to) },
+      { to: '/job-intelligence', label: 'Jobs', icon: IconBriefcase, covers: JOB_TABS.map((page) => page.to) },
       { to: '/interview', label: 'Practice coach', icon: IconChat },
     ],
   },

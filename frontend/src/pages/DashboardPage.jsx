@@ -43,7 +43,7 @@ function DashboardPage() {
   const waiting = setup?.kit && !progress.data && !progress.error
   const step = setup && !waiting ? nextStep(setup, progress.data) : null
 
-  const addJob = { label: 'Add a job', onClick: () => navigate('/job-intelligence') }
+  const addJob = { label: 'Add a job', onClick: () => navigate('/job-intelligence?add=1') }
   const practise = {
     label: 'Practise a question',
     onClick: () => navigate(setup?.kit ? `/interview-kit?jobId=${jobId}` : '/interview'),

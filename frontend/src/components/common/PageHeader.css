@@ -12,7 +12,7 @@
 .page-header__title { margin: 4px 0; font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
 .page-header__description { color: var(--text); overflow-wrap: anywhere; }
 .page-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.page-header__more { display: none; position: relative; }
+.page-header__more { display: none; }
 
 /* The top bar carries the appearance switch on narrow screens. */
 @media (max-width: 900px) {
@@ -26,29 +26,4 @@
   .page-header__actions > .btn:not(.page-header__secondary) { flex: 1; }
   .page-header__secondary.btn { display: none; }
   .page-header__more { display: block; margin-left: auto; }
-  .page-header__menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 20;
-    min-width: 200px;
-    display: flex;
-    flex-direction: column;
-    padding: 6px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-  }
-  .page-header__menu button {
-    min-height: 44px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--ink);
-    text-align: left;
-  }
-  .page-header__menu button:hover { background: var(--selected); }
-  .page-header__menu button:disabled { opacity: 0.5; cursor: default; }
 }

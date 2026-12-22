@@ -28,7 +28,7 @@ function Progress({ progress, to }) {
 // How far the target job's interview kit has been practised. `kit` is null when
 // it couldn't be checked.
 function PracticeCard({ job, kit, progress, onRetry }) {
-  const to = job ? `/interview-kit?jobId=${job.id}` : '/job-intelligence'
+  const to = job ? `/interview-kit?jobId=${job.id}` : '/job-intelligence?add=1'
   return (
     <Panel title="Interview practice" to="/interview" linkLabel="Practice coach">
       {!job ? (

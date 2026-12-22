@@ -181,5 +181,5 @@
 @media (max-width: 600px) {
   .onb-plan { grid-template-columns: minmax(0, 1fr); }
   .onb__title { font-size: 24px; }
-  .onb-field input, .onb-skill button, .onb .ji-form-card__tab { min-height: 44px; }
+  .onb-field input, .onb-skill button { min-height: 44px; }
 }

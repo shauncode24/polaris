@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getGithubWorkspace } from '../api/github'
 import { getInterviewKit } from '../api/interviewKit'
-import { listJobIntelligenceProfiles } from '../api/jobIntelligence'
+import { listJobs } from '../api/jobIntelligence'
 import { getLinkedInWorkspace } from '../api/linkedin'
 import { getLeetcodeWorkspace, getProfileData } from '../api/profile'
 import { getResumeWorkspace } from '../api/resume'
@@ -17,7 +17,7 @@ const unknown = (err) => ({ has_data: false, error: err.message })
 async function fetchSetup(token, documents) {
   const [resume, jobs, github, leetcode, linkedin, evidence] = await Promise.all([
     getResumeWorkspace(token),
-    listJobIntelligenceProfiles(token),
+    listJobs(token),
     getGithubWorkspace(token).catch(unknown),
     getLeetcodeWorkspace(token).catch(unknown),
     getLinkedInWorkspace(token).catch(unknown),

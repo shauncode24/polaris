@@ -1,40 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ThemeToggle from '../auth/ThemeToggle'
 import EmailConfirmationBanner from '../auth/EmailConfirmationBanner'
 import Button from './Button'
-import useDismiss from './useDismiss'
+import Menu from './Menu'
 import './PageHeader.css'
-
-// On phones the secondary actions move into this menu.
-function MoreMenu({ actions }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef(null)
-  const close = useCallback(() => setOpen(false), [])
-  useDismiss(open, close, ref)
-
-  return (
-    <div className="page-header__more" ref={ref}>
-      <Button variant="outline" aria-label="More actions" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        &hellip;
-      </Button>
-      {open && (
-        <div className="page-header__menu">
-          {actions.map((action) => (
-            <button
-              key={action.label}
-              type="button"
-              disabled={action.disabled}
-              onClick={() => { close(); action.onClick() }}
-            >
-              {action.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 // The heading of every signed-in page. `crumbs` are the places above this page:
 // {label, to?}. `primary` is any element; `secondary` is [{label, onClick, disabled?}].
@@ -74,7 +44,8 @@ function PageHeader({ title, description, crumbs = [], primary, secondary = [] }
             </Button>
           ))}
           {primary}
-          {secondary.length > 0 && <MoreMenu actions={secondary} />}
+          {/* On phones the secondary actions move into this menu. */}
+          {secondary.length > 0 && <div className="page-header__more"><Menu label="More actions" actions={secondary} /></div>}
           <div className="page-header__theme"><ThemeToggle /></div>
         </div>
       </header>

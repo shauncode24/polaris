@@ -29,7 +29,7 @@ const FRAMING_CHIPS = [
   { key: 'explain_simply', label: 'Explain Simply', framing: "Explain this project in plain terms, like you're describing it to a non-technical person." },
   { key: 'technical_deep_dive', label: 'Technical Deep Dive', framing: 'Give me a technical deep dive, including the hardest engineering decision made.' },
   { key: 'architecture', label: 'Architecture Review', framing: "Walk me through the architecture — strengths, weaknesses, and what you'd improve given more time." },
-  { key: 'behavioral', label: 'Behavioral Story', framing: 'What behavioral stories (ownership, conflict, failure) does this project let me tell?' },
+  { key: 'behavioral', label: 'Behavioural story', framing: 'What behavioural stories (ownership, conflict, failure) does this project let me tell?' },
   { key: 'system_design', label: 'System Design', framing: 'Turn this into a system design interview question and answer it the way it was built.' },
   { key: 'recruiter', label: 'Recruiter View', framing: 'What would a recruiter ask about this in a 20-second resume skim?' },
 ]

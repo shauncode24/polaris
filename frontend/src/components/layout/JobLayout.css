@@ -1,0 +1,7 @@
+.job-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.job-bar:empty { display: none; }
+.job-bar .job-bar__switch { flex: 0 1 380px; flex-direction: row; align-items: center; gap: 10px; margin-left: auto; }
+.job-bar__switch > span { flex: none; }
+@media (max-width: 600px) {
+  .job-bar .job-bar__switch { flex: 1 1 100%; margin-left: 0; }
+}

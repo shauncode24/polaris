@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { listParsedJobs } from '../api/skillGap'
+import { listJobs } from '../api/jobIntelligence'
 import {
   askInterviewQuestion,
   correctInterviewResponse,
@@ -64,7 +64,7 @@ function InterviewPrepPage() {
   useEffect(() => {
     let cancelled = false
     setJobsError('')
-    listParsedJobs(token)
+    listJobs(token)
       .then((items) => {
         if (cancelled) return
         setJobs(items)

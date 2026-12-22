@@ -1,7 +1,7 @@
 export const CATEGORY_LABELS = {
   technical_depth: 'Technical depth',
   system_design: 'System design',
-  behavioral: 'Behavioral',
+  behavioral: 'Behavioural',
   role_specific: 'Role specific',
 }
 
