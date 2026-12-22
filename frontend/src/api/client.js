@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './config'
+import { workStarted } from './runningWork'
 import { authFetch } from './session'
 
 // Slow requests (mostly AI work) are answered with 202 and a job id; the job is
@@ -21,7 +22,8 @@ async function waitForJob(jobId, headers) {
     try {
       response = await authFetch(`${API_BASE_URL}/background-jobs/${jobId}`, { headers })
     } catch (error) {
-      failedChecks += 1
+      // The work goes on without the connection, so wait for it to come back.
+      if (navigator.onLine) failedChecks += 1
       if (failedChecks >= MAX_FAILED_CHECKS) throw error
       continue
     }
@@ -41,9 +43,17 @@ async function waitForJob(jobId, headers) {
 export async function apiFetch(url, options = {}) {
   const response = await authFetch(url, options)
   if (response.status !== 202) return response
-  const { job_id: jobId } = await response.json()
+  const { job_id: jobId, kind } = await response.json()
   const authorization = options.headers?.Authorization
-  return waitForJob(jobId, authorization ? { Authorization: authorization } : {})
+  const finished = workStarted(jobId, kind)
+  try {
+    const result = await waitForJob(jobId, authorization ? { Authorization: authorization } : {})
+    finished(result.ok)
+    return result
+  } catch (error) {
+    finished(false)
+    throw error
+  }
 }
 
 // Saves the body of a response through the browser's download, under the name

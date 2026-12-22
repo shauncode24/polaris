@@ -95,7 +95,6 @@ function IdentityPage() {
     setError('')
     try {
       setIdentity(await refreshEngineeringIdentity(token))
-      toast({ title: 'Engineering identity updated.' })
     } catch (err) {
       setError(err.message)
     } finally {

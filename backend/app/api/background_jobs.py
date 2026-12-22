@@ -34,7 +34,7 @@ async def run_in_background(
 ) -> JSONResponse:
     """What a route returns for slow work. See `jobs.start`."""
     job_id = await jobs.start(user_id, kind, work, inputs=inputs, needs_model=needs_model)
-    return JSONResponse(status_code=202, content={"job_id": str(job_id), "status": "running"})
+    return JSONResponse(status_code=202, content={"job_id": str(job_id), "kind": kind, "status": "running"})
 
 
 @router.get("/{background_job_id}", response_model=BackgroundJobStatus)

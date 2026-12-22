@@ -5,6 +5,7 @@ import ErrorBoundary from '../common/ErrorBoundary'
 import Loading from '../common/Loading'
 import { IconMenu } from '../icons/DashboardIcons'
 import Logo from './Logo'
+import Notices from './Notices'
 import { isJobTab } from './navigation'
 import Sidebar from './Sidebar'
 import './AppShell.css'
@@ -75,6 +76,7 @@ function AppShell({ children }) {
           <span className="app__name"><Logo />Polaris</span>
           <ThemeToggle />
         </div>
+        <Notices />
         <main className="app__main" id="main" tabIndex={-1}>
           {/* A page that crashes leaves the navigation usable; the next one starts clean.
               The tabs of one job share a frame, which stays between them. */}
