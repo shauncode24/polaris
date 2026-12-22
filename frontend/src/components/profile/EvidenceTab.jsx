@@ -1,11 +1,10 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import Card from '../common/Card'
 import EmptyState from '../common/EmptyState'
 import { skillName } from '../common/skillName'
 import EntrySection from './EntrySection'
 import PendingLinks from './PendingLinks'
-import ProjectDetails from './ProjectDetails'
 import { searchable, SECTIONS } from './sections'
 import SkillsSection from './SkillsSection'
 import { skillSources } from './skillSources'
@@ -32,8 +31,6 @@ function EvidenceTab({ evidence, actions }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
   const [source, setSource] = useState('all')
-  const [openProject, setOpenProject] = useState(null)
-  const closeProject = useCallback(() => setOpenProject(null), [])
 
   const text = query.trim().toLowerCase()
   const filtering = Boolean(text) || status !== 'all' || source !== 'all'
@@ -122,7 +119,6 @@ function EvidenceTab({ evidence, actions }) {
           section={section}
           items={items}
           onReview={actions.review}
-          onOpen={section.kind === 'projects' ? setOpenProject : undefined}
         >
           {section.kind === 'projects' && links.length > 0 && (
             <PendingLinks links={links} onLink={actions.linkProject} onDismiss={actions.dismissLink} />
@@ -141,10 +137,6 @@ function EvidenceTab({ evidence, actions }) {
 
       {filtering && shown.length === 0 && !showSkills && (
         <EmptyState compact message="Nothing matches." ctaLabel="Clear filters" onCta={clear} />
-      )}
-
-      {openProject && (
-        <ProjectDetails key={openProject} projectId={openProject} onClose={closeProject} onChanged={actions.refresh} />
       )}
     </>
   )

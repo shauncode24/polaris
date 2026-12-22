@@ -12,7 +12,6 @@ import logging
 from datetime import datetime, timezone
 
 from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.llm import Prompt, llm_json
@@ -23,7 +22,6 @@ from app.services.evidence.state import evidence_cutoff
 from app.models.inference import PortfolioNarrativeReview, ProjectClaimAuditReview
 from app.prompts.projects.portfolio_narrative import PORTFOLIO_NARRATIVE_SYSTEM_PROMPT
 from app.schemas.projects.project_intelligence import PortfolioNarrativeLLMOutput, PortfolioNarrativeReport
-from app.services.projects.linking import normalize_name
 
 logger = logging.getLogger(__name__)
 

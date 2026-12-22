@@ -12,7 +12,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.facts import Project, Resume
+from app.models.facts import Project
 from app.models.github_analysis import GithubProjectAnalysis
 
 _PREFIX_RE = re.compile(r"^project\s*\d+\s*[:\-\s]\s*", re.IGNORECASE)

@@ -1,3 +1,4 @@
+import AiChip from '../common/AiChip'
 import Button from '../common/Button'
 import Chip from '../common/Chip'
 import EmptyState from '../common/EmptyState'
@@ -33,9 +34,7 @@ function CoachTab({ review, recommendations, running, error, onRun }) {
       {review ? (
         <Section
           title="AI coach"
-          side={review.analysis_degraded
-            ? <Chip tone="warning">Simplified: the AI didn&apos;t answer</Chip>
-            : <Chip tone="ai">Written by AI</Chip>}
+          side={<AiChip degraded={review.analysis_degraded} />}
         >
           <p>{review.interview_coach}</p>
           {review.learning_strategy && <div className="sec-group"><h3>Learning strategy</h3><p>{review.learning_strategy}</p></div>}

@@ -1,3 +1,4 @@
+import AiChip from '../common/AiChip'
 import Button from '../common/Button'
 import Chip from '../common/Chip'
 import EmptyState from '../common/EmptyState'
@@ -14,9 +15,7 @@ function Review({ review, running, onRun }) {
     <>
       <Section
         title="Summary"
-        side={review.analysis_degraded
-          ? <Chip tone="warning">Simplified: the AI didn&apos;t answer</Chip>
-          : <Chip tone="ai">Written by AI</Chip>}
+        side={<AiChip degraded={review.analysis_degraded} />}
       >
         <p>{review.engineering_assessment}</p>
         <ItemList title="Strengths" items={habits.filter((h) => h.is_strength).map((h) => h.observation)} />

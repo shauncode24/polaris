@@ -1,7 +1,8 @@
-import { formatDate } from '../../utils/formatDate'
 import { Link } from 'react-router-dom'
+import { formatDate } from '../../utils/formatDate'
 import Chip from '../common/Chip'
 import EmptyState from '../common/EmptyState'
+import { matchTone } from '../jobs/jobText'
 import { newestFirst } from './newestFirst'
 import Panel from './Panel'
 
@@ -31,7 +32,7 @@ function RecentJobsCard({ jobs }) {
                     <strong>{job.role || 'Untitled role'}</strong>
                     <span className="home-note">{[job.company, added(job.created_at)].filter(Boolean).join(' · ')}</span>
                   </span>
-                  {match != null && <Chip tone={match >= 75 ? 'success' : 'warning'}>{Math.round(match)}% match</Chip>}
+                  {match != null && <Chip tone={matchTone(match)}>{Math.round(match)}% match</Chip>}
                 </Link>
               </li>
             )

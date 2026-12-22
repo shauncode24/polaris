@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.services.projects.scoring import compute_rating, compute_status, compute_tier, derive_engineering_tags
 from app.services.projects.repo_linking import build_repo_lookup
 from app.services.projects.claim_audit import audit_project_claims
-from app.services.projects.linking import normalize_name
 
 from app.services.evidence.review import dedupe_visible
 from app.models.facts import GithubSnapshot, Project
@@ -18,12 +17,12 @@ ABANDONMENT_STALE_DAYS = 60
 ABANDONMENT_QUALITY_FLOOR = 45
 
 
-def _fallback_tagline(name: str, description: str | None) -> str:
+def _fallback_tagline(description: str | None) -> str:
     if description:
         first_sentence = description.strip().split(".")[0].strip()
         if first_sentence:
             return first_sentence if len(first_sentence) <= 80 else first_sentence[:77].rstrip() + "..."
-    return name
+    return ""
 
 
 def _last_worked_on(matched_analysis) -> datetime | None:
@@ -143,7 +142,7 @@ async def build_projects_overview(db: AsyncSession, user_id) -> ProjectsOverview
             ProjectCard(
                 id=str(p.id),
                 name=p.name,
-                tagline=p.tagline or _fallback_tagline(p.name, p.description),
+                tagline=p.tagline or _fallback_tagline(p.description),
                 description=p.description,
                 stack=(p.stack or [s["name"] for s in project_skills])[:6],
                 capabilities=list(project_capabilities),

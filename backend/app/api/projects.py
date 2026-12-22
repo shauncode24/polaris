@@ -1,13 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
 from app.api.background_jobs import run_in_background
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.models.facts import GithubSnapshot, Project, User
-from app.models.structure import ProjectCapability
+from app.models.facts import User
 from app.models.github_analysis import GithubProjectAnalysis
 from app.schemas.projects.projects import ProjectsInsightsResponse, ProjectsOverviewResponse, LinkProjectRequest
 from app.schemas.projects.project_intelligence import (
@@ -52,38 +51,10 @@ async def get_projects_insights(
     recommendations = await build_project_recommendations(db, current_user.id, overview=overview)
     milestones = await build_recent_milestones(db, current_user.id)
 
-    project_rows_result = await db.execute(
-        select(Project.id, Project.resume_id).where(Project.user_id == current_user.id)
-    )
-    project_rows = project_rows_result.all()
-    project_ids = [row[0] for row in project_rows]
-    resume_backed_projects = sum(1 for row in project_rows if row[1] is not None)
-
-    capability_count = 0
-    if project_ids:
-        cap_result = await db.execute(
-            select(func.count(func.distinct(ProjectCapability.capability_id)))
-            .where(ProjectCapability.project_id.in_(project_ids))
-        )
-        capability_count = cap_result.scalar_one() or 0
-
-    connected_repos_result = await db.execute(
-        select(func.count(func.distinct(GithubSnapshot.repo_name)))
-        .where(GithubSnapshot.user_id == current_user.id)
-    )
-    connected_repositories = connected_repos_result.scalar_one() or 0
-
-    source_coverage = {
-        "resume_uploads": resume_backed_projects,
-        "connected_repositories": connected_repositories,
-        "capabilities_evidenced": capability_count,
-    }
-
     return ProjectsInsightsResponse(
         comparison=comparison,
         recommendations=recommendations,
         milestones=milestones,
-        source_coverage=source_coverage,
     )
 
 

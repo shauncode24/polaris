@@ -1,156 +1,108 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
-import { listProjects, getProjectsInsights, getGoalAwareRanking } from '../api/projects'
-import CollapsibleSection from '../components/common/CollapsibleSection'
-import ProjectsHeader from '../components/projects/ProjectsHeader'
-import ProjectsStatsGrid from '../components/projects/ProjectsStatsGrid'
-import ProjectGallery from '../components/projects/ProjectGallery'
-import AIRecommendationsPanel from '../components/projects/AIRecommendationsPanel'
-import RecentMilestonesPanel from '../components/projects/RecentMilestonesPanel'
-import EvidenceCoveragePanel from '../components/projects/EvidenceCoveragePanel'
-import PortfolioNarrativePanel from '../components/projects/PortfolioNarrativePanel'
-import ProjectDetailModal from '../components/projects/ProjectDetailModal'
-import PageHeader from '../components/common/PageHeader'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { getGoalAwareRanking, getProjectsInsights, listProjects } from '../api/projects'
+import EmptyState from '../components/common/EmptyState'
 import ErrorMessage from '../components/common/ErrorMessage'
-import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
+import Loading from '../components/common/Loading'
+import PageHeader from '../components/common/PageHeader'
+import Tabs from '../components/common/Tabs'
+import PortfolioSummary from '../components/projects/PortfolioSummary'
+import ProjectList from '../components/projects/ProjectList'
+import ProjectPage from '../components/projects/ProjectPage'
+import { isInterviewReady } from '../components/projects/projectText'
+import Suggestions from '../components/projects/Suggestions'
+import { useAuth } from '../contexts/AuthContext'
+import { useTab } from '../hooks/useTab'
 import './ProjectsPage.css'
 
+const TABS = [['projects', 'Projects'], ['improve', 'What to improve'], ['summary', 'Summary']]
+
+function Figures({ stats, projects }) {
+  const figures = [
+    [stats.total, stats.total === 1 ? 'project' : 'projects'],
+    [projects.filter(isInterviewReady).length, 'interview ready'],
+    [projects.filter((project) => project.matched_repo_name).length, 'with a repository'],
+    [stats.technologies, 'technologies'],
+  ]
+  return <ul className="sec-figures">{figures.map(([value, label]) => <li key={label}><strong>{value}</strong><span>{label}</span></li>)}</ul>
+}
+
+// The list, or with `?project=` one project from it.
 function ProjectsPage() {
   const { token } = useAuth()
   const navigate = useNavigate()
-
-  const [overview, setOverview] = useState(null)
-  const [insights, setInsights] = useState(null)
-  const [leadProjectId, setLeadProjectId] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [analyzing, setAnalyzing] = useState(false)
+  const tab = useTab(TABS)
+  const [params] = useSearchParams()
+  const wanted = params.get('project')
+  const [data, setData] = useState(null) // { overview, insights, ranked }
   const [error, setError] = useState('')
-  const [detailProject, setDetailProject] = useState(null)
 
-  const loadAll = useCallback(async () => {
+  const load = useCallback(async () => {
     setError('')
     try {
-      const [overviewData, insightsData, rankingData] = await Promise.all([
+      const [overview, insights, ranking] = await Promise.all([
         listProjects(token),
         getProjectsInsights(token),
-        getGoalAwareRanking(token).catch(() => null),
+        getGoalAwareRanking(token).catch(() => null), // only the order
       ])
-      setOverview(overviewData)
-      setInsights(insightsData)
-      setLeadProjectId(rankingData?.ranked?.[0]?.project_id || null)
+      setData({ overview, insights, ranked: ranking?.ranked ?? [] })
     } catch (err) {
-      setError(err.message || 'Could not load your projects.')
+      setError(err.message)
     }
   }, [token])
+  useEffect(() => { load() }, [load])
 
-  const firstLoad = useCallback(() => {
-    setLoading(true)
-    loadAll().finally(() => setLoading(false))
-  }, [loadAll])
-
-  useEffect(() => { firstLoad() }, [firstLoad])
-
-  async function handleAnalyzeAll() {
-    setAnalyzing(true)
-    try {
-      await loadAll()
-    } finally {
-      setAnalyzing(false)
-    }
-  }
-
-  function handleOpenProject(project) {
-    if (project.repo_url) {
-      window.open(project.repo_url, '_blank', 'noopener,noreferrer')
-    } else {
-      navigate('/profile')
-    }
-  }
-
-  if (!overview) {
+  const projects = data?.overview.projects ?? []
+  const project = wanted && projects.find((item) => item.id === wanted)
+  if (project) {
     return (
-      <div className="page">
-        <PageHeader
-          title="Projects"
-          crumbs={[{ label: 'Profile' }]}
-          description="What proves your hands-on engineering capability?"
-        />
-        {loading || !error
-          ? <Loading what="your projects" />
-          : <LoadError what="your projects" reason={error} onRetry={firstLoad} />}
-      </div>
+      <ProjectPage
+        key={project.id}
+        project={project}
+        reasons={data.ranked.find((item) => item.project_id === project.id)?.reasons}
+        suggestions={data.insights.recommendations.filter((item) => item.project_id === project.id)}
+        onChanged={load}
+      />
     )
   }
 
-  const projects = overview?.projects || []
-  const interviewReadyCount = projects.filter(
-    (p) => p.tier === 'Flagship Project' || p.tier === 'Career Project'
-  ).length
-
   return (
-    <>
-      <div className="page">
-        <PageHeader
-          title="Projects"
-          crumbs={[{ label: 'Profile' }]}
-          description="What proves your hands-on engineering capability?"
-        />
-
-        <ProjectsHeader
-          onAnalyzeAll={handleAnalyzeAll}
-          analyzing={analyzing}
-          projectCount={projects.length}
-          interviewReadyCount={interviewReadyCount}
-        />
-
-        <ErrorMessage onRetry={handleAnalyzeAll}>{error && `Couldn't refresh your projects. ${error}`}</ErrorMessage>
-
-        <ProjectsStatsGrid stats={overview?.stats} />
-
-        {/* Executive summary of the whole portfolio comes first —
-            collapsed after the first visit is a later enhancement;
-            for now it opens expanded since it's the most useful read. */}
-        <PortfolioNarrativePanel />
-
-        <section className="projects-page__section">
-          <h2 className="projects-page__section-title">Engineering Portfolio</h2>
-          <p className="projects-page__section-lead">
-            One row per project — the recommended lead project is flagged inline.
-          </p>
-          <ProjectGallery
-            projects={projects}
-            leadProjectId={leadProjectId}
-            onOpenProject={handleOpenProject}
-            onAddProject={() => navigate('/profile')}
-            onViewDetails={setDetailProject}
-          />
-        </section>
-
-        {insights?.recommendations?.length > 0 && (
-          <AIRecommendationsPanel recommendations={insights.recommendations} />
-        )}
-
-        <EvidenceCoveragePanel
-          coverage={insights?.source_coverage}
-          interviewReadyCount={interviewReadyCount}
-        />
-
-        <CollapsibleSection title="Recent Activity" dense defaultOpen={false}>
-          <RecentMilestonesPanel milestones={insights?.milestones} />
-        </CollapsibleSection>
-      </div>
-
-      {detailProject && (
-        <ProjectDetailModal
-          project={detailProject}
-          recommendations={insights?.recommendations}
-          onClose={() => setDetailProject(null)}
-          onLinkConfirmed={loadAll}
-        />
-)}
-    </>
+    <div className="page">
+      <PageHeader
+        title="Projects"
+        crumbs={[{ label: 'Profile' }]}
+        description="What proves your hands-on engineering ability."
+        secondary={[
+          { label: 'Edit on My profile', onClick: () => navigate('/profile') },
+          { label: 'Sync GitHub', onClick: () => navigate('/github') },
+        ]}
+      />
+      {!data ? (
+        error ? <LoadError what="your projects" reason={error} onRetry={load} /> : <Loading what="your projects" />
+      ) : (
+        <>
+          <ErrorMessage onRetry={load}>{error && `Couldn't refresh your projects. ${error}`}</ErrorMessage>
+          {wanted && <ErrorMessage>That project is no longer on your profile. These are the ones that are.</ErrorMessage>}
+          {projects.length === 0 ? (
+            <EmptyState
+              title="No projects yet"
+              message="Projects come from your resume and your GitHub repositories."
+              ctaLabel="Add a source"
+              ctaTo="/build-profile?step=sources"
+            />
+          ) : (
+            <>
+              <Figures stats={data.overview.stats} projects={projects} />
+              <Tabs label="Projects sections" tabs={TABS} />
+              {tab === 'projects' && <ProjectList projects={projects} ranked={data.ranked.map((item) => item.project_id)} />}
+              {tab === 'improve' && <Suggestions items={data.insights.recommendations} linked />}
+              {tab === 'summary' && <PortfolioSummary milestones={data.insights.milestones} />}
+            </>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 

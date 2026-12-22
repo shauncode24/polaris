@@ -6,7 +6,7 @@ from pydantic import BaseModel
 class ProjectCard(BaseModel):
     id: str
     name: str
-    tagline: str
+    tagline: str = ""  # empty when nothing says what the project is
     description: str | None = None
     stack: list[str] = []
     capabilities: list[str] = []
@@ -56,6 +56,7 @@ class ProjectComparison(BaseModel):
 class RecommendationItem(BaseModel):
     text: str
     impact: int = 0  # points of score, not just an ordering hint
+    project_id: str | None = None
 
 
 class MilestoneItem(BaseModel):
@@ -67,7 +68,6 @@ class ProjectsInsightsResponse(BaseModel):
     comparison: ProjectComparison | None = None
     recommendations: list[RecommendationItem] = []
     milestones: list[MilestoneItem] = []
-    source_coverage: dict = {}
 
 
 class LinkProjectRequest(BaseModel):

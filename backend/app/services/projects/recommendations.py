@@ -1,9 +1,5 @@
-"""Deterministic recommendation engine — reworked to (a) use
-GithubProjectAnalysis's VERIFIED has_tests/has_ci/has_readme instead of
-re-deriving a weaker signal from the resume-parsed stack array, and
-(b) rank suggestions by a REAL score-point impact, mirroring
-github_insights.py's build_ranked_recommendations, applied to the
-Projects module instead of being GitHub-only.
+"""What would improve each project most: rules over the verified repository
+analysis, ranked by the score points each would add.
 """
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +23,7 @@ IMPACT_STALE_HIGH_QUALITY = 6
 IMPACT_RETIRE_STALE_LOW_QUALITY = 3
 IMPACT_CONNECT_REPO = 6
 IMPACT_RAG_BENCHMARK = 4
-IMPACT_FALLBACK = 2
+IMPACT_THIN_DESCRIPTION = 4
 
 
 def _has_capability(project, keywords: set[str]) -> bool:
@@ -43,58 +39,45 @@ async def build_project_recommendations(db: AsyncSession, user_id, overview=None
     )
     analysis_by_repo_name = {a.repo_name: a for a in analysis_result.scalars().all()}
 
-    candidates: list[dict] = []
+    items: list[RecommendationItem] = []
 
     for project in overview.projects:
+        def suggest(text: str, impact: int, project_id: str = project.id) -> None:
+            items.append(RecommendationItem(text=text, impact=impact, project_id=project_id))
+
         matched = analysis_by_repo_name.get(project.matched_repo_name) if project.matched_repo_name else None
 
         if matched is not None:
             # Verified data only, never the resume's stack list.
             if not matched.has_tests:
-                candidates.append({"text": f"Add automated tests to {project.name}", "impact": IMPACT_MISSING_TESTS})
+                suggest(f"Add automated tests to {project.name}", IMPACT_MISSING_TESTS)
             if not matched.has_ci:
-                candidates.append({"text": f"Add CI to {project.name}", "impact": IMPACT_MISSING_CI})
+                suggest(f"Add CI to {project.name}", IMPACT_MISSING_CI)
             if not matched.has_readme:
-                candidates.append({"text": f"Write a clearer README for {project.name}", "impact": IMPACT_MISSING_README})
+                suggest(f"Write a README for {project.name}", IMPACT_MISSING_README)
         else:
             # No verified repo match — fall back to the resume-parsed
             # stack, a much weaker signal but still better than nothing.
             stack_lower = {s.lower() for s in project.stack}
             if "testing" not in stack_lower and not _has_capability(project, {"testing"}):
-                candidates.append({
-                    "text": f"Add a test suite to {project.name}",
-                    "impact": IMPACT_MISSING_TESTS // 2,
-                })
+                suggest(f"Add a test suite to {project.name}", IMPACT_MISSING_TESTS // 2)
 
-        if not project.description or len(project.description) < 60:
-            candidates.append({"text": f"Publish {project.name} with a clear README", "impact": IMPACT_MISSING_README})
+        if len(project.description or "") < 60:
+            suggest(f"Say more about {project.name}: what it does, and what you did", IMPACT_THIN_DESCRIPTION)
 
         stack_lower = {s.lower() for s in project.stack}
         if _has_capability(project, RAG_CAPABILITY_HINTS) or "rag" in stack_lower:
-            candidates.append({"text": f"Benchmark the {project.name} retrieval path", "impact": IMPACT_RAG_BENCHMARK})
+            suggest(f"Benchmark the {project.name} retrieval path", IMPACT_RAG_BENCHMARK)
 
         if not project.has_repo:
-            candidates.append({"text": f"Connect {project.name} to a GitHub repository", "impact": IMPACT_CONNECT_REPO})
+            suggest(f"Connect {project.name} to a GitHub repository", IMPACT_CONNECT_REPO)
 
         if project.claim_risk in ("high", "medium"):
-            candidates.append({
-                "text": f"Reconcile your resume claims for {project.name} with what the repo actually shows",
-                "impact": IMPACT_CLAIM_RISK,
-            })
+            suggest(f"Check what your resume says about {project.name} against its code", IMPACT_CLAIM_RISK)
 
         if project.abandonment_status == "resume_it":
-            candidates.append({
-                "text": f"Resume work on {project.name} — it's high-quality but stale",
-                "impact": IMPACT_STALE_HIGH_QUALITY,
-            })
+            suggest(f"Go back to {project.name}: it is good work that has gone quiet", IMPACT_STALE_HIGH_QUALITY)
         elif project.abandonment_status == "retire_it":
-            candidates.append({
-                "text": f"Archive or remove {project.name} from your portfolio — it's stale and low-quality, and likely diluting attention from your stronger work",
-                "impact": IMPACT_RETIRE_STALE_LOW_QUALITY,
-            })
+            suggest(f"Archive {project.name}, or leave it off your resume", IMPACT_RETIRE_STALE_LOW_QUALITY)
 
-    if not candidates:
-        candidates.append({"text": "Add architecture diagrams to your strongest project", "impact": IMPACT_FALLBACK})
-
-    candidates.sort(key=lambda c: c["impact"], reverse=True)
-    return [RecommendationItem(text=c["text"], impact=c["impact"]) for c in candidates[:4]]
+    return sorted(items, key=lambda item: item.impact, reverse=True)

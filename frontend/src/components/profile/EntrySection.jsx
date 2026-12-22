@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import Button from '../common/Button'
 import Card from '../common/Card'
 import ErrorMessage from '../common/ErrorMessage'
+import { projectLink } from '../projects/projectText'
 import { EditForm, ReviewActions, ReviewBadge, SourceBadges } from './evidence/ReviewControls'
 import { useReviewActions } from './evidence/useReviewActions'
 
@@ -25,7 +27,7 @@ function Technologies({ names = [] }) {
   )
 }
 
-function Entry({ section, item, ctl, onOpen }) {
+function Entry({ section, item, ctl }) {
   const editing = ctl.editingId === item.id
   const busy = ctl.busyId === item.id
   const line = section.line(item)
@@ -54,10 +56,8 @@ function Entry({ section, item, ctl, onOpen }) {
         <ReviewBadge item={item} />
         {!editing && (
           <>
-            {onOpen && !item.is_hidden && (
-              <Button type="button" variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>
-                Open details
-              </Button>
+            {section.kind === 'projects' && !item.is_hidden && (
+              <Button as={Link} to={projectLink(item.id)} variant="ghost" size="sm">Open details</Button>
             )}
             <ReviewActions
               item={item}
@@ -85,7 +85,7 @@ function Entry({ section, item, ctl, onOpen }) {
 }
 
 // One kind of entry. `items` are those the filters let through, hidden last.
-function EntrySection({ section, items, onReview, onOpen, children }) {
+function EntrySection({ section, items, onReview, children }) {
   const ctl = useReviewActions(section.kind, onReview)
   const visible = items.filter((item) => !item.is_hidden).length
 
@@ -101,7 +101,7 @@ function EntrySection({ section, items, onReview, onOpen, children }) {
         !children && <p className="prof-note">{section.empty}</p>
       ) : (
         <ul className="prof-list">
-          {items.map((item) => <Entry key={item.id} section={section} item={item} ctl={ctl} onOpen={onOpen} />)}
+          {items.map((item) => <Entry key={item.id} section={section} item={item} ctl={ctl} />)}
         </ul>
       )}
     </Card>

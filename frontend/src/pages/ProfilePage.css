@@ -100,19 +100,6 @@
 /* The cards are wider than in the setup: a lone button needn't fill one. */
 .prof-sources .onb-card > .btn, .prof-sources .onb-form > .btn { align-self: flex-start; }
 
-.prof-waiting {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 30;
-  width: min(360px, calc(100vw - 32px));
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-}
-
 @media (max-width: 1000px) {
   .prof-sources { grid-template-columns: minmax(0, 1fr); }
 }

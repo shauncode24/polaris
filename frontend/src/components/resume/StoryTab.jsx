@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { getResumeCoherence } from '../../api/resume'
 import { useAuth } from '../../contexts/AuthContext'
+import AiChip from '../common/AiChip'
 import Button from '../common/Button'
-import Chip from '../common/Chip'
 import ErrorMessage from '../common/ErrorMessage'
 import ExpandRow from '../common/ExpandRow'
 import Field from '../common/Field'
@@ -19,9 +19,7 @@ function Story({ report }) {
     <>
       <Section
         title={narrative.argued_role ? `It reads like: ${narrative.argued_role}` : 'What it says'}
-        side={report.analysis_degraded
-          ? <Chip tone="warning">Simplified: the AI didn&apos;t answer</Chip>
-          : <Chip tone="ai">Written by AI</Chip>}
+        side={<AiChip degraded={report.analysis_degraded} />}
       >
         {facts.target_role_alignment_pct != null && (
           <p>{Math.round(facts.target_role_alignment_pct)}% of it supports {facts.target_role}.</p>

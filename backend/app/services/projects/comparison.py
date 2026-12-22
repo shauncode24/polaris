@@ -1,10 +1,10 @@
 """Goal-aware project ranking: the whole portfolio scored against the target role
-(missing and held skills from the latest skill gap) when there is one.
+(the skills the latest comparison found evidence for) when there is one.
 Deterministic; the prose explanation comes from the Project Intelligence agent.
 """
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.evidence.matching import known_canonicals
 from app.services.job_intelligence.gap_results import get_latest_gap_result
 from app.schemas.projects.project_intelligence import GoalAwareRanking, PortfolioComparisonResponse
 from app.schemas.projects.projects import ComparisonMetric, ProjectComparison
@@ -29,12 +29,13 @@ ABANDONMENT_RETIRE_IT_PENALTY = 0.5
 _CLAIM_RISK_SEVERITY = {"high": 2, "medium": 1, "undersold": -1, None: 0}
 
 
-async def _latest_missing_skills(db: AsyncSession, user_id, job_intelligence_id=None) -> set[str]:
+async def _skills_shown_for_job(db: AsyncSession, user_id, job_intelligence_id=None) -> set[str]:
+    """What the latest compared job asks for that the user has evidence of."""
     gap_row = await get_latest_gap_result(db, user_id, job_intelligence_id)
     if gap_row is None:
         return set()
-    missing = (gap_row.report_json or {}).get("missing", [])
-    return {m.get("skill") for m in missing if m.get("skill")}
+    report = gap_row.report_json or {}
+    return {item["skill"] for item in report.get("have", []) + report.get("partial", []) if item.get("skill")}
 
 
 def _winner(a_name: str, b_name: str, a_value: float, b_value: float) -> str:
@@ -48,43 +49,37 @@ async def build_goal_aware_ranking(db: AsyncSession, user_id, job_intelligence_i
     if not overview.projects:
         return PortfolioComparisonResponse(ranked=[], lead_project=None, recommendation="")
 
-    missing_skills = await _latest_missing_skills(db, user_id, job_intelligence_id)
-    missing_lower = {s.lower() for s in missing_skills}
+    wanted = await _skills_shown_for_job(db, user_id, job_intelligence_id)
+    canonicals = await known_canonicals(db, {s for p in overview.projects for s in p.stack}) if wanted else {}
 
     ranked_items: list[GoalAwareRanking] = []
     for p in overview.projects:
-        stack_lower = {s.lower() for s in p.stack}
         reasons: list[str] = []
         score = BASE_WEIGHT * p.rating
 
-        if missing_skills:
-            # Reward overlap with the target job's requirements that this
-            # project ALREADY demonstrates (i.e. not itself a gap).
-            demonstrated_relevant = stack_lower - missing_lower
-            if demonstrated_relevant:
-                score += JD_MATCH_WEIGHT
-                reasons.append("Demonstrates skills relevant to your most recent target job")
+        # In proportion to how much of what the job asks for this project shows.
+        relevant = [s for s in p.stack if canonicals.get(s) in wanted]
+        if relevant:
+            score += JD_MATCH_WEIGHT * len({canonicals[s] for s in relevant}) / len(wanted)
+            reasons.append(f"Shows {', '.join(relevant)}, which your latest compared job asks for")
 
         if p.claim_risk in ("high", "medium"):
             score = apply_claim_risk_penalty(score, p.claim_risk)
-            reasons.append("Has unresolved claim-vs-implementation risk — resolve before leading with this one")
+            reasons.append("Your resume claims something its code doesn't show")
         elif p.claim_risk == "undersold":
             score += UNDERSOLD_BONUS
-            reasons.append("Undersold — real verified depth not yet reflected in its resume description")
+            reasons.append("Its code shows more than your resume says")
 
         if p.collaboration_mode in ("collaborative", "mixed"):
             score += COLLABORATION_BONUS
-            reasons.append("Shows real PR/review collaboration, not just solo commits")
+            reasons.append("Shows work with other people, through pull requests and reviews")
 
         if p.abandonment_status == "resume_it":
             score += ABANDONMENT_RESUME_IT_BONUS
-            reasons.append("High-quality but stale — worth resuming and re-surfacing before it's forgotten")
+            reasons.append("Good work that hasn't been touched for a while")
         elif p.abandonment_status == "retire_it":
             score -= ABANDONMENT_RETIRE_IT_PENALTY
-            reasons.append("Stale and low-quality — a weaker choice to lead with right now")
-
-        if not reasons:
-            reasons.append("Ranked by overall project rating")
+            reasons.append("Not touched for a while, and less complete than the others")
 
         ranked_items.append(GoalAwareRanking(
             project_id=p.id, project_name=p.name, score=round(score, 2), reasons=reasons,
@@ -92,8 +87,10 @@ async def build_goal_aware_ranking(db: AsyncSession, user_id, job_intelligence_i
 
     ranked_items.sort(key=lambda r: r.score, reverse=True)
     lead = ranked_items[0].project_name if ranked_items else None
+    for item in ranked_items:
+        item.reasons = item.reasons or ["Placed by its overall rating"]
     recommendation = (
-        f"Lead with {lead} for this application — {ranked_items[0].reasons[0].lower()}."
+        f"Lead with {lead}. {ranked_items[0].reasons[0]}."
         if ranked_items else ""
     )
 

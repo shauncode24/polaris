@@ -1,7 +1,9 @@
-/* One vertical column, capped in width so that long panels stay readable. */
-
-.projects-page__section { display: flex; flex-direction: column; gap: 4px; }
-.projects-page__section-title { font-size: 18px; font-weight: 700; color: var(--ink); }
-.projects-page__section-lead { font-size: 13px; color: var(--text-soft); margin-bottom: 10px; }
-
-/* ── Page Hero ───────────────────────────────── */
+.project-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
+.project-filters .field { flex: 0 1 300px; }
+.project-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.project-card { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; overflow-wrap: anywhere; }
+.project-card:hover { border-color: var(--accent); }
+.project-card h3 { font-size: 17px; }
+.project-card h3 a::after { content: ''; position: absolute; inset: 0; }
+.project-card__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 600px) { .project-filters .field { flex-basis: 100%; } }

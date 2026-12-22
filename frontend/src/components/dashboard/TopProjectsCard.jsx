@@ -5,14 +5,8 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useLoad } from '../../hooks/useLoad'
 import Chip from '../common/Chip'
 import EmptyState from '../common/EmptyState'
+import { healthOf, projectLink } from '../projects/projectText'
 import Panel, { Loaded } from './Panel'
-
-// The wording the Projects page uses.
-const CLAIMS = {
-  high: ['warning', 'Unsupported claims'],
-  medium: ['warning', 'Claim mismatch'],
-  undersold: ['neutral', 'Undersold'],
-}
 
 function TopProjectsCard() {
   const { token } = useAuth()
@@ -36,15 +30,15 @@ function TopProjectsCard() {
         ) : (
           <ul className="home-rows">
             {list.map((project) => {
-              const claim = CLAIMS[project.claim_risk]
+              const health = healthOf(project)
               return (
                 <li key={project.id}>
-                  <Link className="home-row" to="/projects">
+                  <Link className="home-row" to={projectLink(project.id)}>
                     <span className="home-row__text">
                       <strong className="home-row__project">{project.name}</strong>
                       <span className="home-note">{project.stack.slice(0, 4).join(', ')}</span>
                     </span>
-                    {claim && <Chip tone={claim[0]}>{claim[1]}</Chip>}
+                    {health && <Chip tone={health[0]}>{health[1]}</Chip>}
                   </Link>
                 </li>
               )

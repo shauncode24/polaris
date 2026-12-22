@@ -21,12 +21,14 @@ async def build_recent_milestones(db: AsyncSession, user_id, limit: int = 5) -> 
         .limit(MAX_SNAPSHOTS)
     )
     snapshots = list(result.scalars().all())
-    if not snapshots:
-        snapshots = []
 
     milestones: list[MilestoneItem] = []
+    seen: set[str] = set()  # each sync repeats what is still true: only the newest is kept
     for snapshot in snapshots:
         for obs in (snapshot.observations or [])[:3]:
+            if obs in seen:
+                continue
+            seen.add(obs)
             milestones.append(MilestoneItem(label=obs, occurred_at=snapshot.computed_at))
 
     # Real project-scoped events (claim-audit risk findings) — not just
@@ -46,7 +48,7 @@ async def build_recent_milestones(db: AsyncSession, user_id, limit: int = 5) -> 
             if risk in ("high", "medium"):
                 project_name = projects_by_id.get(row.project_id, "a project")
                 milestones.append(MilestoneItem(
-                    label=f"Claim audit flagged {risk} risk on {project_name}: {narrative.get('headline', '')}",
+                    label=f"Claims check on {project_name}: {narrative.get('headline', '')}",
                     occurred_at=row.created_at,
                 ))
 
