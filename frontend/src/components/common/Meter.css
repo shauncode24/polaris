@@ -1,0 +1,4 @@
+.meter { height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-soft); }
+.meter i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.meter--success i { background: var(--success); }
+.meter--warning i { background: var(--warning); }

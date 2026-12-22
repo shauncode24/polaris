@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { ProfileDataProvider } from './contexts/ProfileDataContext'
+import { ToastProvider } from './contexts/ToastContext'
 import ProtectedRoute from './components/auth/routing/ProtectedRoute'
 import AppShell from './components/layout/AppShell'
 import ErrorBoundary from './components/common/ErrorBoundary'
@@ -39,6 +40,7 @@ function App() {
         <AuthProvider>
           <ProfileDataProvider>
             <BrowserRouter>
+            <ToastProvider>
             <Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
@@ -67,7 +69,8 @@ function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             </Suspense>
-          </BrowserRouter>
+            </ToastProvider>
+            </BrowserRouter>
           </ProfileDataProvider>
         </AuthProvider>
       </ThemeProvider>

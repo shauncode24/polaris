@@ -18,24 +18,24 @@ def build_repo_headline(repo: dict) -> str:
     if repo.get("has_readme"):
         strengths.append("well documented")
     else:
-        gaps.append("missing README")
+        gaps.append("a README")
     if repo.get("has_tests"):
         strengths.append("tested")
     else:
-        gaps.append("no tests")
+        gaps.append("tests")
     if repo.get("has_ci"):
         strengths.append("has CI")
     else:
-        gaps.append("no CI")
+        gaps.append("CI")
 
     score = repo.get("project_score", {}).get("overall", 0)
-    lead = "Strong architecture" if score >= 70 else ("Solid foundation" if score >= 45 else "Early stage")
+    lead = "Strong repository" if score >= 70 else ("Solid foundation" if score >= 45 else "Early stage")
 
     parts = []
     if strengths:
         parts.append(", ".join(strengths[:2]).capitalize())
     if gaps:
-        parts.append(f"needs {gaps[0]}" if len(gaps) == 1 else f"needs {', '.join(gaps[:2])}")
+        parts.append(f"needs {' and '.join(gaps[:2])}")
 
     return f"{lead} — " + "; ".join(parts) if parts else lead
 

@@ -4,7 +4,7 @@ import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -12,13 +12,14 @@ from app.models.goals import Goal
 from app.models.inference import CareerPlan
 from app.models.job_intelligence import JobIntelligenceProfileRow
 from app.schemas.career_planner.career_plan import (
-    CareerPlanResponse, GoalCreateRequest, GoalUpdateRequest, GoalResponse, TopicSignal, TargetJobSummary,
+    CareerPlanResponse, DoneTask, GoalCreateRequest, GoalUpdateRequest, GoalResponse, TargetJobSummary,
 )
 from app.services.career_planner.context_builder import build_career_plan_context
 from app.services.career_planner.plan_generation import generate_career_plan
 from app.api.background_jobs import run_in_background
 from app.api.deps import get_current_user
 from app.models.facts import User
+from app.services.career_planner.saved_plan import plan_response, set_task_done, tasks_done_pct
 from uuid import UUID as UUIDType
 
 router = APIRouter(prefix="/goals", tags=["goals"])
@@ -98,9 +99,10 @@ async def update_goal(
 
     if payload.title is not None:
         goal.title = payload.title
-    if payload.deadline is not None:
+    # Sent as null, these two are cleared; left out, they stay.
+    if "deadline" in payload.model_fields_set:
         goal.deadline = payload.deadline
-    if payload.priority is not None:
+    if "priority" in payload.model_fields_set:
         goal.priority = payload.priority
 
     await db.commit()
@@ -114,9 +116,54 @@ async def delete_goal(goal_id: UUID, current_user: User = Depends(get_current_us
     goal = result.scalar_one_or_none()
     if goal is None:
         raise HTTPException(status_code=404, detail="Goal not found")
+    await db.execute(delete(CareerPlan).where(CareerPlan.goal_id == goal.id))
     await db.delete(goal)
     await db.commit()
     return {"status": "deleted"}
+
+
+async def _latest_plan(db: AsyncSession, user_id, goal_id: UUID, lock: bool = False) -> CareerPlan | None:
+    query = (
+        select(CareerPlan)
+        .where(CareerPlan.goal_id == goal_id, CareerPlan.user_id == user_id)
+        .order_by(CareerPlan.created_at.desc())
+        .limit(1)
+    )
+    return await db.scalar(query.with_for_update() if lock else query)
+
+
+async def _own_goal(db: AsyncSession, user_id, goal_id: UUID) -> Goal:
+    goal = await db.scalar(select(Goal).where(Goal.id == goal_id, Goal.user_id == user_id))
+    if goal is None:
+        raise HTTPException(status_code=404, detail="Goal not found")
+    return goal
+
+
+@router.get("/{goal_id}/plan", response_model=CareerPlanResponse | None)
+async def get_plan_for_goal(goal_id: UUID, current_user: User = Depends(get_current_user), db=Depends(get_db)):
+    """The goal's saved plan, or null while it has none. Never makes one."""
+    await _own_goal(db, current_user.id, goal_id)
+    plan = await _latest_plan(db, current_user.id, goal_id)
+    return plan_response(plan) if plan is not None else None
+
+
+@router.put("/{goal_id}/plan/tasks", response_model=CareerPlanResponse)
+async def mark_plan_task(
+    goal_id: UUID, payload: DoneTask,
+    current_user: User = Depends(get_current_user), db=Depends(get_db),
+):
+    """Ticks one task of the goal's plan, or takes the tick away."""
+    goal = await _own_goal(db, current_user.id, goal_id)
+    plan = await _latest_plan(db, current_user.id, goal_id, lock=True)  # two ticks at once keep both
+    if plan is None:
+        raise HTTPException(status_code=404, detail="This goal has no plan yet.")
+    if str(plan.id) != payload.plan_id:
+        raise HTTPException(status_code=409, detail="This plan was replaced by a newer one. Reload the page.")
+    if not set_task_done(plan, payload):
+        raise HTTPException(status_code=404, detail="That task isn't in this plan.")
+    goal.status_pct = tasks_done_pct(plan.plan_json)
+    await db.commit()
+    return plan_response(plan)
 
 
 @router.post("/{goal_id}/plan", response_model=CareerPlanResponse)
@@ -164,6 +211,7 @@ async def _build_and_save_plan(db: AsyncSession, user_id, goal_id: UUID) -> Care
             "daily_plan": [d.model_dump() for d in llm_output.daily_plan],
             "check_ins": check_ins,
             "days_available": context["days_available"],
+            "relevant_domains": context.get("relevant_domains", []),
             "topic_signals": context["topic_signals"],
             "target_job": target_job_summary.model_dump() if target_job_summary else None,
             "study_plan": context.get("study_plan"),
@@ -172,6 +220,8 @@ async def _build_and_save_plan(db: AsyncSession, user_id, goal_id: UUID) -> Care
         created_at=datetime.now(timezone.utc),
     )
     db.add(plan_row)
+    # Nothing in the new plan is done yet.
+    await db.execute(update(Goal).where(Goal.id == goal_id, Goal.user_id == user_id).values(status_pct=0.0))
     await db.commit()
     await db.refresh(plan_row)
 
@@ -179,16 +229,4 @@ async def _build_and_save_plan(db: AsyncSession, user_id, goal_id: UUID) -> Care
         "Career plan generated and persisted (plan_id=%s, degraded=%s)", plan_row.id, degraded
     )
 
-    return CareerPlanResponse(
-        plan_id=str(plan_row.id),
-        goal_id=str(goal_id),
-        days_available=context["days_available"],
-        relevant_domains=context.get("relevant_domains", []),
-        daily_plan=llm_output.daily_plan,
-        check_ins=check_ins,
-        generated_at=plan_row.created_at,
-        degraded=degraded,
-        topic_signals=[TopicSignal(**t) for t in context["topic_signals"]],
-        target_job=target_job_summary,
-        study_plan=context.get("study_plan"),
-    )
+    return plan_response(plan_row)

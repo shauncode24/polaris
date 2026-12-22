@@ -98,7 +98,7 @@ async def reset_password(db: AsyncSession, token: str, new_password: str) -> boo
     )
     if user is None or claims.get("password") != _fingerprint(user.password_hash):
         return False
-    user.password_hash = hash_password(new_password)
+    user.password_hash = await hash_password(new_password)
     user.email_verified_at = user.email_verified_at or datetime.now(timezone.utc)
     await end_all_sessions(db, user.id)
     await db.commit()

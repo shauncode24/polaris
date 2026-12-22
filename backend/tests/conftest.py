@@ -74,3 +74,11 @@ def offline_model(monkeypatch):
     monkeypatch.setattr(llm, "client", llm.build_client(
         max_retries=0, http_client=httpx.AsyncClient(transport=httpx.MockTransport(refuse)),
     ))
+
+
+@pytest.fixture(autouse=True, scope="session")
+def quick_password_hashes():
+    """The least work bcrypt allows: hundreds of tests sign somebody up."""
+    from app.core import security
+
+    security.BCRYPT_ROUNDS = 4

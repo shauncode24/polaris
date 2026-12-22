@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
 import { uploadResume } from '../api/profile'
 import Button from '../components/common/Button'
 import ErrorMessage from '../components/common/ErrorMessage'
 import Loading from '../components/common/Loading'
 import LoadError from '../components/common/LoadError'
 import PageHeader from '../components/common/PageHeader'
+import Tabs from '../components/common/Tabs'
 import Working from '../components/common/Working'
 import EvidenceTab from '../components/profile/EvidenceTab'
 import ProfileCompleteness from '../components/profile/ProfileCompleteness'
@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useProfileData } from '../contexts/ProfileDataContext'
 import { useEvidence } from '../hooks/useEvidence'
 import { useSetup } from '../hooks/useSetup'
+import { useTab } from '../hooks/useTab'
 import './ProfilePage.css'
 
 const TABS = [['evidence', 'Evidence'], ['sources', 'Sources']]
@@ -23,8 +24,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric
 function ProfilePage() {
   const { user, token } = useAuth()
   const { setResult } = useProfileData()
-  const [searchParams] = useSearchParams()
-  const tab = searchParams.get('tab') === 'sources' ? 'sources' : 'evidence'
+  const tab = useTab(TABS)
   const inputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
@@ -95,13 +95,7 @@ function ProfilePage() {
           ? <LoadError what="your sources" reason={setupError} onRetry={reloadSetup} />
           : <Loading compact what="your sources" />}
 
-      <nav className="prof-tabs" aria-label="Profile sections">
-        {TABS.map(([value, label]) => (
-          <Link key={value} to={{ search: `?tab=${value}` }} aria-current={tab === value ? 'page' : undefined}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <Tabs label="Profile sections" tabs={TABS} />
 
       {tab === 'sources' ? (
         setup && (

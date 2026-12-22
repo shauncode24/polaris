@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { formatRelativeTime } from '../../utils/formatRelativeTime'
 import './RepositoryExplorer.css'
 
@@ -118,17 +117,7 @@ function RepositoryExplorer({ repositories }) {
 
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }}>
                   <p className="gh-repo-item__headline" style={{ margin: 0 }}>
-                    {(repo.headline || '').includes('no tests') ? (
-                      <>
-                        {(repo.headline || '').split('no tests')[0]}
-                        <Link to="/career-planner?prefill=Testing" className="gh-repo-item__headline-link" title="Prefill focus topic in Career Planner">
-                          no tests <small className="heuristic-tag" style={{ fontSize: '9px', opacity: 0.8 }}>heuristic ⓘ</small>
-                        </Link>
-                        {(repo.headline || '').split('no tests')[1]}
-                      </>
-                    ) : (
-                      repo.headline
-                    )}
+                    {repo.headline}
                   </p>
                   {repo.tier && (
                     <span className={`gh-repo-item__tier gh-repo-item__tier--${repo.tier}`}>

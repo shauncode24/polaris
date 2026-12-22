@@ -441,7 +441,7 @@ def test_an_address_google_has_not_verified_is_not_accepted(client, newcomer, mo
 
 def test_signing_in_with_google_confirms_an_account_already_linked(client, seeded, monkeypatch):
     subject = uuid.uuid4().hex
-    user = add_user(auth_provider="google", google_id=subject, password_hash=hash_password(PASSWORD))
+    user = add_user(auth_provider="google", google_id=subject, password_hash=asyncio.run(hash_password(PASSWORD)))
 
     assert google_sign_in(client, monkeypatch, user.email, subject=subject).status_code == 200
 

@@ -1,0 +1,31 @@
+.field { display: flex; min-width: 0; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-soft); }
+.field small { font-size: 12.5px; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+.field textarea { padding: 10px 12px; line-height: 1.5; resize: vertical; }
+.field-row { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.field-row > .field { flex: 1 1 200px; }
+
+/* One of a few choices: a border and weight, so it doesn't rest on colour alone. */
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 13px;
+}
+.choices button[aria-pressed="true"] { border-color: var(--accent); background: var(--selected); font-weight: 600; }
+@media (max-width: 600px) {
+  .field input, .field select, .choices button { min-height: 44px; }
+}

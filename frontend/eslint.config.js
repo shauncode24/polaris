@@ -29,7 +29,7 @@ export default defineConfig([
         'error',
         {
           allowConstantExport: true,
-          allowExportNames: ['forgetProfileData', 'useAuth', 'useProfileData', 'useTheme'],
+          allowExportNames: ['forgetProfileData', 'useAuth', 'useProfileData', 'useTheme', 'useToast'],
         },
       ],
     },

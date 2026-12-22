@@ -1,188 +1,177 @@
-// frontend/src/pages/CareerPlannerPage.jsx
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { createGoal, deleteGoal, generatePlan, listGoals, updateGoal } from '../api/career'
 import { listParsedJobs } from '../api/skillGap'
-import { createGoal, listGoals, updateGoal, deleteGoal, generatePlan } from '../api/career'
-import GoalSetupPanel from '../components/career/GoalSetupPanel'
-import PlanSummaryCard from '../components/career/PlanSummaryCard'
-import DailyPlanTimeline from '../components/career/DailyPlanTimeline'
-import MilestoneCheckins from '../components/career/MilestoneCheckins'
-import TopicSignalsPanel from '../components/career/TopicSignalsPanel'
-import GoalManagementPanel from '../components/career/GoalManagementPanel'
-import PageHeader from '../components/common/PageHeader'
+import GoalList from '../components/career/GoalList'
+import NewGoalForm from '../components/career/NewGoalForm'
+import PlanView from '../components/career/PlanView'
+import { progressOf } from '../components/career/planProgress'
 import Button from '../components/common/Button'
+import { ConfirmDialog } from '../components/common/Dialog'
+import EmptyState from '../components/common/EmptyState'
 import ErrorMessage from '../components/common/ErrorMessage'
 import LoadError from '../components/common/LoadError'
+import Loading from '../components/common/Loading'
+import PageHeader from '../components/common/PageHeader'
 import Working from '../components/common/Working'
-import './CareerPlannerPage.css'
+import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
+import { useGoalPlan } from '../hooks/useGoalPlan'
+import { useLoad } from '../hooks/useLoad'
 
+const PATH = '/career-planner'
+
+// The address says what is open: `goal` for a goal's plan, or `new`, `jobId` or
+// `prefill` (a topic) for a new goal. Without any, the newest goal.
 function CareerPlannerPage() {
   const { token } = useAuth()
-  const [searchParams] = useSearchParams()
-  const preselectedJobId = searchParams.get('jobId')
-  const prefilledTopic = searchParams.get('prefill')
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
 
-  const [jobs, setJobs] = useState([])
-  const [jobsLoading, setJobsLoading] = useState(true)
-  const [goals, setGoals] = useState([])
-  const [goalsLoading, setGoalsLoading] = useState(true)
-  const [jobsError, setJobsError] = useState('')
-  const [goalsError, setGoalsError] = useState('')
-  const [jobsAttempt, setJobsAttempt] = useState(0)
-  const [goalsAttempt, setGoalsAttempt] = useState(0)
+  const loadedGoals = useLoad(useCallback(() => listGoals(token), [token]))
+  const jobs = useLoad(useCallback(() => listParsedJobs(token), [token]))
+  const [goals, setGoals] = useState(null)
+  useEffect(() => { if (loadedGoals.data) setGoals(loadedGoals.data) }, [loadedGoals.data])
 
-  const [view, setView] = useState('setup') // 'setup' | 'plan'
-  const [currentGoal, setCurrentGoal] = useState(null)
-  const [plan, setPlan] = useState(null)
-  const [generating, setGenerating] = useState(false)
-  const [error, setError] = useState('')
+  const wantsNew = ['new', 'jobId', 'prefill'].some((name) => params.has(name))
+  const adding = wantsNew || goals?.length === 0
+  const goal = adding ? undefined : (goals?.find((item) => item.id === params.get('goal')) ?? goals?.[0])
 
+  const { plan, error: planError, reload, setPlan, tick } = useGoalPlan(goal?.id)
+  const [making, setMaking] = useState(null) // the goal a plan is being made for, or 'new'
+  const [failure, setFailure] = useState({}) // {goalId, message}
+  const [replacing, setReplacing] = useState(false)
+
+  const changeGoal = useCallback((id, changes) => {
+    setGoals((all) => all?.map((item) => (item.id === id ? { ...item, ...changes } : item)))
+  }, [])
+
+  // The list shows the same progress as the open plan.
   useEffect(() => {
-    let cancelled = false
-    setJobsLoading(true)
-    setJobsError('')
-    listParsedJobs(token)
-      .then((items) => { if (!cancelled) setJobs(items) })
-      .catch((err) => { if (!cancelled) setJobsError(err.message) })
-      .finally(() => { if (!cancelled) setJobsLoading(false) })
-    return () => { cancelled = true }
-  }, [token, jobsAttempt])
+    if (plan) changeGoal(plan.goal_id, { status_pct: progressOf(plan).percent })
+  }, [plan, changeGoal])
 
-  useEffect(() => {
-    let cancelled = false
-    setGoalsLoading(true)
-    setGoalsError('')
-    listGoals(token)
-      .then(async (items) => {
-        if (cancelled) return
-        setGoals(items)
-        // Auto-load the most recent goal's plan on first load, unless the
-        // person arrived here specifically to build a roadmap for a job.
-        if (items.length > 0 && !preselectedJobId) {
-          await loadPlanForGoal(items[0])
-        } else {
-          setView('setup')
-        }
-      })
-      .catch((err) => { if (!cancelled) setGoalsError(err.message) })
-      .finally(() => { if (!cancelled) setGoalsLoading(false) })
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, goalsAttempt])
-
-  const loadPlanForGoal = useCallback(async (goal) => {
-    setGenerating(true)
-    setError('')
+  async function makePlan(goalId) {
+    setMaking(goalId)
+    setFailure({})
     try {
-      const planResponse = await generatePlan(token, goal.id)
-      setCurrentGoal(goal)
-      setPlan(planResponse)
-      setView('plan')
+      setPlan(await generatePlan(token, goalId))
+      toast({ title: 'Plan ready.', action: { label: 'Open', to: `${PATH}?goal=${goalId}` } })
     } catch (err) {
-      setError(err.message || 'Could not load the roadmap for this goal.')
+      setFailure({ goalId, message: `Couldn't build the plan. ${err.message}` })
     } finally {
-      setGenerating(false)
+      setMaking(null)
     }
-  }, [token])
+  }
 
-  async function handleCreateAndGenerate({ title, deadline, priority, jobIntelligenceId }) {
-    setGenerating(true)
-    setError('')
+  async function addGoal(values) {
+    setMaking('new')
+    setFailure({})
+    let created
     try {
-      const goal = await createGoal(token, { title, deadline, priority, jobIntelligenceId })
-      const nextGoals = [goal, ...goals]
-      setGoals(nextGoals)
-      await loadPlanForGoal(goal)
+      created = await createGoal(token, values)
     } catch (err) {
-      setError(err.message || 'Could not generate a roadmap for this goal.')
-      setGenerating(false)
+      setFailure({ goalId: 'new', message: `Couldn't save the goal. ${err.message}` })
+      setMaking(null)
+      return
     }
+    setGoals((all) => [created, ...(all ?? [])])
+    navigate(`${PATH}?goal=${created.id}`)
+    await makePlan(created.id)
   }
 
-  async function handleGenerateExisting(goalId) {
-    const goal = goals.find((g) => g.id === goalId)
-    if (!goal) return
-    await loadPlanForGoal(goal)
+  async function saveGoal(id, changes) {
+    changeGoal(id, await updateGoal(token, id, changes))
+    toast({ title: 'Goal saved.' })
   }
 
-  function handleRegenerate() {
-    if (currentGoal) loadPlanForGoal(currentGoal)
+  async function removeGoal(id) {
+    await deleteGoal(token, id)
+    setGoals((all) => all.filter((item) => item.id !== id))
+    if (id === goal?.id) navigate(PATH, { replace: true })
+    toast({ title: 'Goal deleted.' })
   }
 
-  async function handleUpdateGoal(goalId, payload) {
-    const updated = await updateGoal(token, goalId, payload)
-    setGoals((prev) => prev.map((g) => (g.id === goalId ? updated : g)))
-    if (currentGoal?.id === goalId) setCurrentGoal(updated)
-  }
-
-  async function handleDeleteGoal(goalId) {
-    await deleteGoal(token, goalId)
-    setGoals((prev) => prev.filter((g) => g.id !== goalId))
-    if (currentGoal?.id === goalId) {
-      setCurrentGoal(null)
-      setPlan(null)
-      setView('setup')
+  function renderPlan() {
+    if (making === goal.id) return <Working title="Building your plan" />
+    if (planError) return <LoadError what="this plan" reason={planError} onRetry={reload} />
+    if (plan === undefined) return <Loading what="your plan" />
+    if (plan === null) {
+      return (
+        <EmptyState
+          title={goal.title}
+          message="This goal has no plan yet."
+          ctaLabel="Generate plan"
+          onCta={() => makePlan(goal.id)}
+          disabled={Boolean(making)}
+        />
+      )
     }
+    return (
+      <PlanView
+        goal={goal}
+        plan={plan}
+        busy={Boolean(making)}
+        onTick={tick}
+        onRegenerate={() => (plan.done_tasks.length > 0 ? setReplacing(true) : makePlan(goal.id))}
+      />
+    )
   }
 
   return (
-    <div className="page page--narrow">
+    <div className="page">
       <PageHeader
         title="Goals and plan"
         crumbs={[{ label: 'Grow' }]}
-        description="Turn your skill gaps into a structured, day-by-day roadmap."
-        primary={view === 'plan' && <Button onClick={() => setView('setup')}>New goal</Button>}
+        description="Turn your skill gaps into a day-by-day plan."
+        primary={goal && <Button onClick={() => navigate(`${PATH}?new=1`)}>New goal</Button>}
       />
 
-      {jobsError && (
-        <LoadError compact what="your saved jobs" reason={jobsError} onRetry={() => setJobsAttempt((n) => n + 1)} />
-      )}
-      {goalsError && (
-        <LoadError compact what="your goals" reason={goalsError} onRetry={() => setGoalsAttempt((n) => n + 1)} />
-      )}
+      {loadedGoals.error && <LoadError what="your goals" reason={loadedGoals.error} onRetry={loadedGoals.reload} />}
+      {!goals && !loadedGoals.error && <Loading what="your goals" />}
 
-      {view === 'setup' || !currentGoal ? (
-        <>
-          <GoalSetupPanel
-            jobs={jobs}
-            jobsLoading={jobsLoading}
-            goals={goals}
-            goalsLoading={goalsLoading}
-            preselectedJobId={preselectedJobId}
-            prefilledTopic={prefilledTopic}
-            onCreateAndGenerate={handleCreateAndGenerate}
-            onGenerateExisting={handleGenerateExisting}
-            busy={generating}
-          />
-
-          {generating && <Working title="Building your roadmap" />}
-          <ErrorMessage>{error}</ErrorMessage>
-        </>
-      ) : (
-        <>
-          {generating && <Working title="Building your roadmap" />}
-          <ErrorMessage>{error}</ErrorMessage>
-          {plan && (
-            <>
-              <PlanSummaryCard goal={currentGoal} plan={plan} onRegenerate={handleRegenerate} busy={generating} />
-              <DailyPlanTimeline dailyPlan={plan.daily_plan} />
-              <MilestoneCheckins checkIns={plan.check_ins} daysAvailable={plan.days_available} />
-              <TopicSignalsPanel topicSignals={plan.topic_signals} />
-            </>
+      {goals && (
+        <div className={goals.length > 0 ? 'goals' : ''}>
+          <div>
+            {adding ? (
+              jobs.error ? <LoadError what="your jobs" reason={jobs.error} onRetry={jobs.reload} />
+                : !jobs.data ? <Loading what="your jobs" />
+                  : (
+                    <NewGoalForm
+                      jobs={jobs.data}
+                      jobId={params.get('jobId')}
+                      topic={params.get('prefill')}
+                      busy={Boolean(making)}
+                      error={failure.goalId === 'new' ? failure.message : ''}
+                      onSubmit={addGoal}
+                      onCancel={goals.length > 0 ? () => navigate(PATH) : undefined}
+                    />
+                  )
+            ) : (
+              <>
+                {failure.goalId === goal.id && (
+                  <ErrorMessage onRetry={() => makePlan(goal.id)}>{failure.message}</ErrorMessage>
+                )}
+                {renderPlan()}
+              </>
+            )}
+          </div>
+          {goals.length > 0 && (
+            <div><GoalList goals={goals} currentId={goal?.id} onUpdate={saveGoal} onDelete={removeGoal} /></div>
           )}
-        </>
+        </div>
       )}
 
-      {!goalsLoading && !goalsError && (
-        <GoalManagementPanel
-          goals={goals}
-          activeGoalId={currentGoal?.id}
-          onViewPlan={(goalId) => handleGenerateExisting(goalId)}
-          onUpdateGoal={handleUpdateGoal}
-          onDeleteGoal={handleDeleteGoal}
-          onNewGoal={() => setView('setup')}
-        />
+      {replacing && (
+        <ConfirmDialog
+          title="Make a new plan?"
+          confirmLabel="Make a new plan"
+          onConfirm={() => { makePlan(goal.id) }}
+          onClose={() => setReplacing(false)}
+        >
+          It replaces this one, and the tasks you ticked are cleared.
+        </ConfirmDialog>
       )}
     </div>
   )

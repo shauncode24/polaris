@@ -1,0 +1,14 @@
+.tabs { display: flex; flex: none; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border); }
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.tabs a:hover { background: var(--surface-soft); }
+.tabs a[aria-current] { border-color: var(--accent); background: var(--selected); color: var(--ink); font-weight: 600; }
+.tabs a:focus-visible { outline-offset: -3px; }

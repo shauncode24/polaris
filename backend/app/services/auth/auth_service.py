@@ -31,7 +31,7 @@ async def register_user(
         first_name=first_name,
         last_name=last_name,
         email=email,
-        password_hash=hash_password(password),
+        password_hash=await hash_password(password),
         auth_provider="local",
         target_roles=[],
         target_companies=[],
@@ -56,7 +56,7 @@ async def users_with_email(db: AsyncSession, email: str) -> list[User]:
 
 async def authenticate_user(db: AsyncSession, email: str, password: str) -> User:
     for user in await users_with_email(db, email):
-        if user.password_hash and verify_password(password, user.password_hash):
+        if user.password_hash and await verify_password(password, user.password_hash):
             return user
     raise AuthError("Invalid email or password.")
 

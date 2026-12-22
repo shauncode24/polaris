@@ -90,6 +90,8 @@ TECH_DISPLAY_NAMES: dict[str, str] = {
     "huggingface": "Hugging Face", "tensorflow": "TensorFlow", "pytorch": "PyTorch",
     "llm": "LLM", "nlp": "NLP", "rag": "RAG", "vector-search": "Vector Search",
     "react-native": "React Native", "flutter": "Flutter",
+    "javascript": "JavaScript", "typescript": "TypeScript", "css": "CSS", "html": "HTML", "scss": "SCSS",
+    "php": "PHP", "sql": "SQL", "c++": "C++", "c#": "C#",
 }
 
 def categorize_technologies(

@@ -14,8 +14,10 @@ const NAMES = {
   tensorflow: 'TensorFlow', threejs: 'Three.js', typescript: 'TypeScript',
 }
 
+// Takes the internal name, or one that already had a capital or spaces added.
 export function skillName(name) {
-  if (Object.hasOwn(NAMES, name)) return NAMES[name]
-  const words = name.replace(/_/g, ' ')
+  const key = name.trim().toLowerCase().replace(/[\s/-]+/g, '_')
+  if (Object.hasOwn(NAMES, key)) return NAMES[key]
+  const words = name.trim().replace(/_/g, ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }

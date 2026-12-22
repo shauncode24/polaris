@@ -1,4 +1,6 @@
 # backend/app/services/projects/overview.py
+from datetime import datetime, timedelta
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.services.projects.scoring import compute_rating, compute_status, compute_tier, derive_engineering_tags
@@ -22,6 +24,15 @@ def _fallback_tagline(name: str, description: str | None) -> str:
         if first_sentence:
             return first_sentence if len(first_sentence) <= 80 else first_sentence[:77].rstrip() + "..."
     return name
+
+
+def _last_worked_on(matched_analysis) -> datetime | None:
+    """When the project's repository last changed. The row's own date is only
+    when Polaris last saved it.
+    """
+    if matched_analysis is None or matched_analysis.last_activity_days is None:
+        return None
+    return matched_analysis.computed_at - timedelta(days=matched_analysis.last_activity_days)
 
 
 def _compute_abandonment_status(matched_analysis) -> str | None:
@@ -141,7 +152,7 @@ async def build_projects_overview(db: AsyncSession, user_id) -> ProjectsOverview
                 is_featured=False,
                 status=status,
                 rating=rating,
-                updated_at=p.updated_at or p.created_at,
+                updated_at=_last_worked_on(matched_analysis) or p.updated_at or p.created_at,
                 repo_url=p.repo_url,
                 has_repo=has_repo,
                 matched_repo_name=matched_repo_name,

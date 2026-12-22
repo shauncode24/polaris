@@ -31,10 +31,10 @@ class DeleteAccountRequest(BaseModel):
     email: str | None = None
 
 
-def _confirm(user: User, payload: DeleteAccountRequest) -> None:
+async def _confirm(user: User, payload: DeleteAccountRequest) -> None:
     # 403, not 401: the sign-in is fine, and the app mustn't try to renew it.
     if user.password_hash:
-        if not payload.password or not verify_password(payload.password, user.password_hash):
+        if not payload.password or not await verify_password(payload.password, user.password_hash):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=WRONG_PASSWORD)
     elif (payload.email or "").strip().lower() != (user.email or "").lower():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=WRONG_EMAIL)
@@ -66,7 +66,7 @@ async def delete_my_account(
             detail=f"Too many attempts. Try again in {wait} seconds.",
             headers={"Retry-After": str(wait)},
         )
-    _confirm(current_user, payload)
+    await _confirm(current_user, payload)
     await jobs.cancel_for(user_id)  # nothing more is done with their data
     await delete_account(db, user_id)
     logger.info("Deleted account (id=%s)", user_id)

@@ -2,7 +2,7 @@
 from datetime import date, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.schemas.interview.study import LeetcodeTopic, StudyPlan
 
@@ -48,6 +48,14 @@ class DailyPlanItem(BaseModel):
     links: list[LeetcodeTopic] = []
 
 
+class DoneTask(BaseModel):
+    """One task of a saved plan: `task` is its place in that day's list."""
+    plan_id: str
+    day: int
+    task: int = Field(ge=0)
+    done: bool
+
+
 class CareerPlanLLMOutput(BaseModel):
     daily_plan: list[DailyPlanItem] = []
 
@@ -80,4 +88,5 @@ class CareerPlanResponse(BaseModel):
     degraded: bool = False
     topic_signals: list[TopicSignal] = []
     target_job: TargetJobSummary | None = None
+    done_tasks: list[tuple[int, int]] = []  # (day, place in that day's tasks)
     study_plan: StudyPlan | None = None  # the target job's gaps this plan was built around

@@ -52,3 +52,17 @@ export function generatePlan(token, goalId) {
     headers: authHeaders(token),
   }).then(handle)
 }
+
+// The goal's saved plan, or null while it has none.
+export function getPlan(token, goalId) {
+  return authFetch(`${API_BASE_URL}/goals/${goalId}/plan`, { headers: authHeaders(token) }).then(handle)
+}
+
+// Ticks one task, or takes the tick away. `task` is its place in the day's list.
+export function markPlanTask(token, goalId, { planId, day, task, done }) {
+  return authFetch(`${API_BASE_URL}/goals/${goalId}/plan/tasks`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+    body: JSON.stringify({ plan_id: planId, day, task, done }),
+  }).then(handle)
+}

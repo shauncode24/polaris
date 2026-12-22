@@ -1,8 +1,9 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from cryptography.fernet import Fernet, InvalidToken
 import jwt
+from cryptography.fernet import Fernet, InvalidToken
 
 from app.core.settings import settings
 
@@ -16,17 +17,24 @@ _BCRYPT_MAX_BYTES = 72
 _fernet = Fernet(settings.encryption_key.encode())
 
 
+# How much work a hash takes: each step up doubles it.
+BCRYPT_ROUNDS = 12
+
+
 def _password_bytes(password: str) -> bytes:
     return password.encode()[:_BCRYPT_MAX_BYTES]
 
 
-def hash_password(password: str) -> str:
-    return bcrypt.hashpw(_password_bytes(password), bcrypt.gensalt()).decode()
+async def hash_password(password: str) -> str:
+    # In a thread, as below: it takes about a quarter of a second, and every
+    # other request would wait for it.
+    salt = bcrypt.gensalt(BCRYPT_ROUNDS)
+    return (await asyncio.to_thread(bcrypt.hashpw, _password_bytes(password), salt)).decode()
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
+async def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        return bcrypt.checkpw(_password_bytes(plain_password), hashed_password.encode())
+        return await asyncio.to_thread(bcrypt.checkpw, _password_bytes(plain_password), hashed_password.encode())
     except ValueError:  # the stored value isn't a bcrypt hash
         return False
 
