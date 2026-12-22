@@ -5,12 +5,13 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 ## Now
 
 - [ ] **After the readiness fixes** (see `READINESS_AUDIT.md`): run `uv sync` in `backend/` and `npm install` in `frontend/`, then sign in again (your `JWT_SECRET` was the public example and has been replaced). Do the same replacement on any other machine or server.
-- [ ] **Click through the pages once.** They are now loaded one at a time; check that none looks different from before.
+- [ ] **Look through the redesigned pages.** All pages now have the new design. The easiest way is the filled demo account ("A filled account to look at" in the README).
+- [ ] **Add an address for questions, and links to the privacy policy and terms,** to the landing page footer once you have them. The footer only has the copyright now.
 - [ ] **Build the two images** once Docker is working again (commands under "Deployment" in the README). They haven't been built.
-- [ ] **Check the CI run** on your next push: the backend tests now run on Linux with a database, which has not been tried.
+- [ ] **Check the CI run** on your next push. The backend tests on Linux and the browser tests have never run there.
 - [ ] **Remove the leftover test container** when Docker responds: `docker rm -f polaris-audit-pg`.
 - [ ] **Delete the unused lines in `.env`** if you like: `OLLAMA_*`, `GEMINI_*`, `GOOGLE_API_KEY`, `GOOGLE_CLIENT_SECRET`, `JWT_EXPIRE_MINUTES`, `GITHUB_TOKEN`, `GITHUB_USERNAME`, `LEETCODE_USERNAME`, `API_BASE_URL`.
-- [ ] **Decide:** drop the never-written tables (`certificates`, `notes`, `capabilities`) or build what fills them; keep or delete `services/projects/curation.py`, `app/scripts/clear_db.py` and the three endpoints the app never calls.
+- [ ] **Decide:** drop the never-written tables (`certificates`, `notes`, `capabilities`) or build what fills them; keep or delete `services/projects/curation.py`, `app/scripts/clear_db.py` and the two endpoints the app never calls (`GET /projects/link-suggestions`, `GET /identity/profile`).
 
 - [x] **Commit Phase 1 and Stage C.** Done.
 - [x] **Commit step 21.** Done.
@@ -87,17 +88,13 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 - [x] **Design items that need backend work** (step 53). Decided: all nine are left out of the redesign.
 - [x] **Jobs page designs** (needed before step 54c). Settled: they are in the updated design file.
 - [x] **Should GitHub and LeetCode count towards "Finish setting up"?** Decided with the Home area: yes, all six items count, so the card stays until each is done.
-- [x] **Today's tasks on Home.** Decided: the goal only. Showing a saved plan's tasks needs a new read-only backend route; ask if you want it later.
-- [ ] **Toasts and the list of running work** (blueprint 3.4 and 15; not built in step 54a). Neither is drawn in the design, and neither needs backend work. Recommended: add toasts in step 54c with the first page that needs one, and leave out the header list of running work for launch. Until then, leaving a page while something runs hides its progress, and the result appears when you come back and the page reloads it.
-- [ ] **Favicon and `public/icons.svg`.** The favicon is still the old purple shape; I can replace it with the new star. Nothing uses `icons.svg`; I can delete it.
-- [ ] **Secondary pages in the redesign** (dashboard nudges, weekly brief, planner, Identity page). The plan froze them ("only unbreak or delete"). Recommended: they take the new shared components but no new layouts; any you don't want can be deleted in step 52.
+- [x] **Today's tasks on Home.** Built: a goal's plan is now kept, its tasks can be ticked off, and Home shows today's. This changed your earlier decision (the goal only), so say if you want it back.
+- [x] **Toasts and the list of running work.** Built: leaving a page while something runs shows a strip with a link back, and a message when it is done.
+- [ ] **`public/icons.svg`.** Nothing uses it; delete it if you like. The favicon is now the star.
+- [x] **Secondary pages in the redesign.** Done: Goals and plan, Engineering identity and its weekly brief, and the Practice coach use the shared parts, in simpler layouts.
 - [ ] **Re-run the job extraction check** on the 10 saved postings (`app/scripts/eval_jd_extraction.py`), to confirm that marking off the posting's text hasn't lowered its accuracy. It costs about 70,000 of the free tier's 200,000 daily tokens, so I haven't.
 
-- [ ] **Update packages with known vulnerabilities** (found 2026-11-29; the pinned versions are the ones already in use). Recommended before launch: take the fixed versions, and replace `python-jose` with PyJWT, as it and `ecdsa`, which it brings in, have no fixed release.
-  - Worth doing soonest: `certifi` (trusts a certificate authority whose keys were compromised, so it affects outgoing HTTPS).
-  - Backend, with fixes, in parts the app doesn't appear to use or only feeds trusted data: `cryptography` (needs the major version 50), `urllib3`, `pyasn1`, `dnspython`.
-  - `python-jose` and `ecdsa`: the reported attacks need a public key as the signing key, or ECDSA signing; the app uses neither.
-  - Frontend: `vite`, `react-router`, `postcss`, `nanoid`, `source-map-js` (build tools, the development server, or a React Router mode the app doesn't use). Check again with `npm audit` in `frontend/`.
+- [x] **Update packages with known vulnerabilities.** Done, with PyJWT in place of `python-jose`.
 
 - [ ] **Daily AI limit per user.** Set to 100 calls. On Groq's free tier that is too generous to protect anyone: one person using all of it could spend the whole app's 200,000 daily tokens. Roughly 30 would stop one user taking everything but still allows only about a handful of active users a day. Change it with `LLM_DAILY_CALLS_PER_USER` in `.env`; decide it together with the provider below.
 - [ ] **How much evidence should count?** A skill needs a score of 60% to be met and 30% to count partly. One source rarely gets there: a skill used in one job (25%) or seen in one ordinary GitHub repo (18% to 39%) is usually shown as a gap, and one project that describes it (35%) only counts partly. LeetCode is more generous by design: 100 problems across 5 topics meets "algorithms" by itself. Tell me if either should change; the numbers are in `services/evidence/scoring.py`.
@@ -113,7 +110,7 @@ Things I can't do or shouldn't decide for you. Ordered by when they matter. Tick
 
 - [ ] **Optional: add job descriptions you care about** (for example campus placement ones) as `.txt` files in `backend/eval/jd_extraction/jds/`, list the skills you expect in `gold.json` beside it, and ask me to run the check. It needs a local database; the command is at the top of `app/scripts/eval_jd_extraction.py`.
 - [ ] **Run the journey once by hand with a real `GROQ_API_KEY`** (Stage A, steps 3 and 4, which you skipped): register, upload a resume, sync GitHub, add a job, skill gap, tailoring, interview. Write what breaks into `docs/known-issues.md`. Only job analysis and parts of interview practice have been checked against the real model.
-- [ ] **Repair CI** (Stage A, step 5, skipped): the workflow still runs on Windows with no Postgres, so the database-backed tests are skipped there. I can do this edit if you tell me to.
+- [x] **Repair CI.** Done: Linux, a database, frontend tests, browser tests and image builds.
 - [ ] **Staging account and secrets** for the hosting choice above: `JWT_SECRET`, `ENCRYPTION_KEY`, `GROQ_API_KEY`, `GOOGLE_CLIENT_ID`. Never paste them into chat.
 - [ ] **Google OAuth console:** add the staging and production origins to the allowed origins.
 - [ ] **Set the `SMTP_*` and `MAIL_FROM` settings on the host.** The backend refuses to start over HTTPS without them. Add your domain's SPF and DKIM records as the mail service asks, or mail lands in spam.

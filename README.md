@@ -71,8 +71,30 @@ contains `test`. Its contents are dropped.
 cd frontend
 npm run lint
 npm run unused
+npm test
 npm run build
+npm run e2e   # opens every page in a browser; needs TEST_DATABASE_URL, as above
 ```
+
+The first browser run needs `npx playwright install chromium`.
+
+## A filled account to look at
+
+`tests.demo.server` runs the real app with a made-up person's data and a stand-in model, so it needs
+no keys. It drops everything in the `TEST_DATABASE_URL` database.
+
+```powershell
+cd backend
+uv run python -m tests.demo.server
+```
+
+```powershell
+cd frontend
+$env:VITE_API_BASE_URL = "http://localhost:8010"
+npm run dev -- --port 5174
+```
+
+Sign in at <http://localhost:5174> as `asha.rao@example.com`, password `a-demo-password`.
 
 Against a running server:
 

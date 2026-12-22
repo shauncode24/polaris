@@ -18,12 +18,15 @@ Phases P1 to P10 are done. Estimate now: **about 90%** (deployment about 60%).
 | Compose file | Valid (`docker compose config`) |
 
 **Not verified:** the new Docker images were not built and nginx was not run (Docker stopped
-responding); the CI workflow has not run; the pages were not opened in a browser after being split;
+responding); the CI workflow has not run;
 the real model, GitHub, LeetCode, mail and Neon were not exercised. Tests ran on PostgreSQL 16,
 while CI and Compose use 17.
 
-Still open: items marked "yours" in section 6, the decisions at the end of section 7, formatting,
-frontend tests and error tracking.
+Still open: items marked "yours" in section 6, the decisions at the end of section 7, formatting
+and error tracking.
+
+**After the audit** the interface was rebuilt, page by page, and gained unit and browser tests; see
+steps 54 to 57 of [the plan](docs/implementation-plan.md).
 
 ## 1. Overall completion: about 80%
 
