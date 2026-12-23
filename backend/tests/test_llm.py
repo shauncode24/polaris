@@ -146,7 +146,7 @@ def test_a_repair_shows_the_model_what_was_wrong(model):
 
 @pytest.mark.parametrize("error,says", [
     (api_error(RateLimitError, 429), "usage limit"),
-    (api_error(AuthenticationError, 401), "GROQ_API_KEY"),
+    (api_error(AuthenticationError, 401), "aren't available"),
     (api_error(BadRequestError, 400, "context_length_exceeded"), "too long"),
     (api_error(BadRequestError, 400, "model_not_found"), "couldn't process"),
     (api_error(InternalServerError, 500), "unavailable"),
@@ -176,7 +176,7 @@ def test_a_failed_request_gives_the_fallback(model):
 def test_a_missing_key_is_reported_without_calling_anything(model, monkeypatch):
     monkeypatch.setattr(llm, "API_KEY", "")
 
-    with pytest.raises(LLMNotConfiguredError, match="GROQ_API_KEY is missing"):
+    with pytest.raises(LLMNotConfiguredError, match="aren't available"):
         ask()
     assert ask(lambda: Answer()).degraded is True
     assert model.requests == []

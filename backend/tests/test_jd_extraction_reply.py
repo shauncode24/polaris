@@ -56,5 +56,5 @@ def test_a_reply_without_the_company_is_incomplete(model):
 def test_the_failure_message_can_be_shown_to_the_user(model):
     model.will(api_error(AuthenticationError, 401))
 
-    with pytest.raises(extraction.JobIntelligenceExtractionError, match="rejected its API key"):
+    with pytest.raises(extraction.JobIntelligenceExtractionError, match="aren't available"):
         extract()

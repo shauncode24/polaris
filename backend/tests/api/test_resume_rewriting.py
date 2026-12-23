@@ -216,7 +216,7 @@ def test_a_missing_key_is_reported_without_any_request(seeded, model, monkeypatc
 
     result = rewrite(user, job, document)
 
-    assert "GROQ_API_KEY" in result.problem
+    assert "aren't available" in result.problem
     assert model.requests == []
 
 

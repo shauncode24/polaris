@@ -97,7 +97,7 @@ async def generate_resume_review(db: AsyncSession, user_id, analysis: dict) -> R
     resume = await _get_latest_resume(db, user_id)
     if resume is None:
         raise ValueError(
-            "No uploaded resume found for this user — upload a resume via /resume/upload first."
+            "No uploaded resume found for this user — upload a resume first."
         )
 
     exp_result = await db.execute(

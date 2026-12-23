@@ -78,7 +78,7 @@ def test_a_missing_key_is_named_in_the_notice(seeded, model, monkeypatch):
     document = generate(user, job).document
 
     assert wording(document) == RELEVANT_FIRST
-    assert "GROQ_API_KEY" in document.notice
+    assert "aren't available" in document.notice
     assert model.requests == []
 
 

@@ -307,7 +307,8 @@ async def generate_prose_from_plan(
             _stop_if_unreachable(e)
             last_error = e
 
-    raise InterviewGenerationError(f"Prose generation failed after {MAX_PROSE_ATTEMPTS} attempts: {last_error}")
+    logger.warning("[trace=%s] stage=prose gave up: %s", trace_id, last_error)
+    raise InterviewGenerationError("Couldn't write an answer this time. Try asking again.")
 
 
 def _insufficient_context_output(plan: AnswerPlan | None, reason: str, note: str) -> InterviewLLMOutput:
@@ -335,7 +336,7 @@ async def generate_interview_response(
     plan, plan_grounding = await generate_answer_plan(context, blueprint_key, trace_id=trace_id)
 
     if plan is None:
-        raise InterviewGenerationError("Answer plan generation failed to produce a parseable plan.")
+        raise InterviewGenerationError("Couldn't write an answer this time. Try asking again.")
 
     if plan.insufficient_context:
         return _insufficient_context_output(

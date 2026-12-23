@@ -33,6 +33,21 @@ async def refuse_unusable(response: httpx.Response) -> None:
         raise GithubSyncError("GitHub is having trouble right now. Try the sync again shortly.")
 
 
+_REFUSALS = {
+    401: "GitHub didn't accept your token. Create a new one and connect again.",
+    403: "Your token isn't allowed to read your repositories. Check its permissions.",
+    404: "GitHub couldn't find that. Check that the username is the one your token belongs to.",
+}
+
+
+def _refused(response: httpx.Response) -> GithubSyncError:
+    """GitHub's reply goes to the log; the user gets what they can act on."""
+    logger.warning(
+        "GitHub refused %s: %s %s", response.request.url.path, response.status_code, response.text[:500],
+    )
+    return GithubSyncError(_REFUSALS.get(response.status_code, "GitHub couldn't be read. Try the sync again."))
+
+
 def _auth_headers(token: str) -> dict:
     return {
         "Authorization": f"Bearer {token}",
@@ -57,7 +72,7 @@ async def fetch_repos(client: httpx.AsyncClient, username: str, token: str) -> l
             params={"per_page": 100, "page": page, "affiliation": "owner"},
         )
         if resp.status_code != 200:
-            raise GithubSyncError(f"GET /user/repos failed: {resp.status_code} {resp.text}")
+            raise _refused(resp)
         batch = resp.json()
         if not batch:
             break
@@ -102,9 +117,7 @@ async def fetch_commit_count_last_30d(
             # Empty repository — no commits at all.
             return 0
         if resp.status_code != 200:
-            raise GithubSyncError(
-                f"GET /repos/{owner}/{repo}/commits failed: {resp.status_code} {resp.text}"
-            )
+            raise _refused(resp)
         batch = resp.json()
         if not batch:
             break

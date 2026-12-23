@@ -1,7 +1,10 @@
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 LEETCODE_GRAPHQL_URL = "https://leetcode.com/graphql"
 
@@ -112,7 +115,7 @@ async def fetch_leetcode_profile(username: str, graphql_url: str = LEETCODE_GRAP
     }
     """
     if not username:
-        raise LeetCodeSyncError("LEETCODE_USERNAME is not set")
+        raise LeetCodeSyncError("Enter your LeetCode username.")
 
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
@@ -124,14 +127,16 @@ async def fetch_leetcode_profile(username: str, graphql_url: str = LEETCODE_GRAP
             resp.raise_for_status()
             data = resp.json()
     except httpx.HTTPError as e:
-        raise LeetCodeSyncError(f"LeetCode endpoint unreachable: {e}") from e
+        logger.warning("LeetCode request failed: %s", e)
+        raise LeetCodeSyncError("LeetCode couldn't be reached. Try again shortly, or enter your counts instead.") from e
     except ValueError as e:  # a page instead of JSON, such as a bot check
         raise LeetCodeSyncError("LeetCode didn't answer with data.") from e
 
     if not isinstance(data, dict):
-        raise LeetCodeSyncError("Unexpected LeetCode response shape.")
+        raise LeetCodeSyncError("LeetCode's reply couldn't be read. Enter your counts instead.")
     if "errors" in data:
-        raise LeetCodeSyncError(f"LeetCode GraphQL errors: {data['errors']}")
+        logger.warning("LeetCode refused the query: %s", data["errors"])
+        raise LeetCodeSyncError("LeetCode couldn't show that profile. Check the username, or enter your counts instead.")
 
     try:
         matched_user = data["data"]["matchedUser"]
@@ -158,7 +163,8 @@ async def fetch_leetcode_profile(username: str, graphql_url: str = LEETCODE_GRAP
         contest = data["data"].get("userContestRanking") or {}
 
     except (KeyError, TypeError, json.JSONDecodeError) as e:
-        raise LeetCodeSyncError(f"Unexpected LeetCode response shape: {e}") from e
+        logger.warning("LeetCode reply not understood: %r", e)
+        raise LeetCodeSyncError("LeetCode's reply couldn't be read. Enter your counts instead.") from e
 
     longest_streak, current_streak = _compute_streaks(submission_calendar)
     submissions_last_30 = _submissions_last_30(submission_calendar)

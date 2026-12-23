@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import datetime, timezone
 
 from google.auth.transport import requests as google_requests
@@ -10,6 +11,8 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.core.settings import settings
 from app.models.facts import User
 from app.services.auth.sessions import end_all_sessions
+
+logger = logging.getLogger(__name__)
 
 
 class AuthError(Exception):
@@ -75,7 +78,8 @@ async def authenticate_with_google(db: AsyncSession, credential: str) -> User:
             clock_skew_in_seconds=10,
         )
     except ValueError as e:
-        raise AuthError(f"Invalid Google credential: {e}") from e
+        logger.warning("Google credential refused: %s", e)
+        raise AuthError("Google sign-in didn't work. Try again.") from e
 
     google_id = idinfo["sub"]
     email = idinfo.get("email")

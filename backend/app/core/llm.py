@@ -185,7 +185,7 @@ def _unavailable(error: Exception) -> LLMUnavailableError:
     if isinstance(error, RateLimitError):
         message = "The AI service has reached its usage limit. Try again in a few minutes."
     elif isinstance(error, AuthenticationError):
-        message = "The AI service rejected its API key. Check GROQ_API_KEY."
+        message = "AI features aren't available right now. Try again later."
     elif isinstance(error, APITimeoutError):  # before APIConnectionError, its parent
         message = "The AI service took too long to answer. Try again."
     elif isinstance(error, APIStatusError) and (
@@ -285,7 +285,7 @@ async def llm_json(
 
     if not API_KEY:
         failure = LLMNotConfiguredError(
-            "The AI service isn't set up: GROQ_API_KEY is missing. Add it to .env and restart the server."
+            "AI features aren't available right now. Try again later."
         )
         logger.error("llm label=%s not sent: GROQ_API_KEY is not set", label)
 

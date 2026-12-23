@@ -221,7 +221,7 @@ def test_a_missing_key_is_named_in_the_notice(seeded, model, monkeypatch):
 
     draft = generate(user, job)
 
-    assert "GROQ_API_KEY" in draft.notice
+    assert "aren't available" in draft.notice
     assert model.requests == []
 
 

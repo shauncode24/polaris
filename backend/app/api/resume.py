@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import io
+import logging
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, UploadFile, Depends
@@ -37,6 +38,8 @@ from app.services.evidence.review import carry_over_reviews
 from app.services.evidence.state import touch_evidence
 from app.services.job_intelligence.builder import get_job_intelligence
 from app.services.projects.reconcile import reconcile_projects
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/resume", tags=["resume"])
 
@@ -95,7 +98,8 @@ async def upload_resume(
         try:
             raw_text = await asyncio.to_thread(extract_text_from_docx, io.BytesIO(raw_bytes))
         except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Could not read this .docx file: {e}")
+            logger.warning("Unreadable .docx upload: %s: %s", type(e).__name__, e)
+            raise HTTPException(status_code=400, detail="Could not read this .docx file. Save it again, or upload a PDF.")
         pdf_bytes = None
     else:
         raise HTTPException(
